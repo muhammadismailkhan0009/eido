@@ -25,9 +25,11 @@ type
     managedIdentityOnly*: bool
     addressRootEnter*, rootLeave*: string
 
+## needsRoot participates in emitter processing.
 proc needsRoot(typ: EidoType): bool =
   typ.isIdentityNominalType or typ.kind == etkString
 
+## emitContinuation participates in emitter processing.
 proc emitContinuation*(graph: ContinuationGraph, options: CpsEmissionOptions): string =
   ## Output assumes runtime.nim and ordinary generated expression helpers imported.
   ## Exports <name>Frame and <name>Start(parent, destination, roots, args...).

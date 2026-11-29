@@ -17,7 +17,7 @@ proc expressionUsesClassCopy(expr: HirExpr): bool =
     return false
 
   case expr.kind
-  of hekInteger, hekFloating, hekBoolean, hekChar, hekString, hekNone,
+  of hekFunctionReference, hekInteger, hekFloating, hekBoolean, hekChar, hekString, hekNone,
       hekLocal, hekClassFieldAccess:
     false
   of hekOptionalSome, hekOptionalGet:
@@ -100,7 +100,7 @@ proc statementUsesClassCopy(stmt: HirStmt): bool =
     for child in stmt.forBody:
       if statementUsesClassCopy(child): return true
     false
-  of hskBreak, hskContinue:
+  of hskBreak, hskContinue, hskTrap:
     false
 
 ## Reports whether ordinary user declarations require class graph-copy runtime support.

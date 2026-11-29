@@ -1,0 +1,3 @@
+interface Reader {
+    function get(Int offset) returns Int;
+}

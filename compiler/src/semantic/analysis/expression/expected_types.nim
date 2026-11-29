@@ -44,6 +44,9 @@ proc analyzeExprExpected*(
   functions: FunctionSymbols,
   classes: NominalSymbols
 ): hirExpressions.HirExpr =
+  if expr.kind == astExpressions.ekExtension:
+    return analyzeTypedExtension(expr, expected, true, locals, functions, classes)
+
   if expr.kind == astExpressions.ekNone:
     if not expected.isOptional:
       failAt(expr.span, "none requires an optional expected type")

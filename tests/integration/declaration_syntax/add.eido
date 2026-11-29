@@ -1,0 +1,3 @@
+define add(Int a, Int b) returns Int require [a >= 0] {
+    return a + b;
+}

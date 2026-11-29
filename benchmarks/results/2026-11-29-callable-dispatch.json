@@ -1,0 +1,119 @@
+{
+  "platform": "Linux-6.17.0-23-generic-x86_64-with-glibc2.40",
+  "repeats": 5,
+  "method": "paired serial randomized runs, worst-case last selector, wall clock including startup; ambient system load not controlled",
+  "compiler_sha256": {
+    "before": "07cb8cdf63b91fd4f6519bf46b2b2286c741efe5c8e2c6280a58db813549f0a1",
+    "after": "51293adccadd7363ba177e701b5c77e246aec8b6a0480846a9b987e0bc57fa93"
+  },
+  "cases": {
+    "1": {
+      "expected": "12499997500000",
+      "build_ms": {
+        "before": 3092.926471,
+        "after": 3533.166235
+      },
+      "samples_ms": {
+        "before": [
+          4.735487,
+          5.189716,
+          5.532876,
+          5.523579,
+          5.923756
+        ],
+        "after": [
+          5.08206,
+          6.723491,
+          7.639676,
+          4.844848,
+          4.612373
+        ]
+      },
+      "median_ms": {
+        "before": 5.523579,
+        "after": 5.08206
+      }
+    },
+    "8": {
+      "expected": "12500032500000",
+      "build_ms": {
+        "before": 2997.618514,
+        "after": 3450.3286
+      },
+      "samples_ms": {
+        "before": [
+          7.665247,
+          7.054076,
+          6.246883,
+          6.020177,
+          6.324444
+        ],
+        "after": [
+          6.824404,
+          8.073949,
+          6.819747,
+          6.487868,
+          7.987917
+        ]
+      },
+      "median_ms": {
+        "before": 6.324444,
+        "after": 6.824404
+      }
+    },
+    "32": {
+      "expected": "12500152500000",
+      "build_ms": {
+        "before": 4335.006398,
+        "after": 3138.793832
+      },
+      "samples_ms": {
+        "before": [
+          45.218403,
+          48.929625,
+          48.779493,
+          55.62281,
+          54.490732
+        ],
+        "after": [
+          18.016717,
+          35.606323,
+          34.66029,
+          42.663669,
+          38.439238
+        ]
+      },
+      "median_ms": {
+        "before": 48.929625,
+        "after": 35.606323
+      }
+    },
+    "64": {
+      "expected": "12500312500000",
+      "build_ms": {
+        "before": 4464.478378,
+        "after": 3799.06979
+      },
+      "samples_ms": {
+        "before": [
+          127.990094,
+          175.232981,
+          176.946792,
+          173.622265,
+          127.299717
+        ],
+        "after": [
+          85.927938,
+          89.513173,
+          87.132462,
+          94.264553,
+          55.64173
+        ]
+      },
+      "median_ms": {
+        "before": 173.622265,
+        "after": 87.132462
+      }
+    }
+  }
+}

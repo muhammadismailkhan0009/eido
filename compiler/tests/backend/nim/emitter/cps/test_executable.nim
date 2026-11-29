@@ -8,19 +8,26 @@ import ../../../../../src/semantic/effects/suspension/inference
 import ../../../../../src/semantic/symbols/ids
 import ../../../../../src/types/[model, function_result]
 
+## integer participates in test executable processing.
 proc integer(n: int64): HirExpr = HirExpr(kind: hekInteger, typ: etInt, intValue: n)
+## local participates in test executable processing.
 proc local(id: int, name: string): HirExpr =
   HirExpr(kind: hekLocal, typ: etInt, localId: LocalId(id), sourceName: name)
+## binary participates in test executable processing.
 proc binary(op: HirBinaryOp, a, b: HirExpr, typ = etInt): HirExpr =
   HirExpr(kind: hekBinary, typ: typ, op: op, left: a, right: b)
+## call participates in test executable processing.
 proc call(id: int, name: string, args: varargs[HirExpr]): HirExpr =
   HirExpr(kind: hekCall, typ: etInt, call: HirCall(functionId: FunctionId(id),
     functionName: name, arguments: @args, result: singleResult(etInt)))
+## variable participates in test executable processing.
 proc variable(id: int, name: string, value: HirExpr): HirStmt =
   HirStmt(kind: hskVar, localId: LocalId(id), sourceName: name, typ: etInt,
     initializer: value)
+## assign participates in test executable processing.
 proc assign(id: int, name: string, value: HirExpr): HirStmt =
   HirStmt(kind: hskAssign, targetId: LocalId(id), targetName: name, assignedValue: value)
+## returned participates in test executable processing.
 proc returned(value: HirExpr): HirStmt = HirStmt(kind: hskReturn, value: value)
 
 let x = local(0, "x")
@@ -65,6 +72,7 @@ let shorted = HirFunction(functionId: FunctionId(6), sourceName: "shorted",
       binary(hboEqual, call(2, "pause", integer(1)), integer(10), etBool), etBool))])
 let summary = inferSuspension(HirProgram(functions: @[outer, child, recursive, identity, shorted]),
   @[functionKey(FunctionId(2))])
+## launch participates in test executable processing.
 proc launch(term: ContinuationTerm, destination: string): string =
   doAssert term.kind == ctSuspendCall
   let argument = renderExpr(term.call.arguments[0])
@@ -78,7 +86,7 @@ proc launch(term: ContinuationTerm, destination: string): string =
       " * 10\ninc parks\nreturn caPark"
   else: raise newException(ValueError, "unexpected suspended call")
 let root = currentSourcePath().parentDir.parentDir.parentDir.parentDir.parentDir.parentDir
-let runtimePath = root / "src/backend/nim/emitter/cps/runtime"
+let runtimePath = root.parentDir / "stdlib/native/nim/eido_cps"
 var source = "import \"" & runtimePath & "\"\n"
 source.add """
 type eido_class_Node = int64

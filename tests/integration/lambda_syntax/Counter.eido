@@ -1,0 +1,14 @@
+class Counter {
+    Int value;
+    Int Counter.count = 0;
+    function next() returns Int {
+        set Counter.count = Counter.count + 1;
+        return Counter.count;
+    }
+    function record(Int increment) {
+        set Counter.count = Counter.count + increment;
+    }
+    function update(Int newValue) {
+        set self.value = newValue;
+    }
+}

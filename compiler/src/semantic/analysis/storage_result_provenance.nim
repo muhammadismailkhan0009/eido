@@ -81,6 +81,8 @@ proc scanStorageResults(
   inferred: var StorageResultInference
 ) =
   case statement.kind
+  of skExtension:
+    failAt(statement.span, "unexpanded statement syntax reached semantic analysis")
   of skVar:
     locals[statement.name] = inferStorageExpr(statement.initializer, locals)
 

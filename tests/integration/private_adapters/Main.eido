@@ -1,0 +1,27 @@
+function main() returns Int {
+    var operation = makeOperation(5);
+    var result = operation.apply(2) + operation.apply(3);
+    set result = result + useOperation(addAdapter [nextValue()]);
+    var counter = Counter { value = 4; };
+    var shared = captureCounter(counter);
+    var detached = copyCounter(counter);
+    counter.update(9);
+    // A ref observes the mutation; a copy remains detached.
+    set result = result + shared.apply(0) + detached.apply(0);
+    var opened = Runtimes.create(RuntimeOptions.defaults());
+    if opened.runtime exists {
+        var runtime = opened.runtime;
+        var task = Tasks<Int>.cpu(runtime, callAdapter [makeTask(nextValue(), nextValue())]);
+        var captured = Tasks<Int>.cpu(runtime, taskAdapter [runCounter(counter), ref counter]);
+        var outcome = task.join();
+        var other = captured.join();
+        if other.value exists {
+            set result = result + other.value;
+        }
+        if (runtime.shutdown() != 0) { return -1; }
+        if outcome.value exists {
+            return result + outcome.value + Counter.count;
+        }
+    }
+    return -2;
+}

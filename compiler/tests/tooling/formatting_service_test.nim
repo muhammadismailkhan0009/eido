@@ -89,3 +89,9 @@ else{return;}}
   test "formats imports as a separate file header":
     check formatSource("import shop . api . Factory;import shop.api.Value;function main(){}") ==
       "import shop.api.Factory;\nimport shop.api.Value;\n\nfunction main() {\n}\n"
+
+  test "extension formatting preserves custom token adjacency and quoted contents":
+    let source = "function main(){\nvar result=3|>twice; // |>\nvar s = \"a |> b\";\n}\n"
+    let formatted = formatExtensionSource(source)
+    check formatted == "function main(){\n    var result=3|>twice; // |>\n    var s = \"a |> b\";\n}\n"
+    check formatExtensionSource(formatted) == formatted

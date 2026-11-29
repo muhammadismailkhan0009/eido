@@ -60,7 +60,7 @@ proc collectExprEffects(
     collectExprEffects(expr.left, facts)
     collectExprEffects(expr.right, facts)
 
-  of hekClassFieldAccess, hekLocal, hekInteger, hekFloating, hekBoolean,
+  of hekClassFieldAccess, hekLocal, hekFunctionReference, hekInteger, hekFloating, hekBoolean,
       hekChar, hekString, hekNone:
     discard
 
@@ -134,7 +134,7 @@ proc collectStmtEffects(
     for child in stmt.forBody:
       collectStmtEffects(child, facts)
 
-  of hskBreak, hskContinue:
+  of hskBreak, hskContinue, hskTrap:
     discard
 
 ## Collects body-level effects for one top-level function.

@@ -6,6 +6,7 @@ import ../lexer/token
 import ../ast/statements
 import ../ast/expressions
 import core
+import ../grammar/operators
 import expression_parser
 
 ## Parses one statement using the owning statement-family parser.
@@ -94,7 +95,7 @@ proc parseSetStmt*(parser: var Parser): Stmt =
 ## Parses a standalone function call statement. Example: `notify(10);` becomes `skCall` and may later discard a returned value.
 proc parseCallStmt*(parser: var Parser): Stmt =
   let call = parser.parseExpression()
-  if call.kind notin {ekCall, ekMethodCall}:
+  if call.kind notin {ekCall, ekMethodCall, ekExtension}:
     failAt(call.span, "only a function or method call may be used as an expression statement")
 
   let semicolon = parser.consume(
@@ -134,7 +135,7 @@ include statement/loop_control_statements
 
 ## Parses one statement by dispatching to its semantic statement family.
 ## Example: `if (ready) { return; }` and `while (ready) { ... }` delegate to focused parsers.
-proc parseStatement*(parser: var Parser): Stmt =
+proc parseCoreStatement(parser: var Parser): Stmt =
   if parser.check(tkVar):
     return parser.parseVarStmt()
 
@@ -174,3 +175,41 @@ proc parseStatement*(parser: var Parser): Stmt =
     parser.peek.span,
     "expected variable declaration, set statement, function call, return, if, while, for, break, continue, or '}'"
   )
+
+## Capture a complete ordinary/extended braced block without executing macros.
+proc captureBlock*(parser: var Parser): seq[Stmt] =
+  parser.parseBracedStatementBlock("syntax capture").body
+
+## Recognize a statement production transactionally, then fall back to core.
+proc parseStatement*(parser: var Parser): Stmt =
+  let rules = parser.operators.registeredStatementProductions()
+  if rules.len == 0: return parser.parseCoreStatement()
+  if parser.grammarDepth >= 128:
+    failAt(parser.peek.span, "grammar nesting limit exceeded", GrammarErrorCode)
+  let start = parser.peek.span
+  var selected = parser
+  for rule in rules:
+    if not parser.startsPattern(rule.pattern): continue
+    var candidate = parser
+    inc candidate.grammarDepth
+    var captures: seq[GrammarCapture]
+    if not candidate.matchPattern(rule.pattern, captures, captureBlock): continue
+    if not result.isNil:
+      failAt(start, "ambiguous statement productions", GrammarErrorCode)
+    dec candidate.grammarDepth
+    result = Stmt(kind: skExtension, span: coverSpan(start, candidate.previous.span),
+      extensionIdentity: rule.identity, extensionCaptures: captures)
+    selected = candidate
+  if result.isNil: return parser.parseCoreStatement()
+  var core = parser
+  core.operators = nil
+  inc core.grammarDepth
+  var matched = false
+  try:
+    discard core.parseCoreStatement()
+    matched = true
+  except CompilerError as error:
+    if error.diagnostic.code == GrammarErrorCode: raise
+  if matched and core.position() >= selected.position():
+    failAt(start, "extension conflicts with a core statement", GrammarErrorCode)
+  parser = selected

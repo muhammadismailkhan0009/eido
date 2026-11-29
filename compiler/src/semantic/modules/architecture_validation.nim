@@ -13,6 +13,7 @@ import ../../hir/[declarations as hirDeclarations, expressions as hirExpressions
 import ../../types/model
 import ../../types/function_result
 import ../symbols/ids
+import ../symbols/functions
 import policy_directory_adoptions
 import ../../types/method_kind
 import ../../types/storage

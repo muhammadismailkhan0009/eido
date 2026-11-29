@@ -7,13 +7,12 @@ eido.stdlib
 ├── storage                  Storage<T>
 ├── collections              Array<T>, Arrays<T>
 └── memory                   memory-policy namespace
-    ├── managed              selectable default tracing GC
-    └── rc                   selectable reference-counting policy
+    └── managed              selectable default tracing GC
 ```
 
 The umbrella re-exports ordinary public roots from these children. Stateful collection implementations remain internal: `Array<T>` is an exported interface, while `Arrays<T>` is the exported static factory and the backing `StorageArray<T>` class stays module-internal.
 
-`Storage<T>` is ordinary SDK Eido layered over compiler/backend raw `Storage<Byte>` and private representation bridges. It is the physical dynamic-memory substrate used by collections, language runtimes, and memory-policy runtimes. `memory.managed` is the SDK default policy selected by `--memory=gc`; `memory.rc` is an optional deferred/recounting reference-counting policy. Custom project modules declaring `policySources` use the same compiler path.
+`Storage<T>` is ordinary SDK Eido layered over compiler/backend raw `Storage<Byte>` and private representation bridges. It is the physical dynamic-memory substrate used by collections, language runtimes, and memory-policy runtimes. `memory.managed` is the SDK default policy selected by `--memory=gc`; It is the only bundled automatic policy. Custom project modules declaring `policySources` use the same compiler path.
 
 Backend-specific implementation support lives under `stdlib/native/`. The Nim backend supplies irreducible host/machine support there; ordinary Eido source modules never name Nim modules or symbols.
 

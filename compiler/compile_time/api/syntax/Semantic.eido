@@ -1,0 +1,21 @@
+// Read-only checked facts. Handles belong to the current typed expansion.
+class Semantic {
+    native function expectedType() returns String;
+    native function typeName(Int capture) returns String;
+    native function typeKind(Int capture) returns String;
+    native function isOptional(Int capture) returns Bool;
+    native function bindingKind(Int capture) returns String;
+    native function isCall(Int capture) returns Bool;
+    native function callableName(Int capture) returns String;
+    native function callableKind(Int capture) returns String;
+    native function ownerType(Int capture) returns String;
+    native function argumentCount(Int capture) returns Int;
+    native function argument(Int capture, Int index) returns Int;
+    native function parameterCount(Int capture) returns Int;
+    native function parameterType(Int capture, Int index) returns String;
+    native function returnType(Int capture) returns String;
+    native function isNative(Int capture) returns Bool;
+    native function fieldCount(Int capture) returns Int;
+    native function fieldName(Int capture, Int index) returns String;
+    native function fieldType(Int capture, Int index) returns String;
+}

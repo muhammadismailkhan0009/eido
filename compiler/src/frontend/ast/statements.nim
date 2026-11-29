@@ -14,7 +14,18 @@ type
     skWhile,
     skFor,
     skBreak,
-    skContinue
+    skContinue,
+    skExtension
+
+  GrammarCapture* = object
+    name*: string
+    isType*: bool
+    capturedType*: TypeRef
+    case isBlock*: bool
+    of true:
+      body*: seq[Stmt]
+    of false:
+      value*: Expr
 
   Stmt* = ref object
     span*: SourceSpan
@@ -46,3 +57,6 @@ type
       forBody*: seq[Stmt]
     of skBreak, skContinue:
       discard
+    of skExtension:
+      extensionIdentity*: string
+      extensionCaptures*: seq[GrammarCapture]

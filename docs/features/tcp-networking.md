@@ -126,7 +126,7 @@ TcpConnectionResult(status, connection?) and TcpListenerResult(status, listener?
 enforce success iff resource present, otherwise negative status with none.
 Resource identity is opaque via an interface. Copies of enclosing results
 preserve interface identity, not independent descriptor ownership. Explicit
-close is required: GC/RC manages object memory, not external descriptors.
+close is required: GC manages object memory, not external descriptors.
 Close is idempotent, and closing a listener does not close accepted connections.
 shutdownWrite is idempotent while open and still permits reading. Address
 methods return detached snapshots and remain useful after close.

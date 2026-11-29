@@ -4,6 +4,7 @@
 
 import std/strutils
 import ../frontend/lexer/[scanner, token]
+import ../frontend/grammar/operators
 import comment_service
 
 ## Removes horizontal whitespace from the end of the current output buffer.
@@ -217,3 +218,36 @@ proc formatSource*(source: string): string =
   result.trimTrailingSpaces()
   if result.len > 0 and result[^1] != '\n':
     result.add '\n'
+
+## Format extension-bearing text without changing any intra-line whitespace
+## or token adjacency. Arbitrary grammar literals cannot safely be reformatted
+## by the core token formatter. Preserve CRLF and literal contents.
+proc formatExtensionSource*(source: string): string =
+  let tokens = lexAll(source, ExtraOperatorChars)
+  var depth = 0
+  var tokenIndex = 0
+  var start = 0
+  while start < source.len:
+    var finish = start
+    while finish < source.len and source[finish] != '\n': inc finish
+    var content = start
+    while content < finish and source[content] in {' ', '\t'}: inc content
+    while tokenIndex < tokens.len and tokens[tokenIndex].span.endOffset <= start and tokens[tokenIndex].kind != tkEof:
+      inc tokenIndex
+    let insideLiteral = tokenIndex < tokens.len and tokens[tokenIndex].span.startOffset < start
+    var indentation = depth
+    if tokenIndex < tokens.len and tokens[tokenIndex].span.startOffset == content and tokens[tokenIndex].kind == tkRBrace:
+      indentation = max(0, depth - 1)
+    if insideLiteral or content == finish or (content < finish and source[content] == '\r'):
+      result.add source[start ..< finish]
+    else:
+      result.add repeat("    ", indentation)
+      result.add source[content ..< finish]
+    while tokenIndex < tokens.len and tokens[tokenIndex].kind != tkEof and tokens[tokenIndex].span.startOffset < finish:
+      let token = tokens[tokenIndex]
+      if token.kind == tkLBrace: inc depth
+      elif token.kind == tkRBrace: depth = max(0, depth - 1)
+      if token.span.endOffset > finish: break
+      inc tokenIndex
+    if finish < source.len: result.add '\n'
+    start = finish + 1

@@ -76,6 +76,7 @@ proc validateNativeSignature(
       )
 
     case parameterType.kind
+    of etkFunction: failAt(sourceFunction.span, "native function parameters cannot use function references")
     of etkClass:
       failAt(
         sourceFunction.parameters[index].typeRef.span,
@@ -106,6 +107,7 @@ proc validateNativeSignature(
       )
 
     case functionResult.typ.kind
+    of etkFunction: failAt(sourceFunction.span, "native function results cannot use function references")
     of etkClass:
       failAt(
         sourceFunction.result.typeRef.span,
@@ -124,11 +126,13 @@ proc validateNativeSignature(
 ## Converts one resolved interface contract to backend-neutral HIR.
 proc lowerInterface(
   source: astDeclarations.InterfaceDecl,
-  symbols: NominalSymbols
+  symbols: NominalSymbols,
+  validator: TypedCaptureValidator,
+  privateHelpers: PrivateHelperState
 ): HirInterface =
   var methods: seq[HirInterfaceMethod]
   for contract in symbols.requiredInterfaceMethods(source.name):
-    methods.add analyzeInterfaceMethodContract(contract, symbols)
+    methods.add analyzeInterfaceMethodContract(contract, symbols, validator, privateHelpers)
 
   HirInterface(
     span: source.span,
@@ -141,10 +145,12 @@ proc lowerInterface(
 ## Collects declarations in dependency-safe passes, then analyzes callable bodies.
 proc analyzeProgram*(
   program: astProgram.Program,
-  target: ProjectTarget = ptExecutable
+  target: ProjectTarget = ptExecutable,
+  captureValidator: TypedCaptureValidator = nil
 ): hirProgram.HirProgram =
   let layoutSelections = analyzeLayoutSelections(program)
   let specializedProgram = specializeGenericClasses(program)
+  let privateHelpers = initPrivateHelpers(specializedProgram.functions.len)
   validateStaticStorageReservations(specializedProgram)
   var symbols = initNominalSymbols()
 
@@ -279,18 +285,31 @@ proc analyzeProgram*(
 
     symbols.addClass classSymbol
 
+  # Private adapters are ordinary checked class implementations, but never
+  # enter source name lookup. Reserve their method ID range now.
+  privateHelpers.configurePrivateAdapters(nextMethodId,
+    proc(source: astDeclarations.ClassDecl, owner: ClassSymbol,
+        functions: FunctionSymbols, classes: NominalSymbols): HirClass =
+      validateClassInterfaces(source, classes)
+      result = analyzeClass(source, classes)
+      result.compilerPrivate = true
+      for meth in source.methods:
+        result.methods.add analyzeMethod(meth, owner, owner.getMethod(meth.name),
+          functions, classes, inheritedInterfaceContracts(source, meth.name, classes)))
+
   # Interface contract expressions may observe class-valued parameters, so lower
   # them only after every class method signature is available.
   var analyzedInterfaces: seq[HirInterface]
   for sourceInterface in specializedProgram.interfaces:
-    analyzedInterfaces.add lowerInterface(sourceInterface, symbols)
+    analyzedInterfaces.add lowerInterface(sourceInterface, symbols, captureValidator, privateHelpers)
 
   # Pass 6: verify explicit class/interface architectural conformance.
   for sourceClass in specializedProgram.classes:
     validateClassInterfaces(sourceClass, symbols)
 
   # Pass 7: collect top-level function signatures.
-  var functions = initFunctionSymbols()
+  var functions = initFunctionSymbols(captureValidator)
+  functions.privateHelpers = privateHelpers
   var mainFound = false
   var mainId = FunctionId(-1)
 
@@ -340,12 +359,14 @@ proc analyzeProgram*(
 
   # Class-owned field initializers resolve after all callable signatures exist.
   for classIndex, sourceClass in specializedProgram.classes:
+    functions.expansionOwner = sourceClass.name
     analyzeClassFieldInitializers(
       sourceClass, analyzedClasses[classIndex], functions, symbols
     )
 
   # Class invariants resolve after both method and top-level callable signatures exist.
   for classIndex, sourceClass in specializedProgram.classes:
+    functions.expansionOwner = sourceClass.name
     let owner = symbols.getClass(sourceClass.name)
     analyzeClassInvariants(
       sourceClass, analyzedClasses[classIndex], owner, functions, symbols
@@ -353,6 +374,7 @@ proc analyzeProgram*(
 
   # Pass 8: analyze class-owned method bodies.
   for classIndex, sourceClass in specializedProgram.classes:
+    functions.expansionOwner = sourceClass.name
     let owner = symbols.getClass(sourceClass.name)
     for sourceMethod in sourceClass.methods:
       analyzedClasses[classIndex].methods.add analyzeMethod(
@@ -369,6 +391,7 @@ proc analyzeProgram*(
       )
 
   # Pass 9: analyze top-level function bodies.
+  functions.expansionOwner = ""
   var analyzedFunctions: seq[HirFunction]
   for fn in specializedProgram.functions:
     analyzedFunctions.add analyzeFunction(
@@ -380,10 +403,10 @@ proc analyzeProgram*(
 
   let analyzedProgram = hirProgram.HirProgram(
     interfaces: analyzedInterfaces,
-    classes: analyzedClasses,
+    classes: analyzedClasses & privateHelpers.privateClasses(),
     layouts: analyzeLayouts(specializedProgram.layouts, analyzedClasses),
     layoutSelections: layoutSelections,
-    functions: analyzedFunctions,
+    functions: analyzedFunctions & privateHelpers.privateDeclarations() & privateHelpers.completeDispatchers(),
     hasMain: mainFound,
     mainFunctionId: mainId
   )

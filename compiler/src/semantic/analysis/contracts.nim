@@ -15,6 +15,11 @@ proc referencesResult(expr: astExpressions.Expr): bool =
     return false
 
   case expr.kind
+  of ekExtension:
+    if expr.typedExpansion.isNil: failAt(expr.span, "unexpanded syntax reached semantic analysis")
+    for i, operand in expr.extensionOperands:
+      if expr.extensionScope.isScopeValue(i) and referencesResult(operand): return true
+    false
   of ekIdentifier:
     expr.name == "result"
   of ekCall:

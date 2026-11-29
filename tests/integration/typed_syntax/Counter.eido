@@ -1,0 +1,12 @@
+class Counter implements Reader {
+    Int value;
+    function get(Int offset) returns Int {
+        return self.value + offset;
+    }
+    function constant(Int offset) returns Int {
+        return offset + 3;
+    }
+    function touch() {
+        set self.value = 1000;
+    }
+}

@@ -1,0 +1,417 @@
+{
+  "platform": "Linux-6.17.0-23-generic-x86_64-with-glibc2.40",
+  "cpu_count": 8,
+  "nim": "Nim Compiler Version 2.2.10 [Linux: amd64]",
+  "cli_sha256": "05f51ac3049fb956a2111eab5412da43d7736976850ad4ccbb9de3f91c3251f7",
+  "measurement": "wall clock including startup/shutdown; one warmup; no affinity or external baseline",
+  "policies": {
+    "gc": {
+      "binary_sha256": "161017496cad0510baaedb509be2519a9acc071751dc8a327e0767e2f33eb884",
+      "tcp_sha256": "d8fd554e7fe71b6774eee4d7b1fccf57300eb2d158373dc69876e348a64ccf00",
+      "frame_bytes": {
+        "CpsFrame": 144,
+        "EidoTaskRunner": 256,
+        "eidoCpsMethod1Frame": 232,
+        "eidoCpsMethod2Frame": 208,
+        "eidoCpsMethod6Frame": 232,
+        "eidoCpsMethod418Frame": 184,
+        "eidoCpsMethod420Frame": 216,
+        "eidoCpsMethod443Frame": 184,
+        "eidoCpsMethod566Frame": 192,
+        "eidoCpsMethod569Frame": 280,
+        "eidoCpsMethod570Frame": 200,
+        "eidoCpsMethod573Frame": 352
+      },
+      "workloads": {
+        "direct": {
+          "expected": 599994,
+          "samples_ms": [
+            7.302826,
+            1.950697,
+            2.600522
+          ],
+          "median_ms": 2.600522,
+          "complete": true
+        },
+        "spawn": {
+          "expected": 128,
+          "samples_ms": [
+            20.572081,
+            25.807909,
+            16.271565
+          ],
+          "median_ms": 20.572081,
+          "complete": true
+        },
+        "yield": {
+          "expected": 3712,
+          "samples_ms": [
+            37.44014,
+            37.549517,
+            43.289502
+          ],
+          "median_ms": 37.549517,
+          "complete": true
+        },
+        "sleep": {
+          "expected": 128,
+          "samples_ms": [
+            37.193675,
+            23.571548,
+            30.548626
+          ],
+          "median_ms": 30.548626,
+          "complete": true
+        },
+        "channel": {
+          "expected": 8128,
+          "samples_ms": [
+            14.82648,
+            14.041686,
+            13.207787
+          ],
+          "median_ms": 14.041686,
+          "complete": true
+        },
+        "cpu1": {
+          "expected": 799920,
+          "samples_ms": [
+            557.611426,
+            574.938328,
+            649.681533
+          ],
+          "median_ms": 574.938328,
+          "complete": true
+        },
+        "cpu4": {
+          "expected": 799920,
+          "samples_ms": [
+            378.926172,
+            292.105143,
+            292.939846
+          ],
+          "median_ms": 292.939846,
+          "complete": true
+        },
+        "contention1": {
+          "expected": 512,
+          "samples_ms": [
+            18.704266,
+            7.033677,
+            10.274958
+          ],
+          "median_ms": 10.274958,
+          "complete": true
+        },
+        "contention4": {
+          "expected": 512,
+          "samples_ms": [
+            14.149751,
+            11.245211,
+            16.850503
+          ],
+          "median_ms": 14.149751,
+          "complete": true
+        },
+        "mixed-tcp": {
+          "expected": 0,
+          "samples_ms": [
+            75.295075,
+            78.522795,
+            86.004136
+          ],
+          "median_ms": 78.522795,
+          "complete": true
+        },
+        "pure-direct": {
+          "expected": 63999952,
+          "samples_ms": [
+            97.108684,
+            75.322154,
+            70.674836
+          ],
+          "median_ms": 75.322154,
+          "complete": true
+        },
+        "pure1": {
+          "expected": 63999952,
+          "samples_ms": [
+            214.212477,
+            61.25985,
+            80.070872
+          ],
+          "median_ms": 80.070872,
+          "complete": true
+        },
+        "pure2": {
+          "expected": 63999952,
+          "samples_ms": [
+            74.182868,
+            50.249042,
+            88.4131
+          ],
+          "median_ms": 74.182868,
+          "complete": true
+        },
+        "pure4": {
+          "expected": 63999952,
+          "samples_ms": [
+            37.026964,
+            27.87981,
+            36.198702
+          ],
+          "median_ms": 36.198702,
+          "complete": true
+        },
+        "alloc1": {
+          "expected": 31984000,
+          "samples_ms": [
+            108.754814,
+            118.005785,
+            113.135434
+          ],
+          "median_ms": 113.135434,
+          "complete": true
+        },
+        "alloc2": {
+          "expected": 31984000,
+          "samples_ms": [
+            125.892813,
+            114.115052,
+            115.682838
+          ],
+          "median_ms": 115.682838,
+          "complete": true
+        },
+        "alloc4": {
+          "expected": 31984000,
+          "samples_ms": [
+            129.493218,
+            114.350433,
+            118.337791
+          ],
+          "median_ms": 118.337791,
+          "complete": true
+        },
+        "spawn-direct": {
+          "expected": 128,
+          "samples_ms": [
+            16.029736,
+            16.811382,
+            31.361476
+          ],
+          "median_ms": 16.811382,
+          "complete": true
+        }
+      }
+    },
+    "rc": {
+      "binary_sha256": "bfafa2999265335d6645eadb24afaba3eebe8b23c31b4bedd696fe724c664f03",
+      "tcp_sha256": "d29a2d6a90a66166410b54c2bb4478959fb8129cf7055a535046bef972f86807",
+      "frame_bytes": {
+        "CpsFrame": 144,
+        "EidoTaskRunner": 256,
+        "eidoCpsMethod1Frame": 192,
+        "eidoCpsMethod2Frame": 184,
+        "eidoCpsMethod6Frame": 208,
+        "eidoCpsMethod382Frame": 176,
+        "eidoCpsMethod384Frame": 208,
+        "eidoCpsMethod407Frame": 184,
+        "eidoCpsMethod530Frame": 184,
+        "eidoCpsMethod533Frame": 248,
+        "eidoCpsMethod534Frame": 176,
+        "eidoCpsMethod537Frame": 272
+      },
+      "workloads": {
+        "direct": {
+          "expected": 599994,
+          "samples_ms": [
+            17.967975,
+            13.241299,
+            38.652546
+          ],
+          "median_ms": 17.967975,
+          "complete": true
+        },
+        "spawn": {
+          "expected": 128,
+          "samples_ms": [
+            276.556163,
+            260.512338,
+            221.878453
+          ],
+          "median_ms": 260.512338,
+          "complete": true
+        },
+        "yield": {
+          "expected": 3712,
+          "samples_ms": [
+            10414.360826,
+            5349.870235,
+            7332.632894
+          ],
+          "median_ms": 7332.632894,
+          "complete": true
+        },
+        "sleep": {
+          "expected": 128,
+          "samples_ms": [
+            863.604511,
+            688.15936,
+            806.496815
+          ],
+          "median_ms": 806.496815,
+          "complete": true
+        },
+        "channel": {
+          "expected": 8128,
+          "samples_ms": [
+            121.384096,
+            46.579316,
+            44.671629
+          ],
+          "median_ms": 46.579316,
+          "complete": true
+        },
+        "cpu1": {
+          "expected": 799920,
+          "samples_ms": [
+            620.275645,
+            401.578301,
+            464.138096
+          ],
+          "median_ms": 464.138096,
+          "complete": true
+        },
+        "cpu4": {
+          "expected": 799920,
+          "samples_ms": [
+            691.33304,
+            462.349084,
+            473.30769
+          ],
+          "median_ms": 473.30769,
+          "complete": true
+        },
+        "contention1": {
+          "expected": 512,
+          "samples_ms": [
+            60.872289,
+            23.167818,
+            21.801402
+          ],
+          "median_ms": 23.167818,
+          "complete": true
+        },
+        "contention4": {
+          "expected": 512,
+          "samples_ms": [
+            48.488356,
+            42.244817,
+            44.888977
+          ],
+          "median_ms": 44.888977,
+          "complete": true
+        },
+        "mixed-tcp": {
+          "expected": 0,
+          "samples_ms": [],
+          "median_ms": null,
+          "complete": false
+        },
+        "pure-direct": {
+          "expected": 63999952,
+          "samples_ms": [
+            1473.980535,
+            879.691164,
+            909.76212
+          ],
+          "median_ms": 909.76212,
+          "complete": true
+        },
+        "pure1": {
+          "expected": 63999952,
+          "samples_ms": [],
+          "median_ms": null,
+          "complete": false
+        },
+        "pure2": {
+          "expected": 63999952,
+          "samples_ms": [],
+          "median_ms": null,
+          "complete": false
+        },
+        "pure4": {
+          "expected": 63999952,
+          "samples_ms": [],
+          "median_ms": null,
+          "complete": false
+        },
+        "alloc1": {
+          "expected": 31984000,
+          "samples_ms": [],
+          "median_ms": null,
+          "complete": false
+        },
+        "alloc2": {
+          "expected": 31984000,
+          "samples_ms": [
+            4223.244334,
+            4052.08352,
+            931.095045
+          ],
+          "median_ms": 4052.08352,
+          "complete": true
+        },
+        "alloc4": {
+          "expected": 31984000,
+          "samples_ms": [
+            4187.692457,
+            2831.167086,
+            7352.707338
+          ],
+          "median_ms": 4187.692457,
+          "complete": true
+        },
+        "spawn-direct": {
+          "expected": 128,
+          "samples_ms": [
+            276.614056,
+            204.033313,
+            211.750698
+          ],
+          "median_ms": 211.750698,
+          "complete": true
+        }
+      }
+    }
+  },
+  "timeout_seconds": 12.0,
+  "failures": [
+    {
+      "policy": "rc",
+      "workload": "mixed-tcp",
+      "error": "Command '['/tmp/eido-concurrency-bench-pv8bv6fn/rc/tcp']' timed out after 12.0 seconds"
+    },
+    {
+      "policy": "rc",
+      "workload": "pure1",
+      "error": "Command '['/tmp/eido-concurrency-bench-pv8bv6fn/rc/bench', 'pure1']' timed out after 12.0 seconds"
+    },
+    {
+      "policy": "rc",
+      "workload": "pure2",
+      "error": "Command '['/tmp/eido-concurrency-bench-pv8bv6fn/rc/bench', 'pure2']' timed out after 12.0 seconds"
+    },
+    {
+      "policy": "rc",
+      "workload": "pure4",
+      "error": "Command '['/tmp/eido-concurrency-bench-pv8bv6fn/rc/bench', 'pure4']' timed out after 12.0 seconds"
+    },
+    {
+      "policy": "rc",
+      "workload": "alloc1",
+      "error": "Command '['/tmp/eido-concurrency-bench-pv8bv6fn/rc/bench', 'alloc1']' timed out after 12.0 seconds"
+    }
+  ]
+}

@@ -28,7 +28,7 @@ was particularly expensive for repeated yields in this sample.
 
 ## Paired GC comparison
 
-GC is now the default benchmark policy; RC is optional compatibility coverage.
+GC is the only bundled benchmark policy. Historical RC measurements remain archived.
 Use preserved pre-change and current CLI executables:
 
     python3 benchmarks/concurrency/compare.py --baseline /path/to/old/eido --candidate /path/to/new/eido --repeats 5 --output /tmp/paired.json

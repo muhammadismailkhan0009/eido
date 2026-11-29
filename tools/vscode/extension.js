@@ -22,6 +22,17 @@ function configuration() {
   return vscode.workspace.getConfiguration('eido');
 }
 
+// Native syntax execution is opt-in and only reads user-level configuration.
+function trustedSyntaxModules() {
+  if (!vscode.workspace.isTrusted) return [];
+  const configured = configuration().inspect('syntax.trustedModules')?.globalValue;
+  return Array.isArray(configured) ? configured.filter(x => typeof x === 'string' && x.length > 0) : [];
+}
+
+function syntaxTrustArgs() {
+  return trustedSyntaxModules().map(name => '--trust-syntax=' + name);
+}
+
 function executableName(name) {
   return process.platform === 'win32' ? name + '.exe' : name;
 }
@@ -79,7 +90,7 @@ async function checkProject() {
   const compiler = resolveTool('compiler.path', 'eido', ['eido', 'bin/eido']);
   await runProcess(
     compiler,
-    ['check', path.join(root, 'module.yaml')],
+    ['check', path.join(root, 'module.yaml'), ...syntaxTrustArgs()],
     root,
     'Eido check'
   );
@@ -95,7 +106,7 @@ async function buildProject() {
 
   await runProcess(
     compiler,
-    ['build', path.join(root, 'module.yaml'), '-o', outputPath],
+    ['build', path.join(root, 'module.yaml'), ...syntaxTrustArgs(), '-o', outputPath],
     root,
     'Eido build'
   );
@@ -126,6 +137,7 @@ async function activate(context) {
   output = vscode.window.createOutputChannel('Eido');
   context.subscriptions.push(output);
 
+  if (!vscode.workspace.isTrusted) return;
   const serverCommand = resolveTool('server.path', 'eido-lsp', ['eido-lsp']);
   const serverOptions = {
     command: serverCommand,
@@ -133,6 +145,7 @@ async function activate(context) {
     transport: TransportKind.stdio
   };
   const clientOptions = {
+    initializationOptions: { trustedSyntaxModules: trustedSyntaxModules() },
     documentSelector: [
       { scheme: 'file', language: 'eido' }
     ],

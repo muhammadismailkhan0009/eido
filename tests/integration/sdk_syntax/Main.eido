@@ -1,0 +1,19 @@
+function main() returns Int {
+    var holder = Holder { callback = plusOne; value = 4; };
+    var result = holder.callback(3);
+    var box = Box<Maybe[Int]> { value = 7; };
+    if box.value exists { set result = result + box.value; }
+    var callback = optionalCallback();
+    if callback exists { set result = result + callback(3); }
+    set result = result + apply(lambda (x) => x * x, 4);
+    set result = result + (3 |> twice |> plusOne);
+    var opened = Runtimes.create(RuntimeOptions.defaults());
+    if opened.runtime exists {
+        var runtime = opened.runtime;
+        var task = Tasks<Int>.cpu(runtime, spawn [slow(3)]);
+        var outcome = task.join();
+        if (runtime.shutdown() != 0) { return -1; }
+        if outcome.value exists { return result + outcome.value; }
+    }
+    return -2;
+}

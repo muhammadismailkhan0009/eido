@@ -130,7 +130,9 @@ proc validateInterfaceRedeclarations*(
 ## Builds interface-local contract HIR for tooling and semantic inspection.
 proc analyzeInterfaceMethodContract*(
   contract: InterfaceMethodSymbol,
-  symbols: NominalSymbols
+  symbols: NominalSymbols,
+  validator: TypedCaptureValidator = nil,
+  privateHelpers: PrivateHelperState = nil
 ): hirDeclarations.HirInterfaceMethod =
   var locals = initLocalScope()
   let receiverLocalId = locals.nextLocalId()
@@ -169,7 +171,9 @@ proc analyzeInterfaceMethodContract*(
       typ: parameterType
     )
 
-  let noFunctions = initFunctionSymbols()
+  var noFunctions = initFunctionSymbols(validator)
+  noFunctions.expansionOwner = contract.declaringInterface
+  noFunctions.privateHelpers = privateHelpers
   let requires = analyzeContractClauses(
     contract.sourceDecl.requires,
     locals,

@@ -1,0 +1,7 @@
+class ReferenceTask implements TaskBody<Int> {
+    function(Int) returns Int operation;
+    Int value;
+    function run() returns TaskResult<Int> {
+        return TaskResults<Int>.success(self.operation(self.value));
+    }
+}

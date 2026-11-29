@@ -18,7 +18,6 @@ const
   BuiltinTextModuleName* = "eido.stdlib.text"
   BuiltinRuntimeModuleName* = "eido.stdlib.runtime"
   BuiltinManagedGcModuleName* = "eido.stdlib.memory.managed"
-  BuiltinRcModuleName* = "eido.stdlib.memory.rc"
 
   BuiltinStdlibManifestPath* = "<eido-sdk>/stdlib/module.yaml"
   BuiltinProcessManifestPath* = "<eido-sdk>/stdlib/process/module.yaml"
@@ -30,38 +29,33 @@ const
   BuiltinRuntimeManifestPath* = "<eido-sdk>/stdlib/runtime/module.yaml"
   BuiltinManagedGcManifestPath* =
     "<eido-sdk>/stdlib/memory/managed/module.yaml"
-  BuiltinRcManifestPath* = "<eido-sdk>/stdlib/memory/rc/module.yaml"
 
   BuiltinStdlibManifestSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/module.yaml"
+    "../../../stdlib/module.yaml"
   )
   BuiltinProcessManifestSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/process/module.yaml"
+    "../../../stdlib/process/module.yaml"
   )
   BuiltinIoManifestSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/io/module.yaml"
+    "../../../stdlib/io/module.yaml"
   )
   BuiltinStorageManifestSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/storage/module.yaml"
+    "../../../stdlib/storage/module.yaml"
   )
   BuiltinCollectionsManifestSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/collections/module.yaml"
+    "../../../stdlib/collections/module.yaml"
   )
   BuiltinMemoryManifestSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/memory/module.yaml"
+    "../../../stdlib/memory/module.yaml"
   )
   BuiltinTextManifestSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/text/module.yaml"
+    "../../../stdlib/text/module.yaml"
   )
   BuiltinRuntimeManifestSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/runtime/module.yaml"
+    "../../../stdlib/runtime/module.yaml"
   )
   BuiltinManagedGcManifestSource* = staticRead(
-    currentSourcePath().parentDir /
-      "../../../stdlib/memory/managed/module.yaml"
-  )
-  BuiltinRcManifestSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/memory/rc/module.yaml"
+    "../../../stdlib/memory/managed/module.yaml"
   )
 
   BuiltinProcessSourcePath* = "eido://stdlib/process/process.eido"
@@ -76,8 +70,6 @@ const
   BuiltinCopyRuntimeSourcePath* = "eido://stdlib/runtime/copy_runtime.eido"
   BuiltinManagedIdentityIndexSourcePath* =
     "eido://stdlib/memory/managed/identity_index.eido"
-  BuiltinRcIdentityIndexSourcePath* =
-    "eido://stdlib/memory/rc/identity_index.eido"
   BuiltinMemoryValueRegistrySourcePath* =
     "eido://stdlib/memory/managed/memory_value_registry.eido"
   BuiltinMemoryTypeRegistrySourcePath* =
@@ -90,104 +82,70 @@ const
     "eido://stdlib/memory/managed/memory_runtime.eido"
   BuiltinManagedPolicySourcePath* =
     "eido://stdlib/memory/managed/policy.eido"
-  BuiltinRcValueRegistrySourcePath* =
-    "eido://stdlib/memory/rc/rc_value_registry.eido"
-  BuiltinRcTypeRegistrySourcePath* =
-    "eido://stdlib/memory/rc/rc_type_registry.eido"
-  BuiltinRcRuntimeSourcePath* = "eido://stdlib/memory/rc/rc_runtime.eido"
-  BuiltinRcPolicyRuntimeSourcePath* =
-    "eido://stdlib/memory/rc/rc_policy_runtime.eido"
-  BuiltinRcPolicySourcePath* = "eido://stdlib/memory/rc/policy.eido"
 
   BuiltinProcessSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/process/process.eido"
+    "../../../stdlib/process/process.eido"
   )
   BuiltinConsoleSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/io/console.eido"
+    "../../../stdlib/io/console.eido"
   )
   BuiltinStorageSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/storage/storage.eido"
+    "../../../stdlib/storage/storage.eido"
   )
   BuiltinAlignmentSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/storage/alignment.eido"
+    "../../../stdlib/storage/alignment.eido"
   )
   BuiltinAlignedHeapBackingSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/storage/aligned_heap_backing.eido"
+    "../../../stdlib/storage/aligned_heap_backing.eido"
   )
   BuiltinArraySource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/collections/array.eido"
+    "../../../stdlib/collections/array.eido"
   )
   BuiltinStorageArraySource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/collections/storage_array.eido"
+    "../../../stdlib/collections/storage_array.eido"
   )
   BuiltinArraysSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/collections/arrays.eido"
+    "../../../stdlib/collections/arrays.eido"
   )
   BuiltinStringRuntimeSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/text/string_runtime.eido"
+    "../../../stdlib/text/string_runtime.eido"
   )
   BuiltinCopyRuntimeSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/runtime/copy_runtime.eido"
+    "../../../stdlib/runtime/copy_runtime.eido"
   )
   BuiltinManagedIdentityIndexSource* = staticRead(
-    currentSourcePath().parentDir /
-      "../../../stdlib/memory/managed/identity_index.eido"
-  )
-  BuiltinRcIdentityIndexSource* = staticRead(
-    currentSourcePath().parentDir /
-      "../../../stdlib/memory/rc/identity_index.eido"
+    "../../../stdlib/memory/managed/identity_index.eido"
   )
   BuiltinMemoryValueRegistrySource* = staticRead(
-    currentSourcePath().parentDir /
-      "../../../stdlib/memory/managed/memory_value_registry.eido"
+    "../../../stdlib/memory/managed/memory_value_registry.eido"
   )
   BuiltinMemoryTypeRegistrySource* = staticRead(
-    currentSourcePath().parentDir /
-      "../../../stdlib/memory/managed/memory_type_registry.eido"
+    "../../../stdlib/memory/managed/memory_type_registry.eido"
   )
   BuiltinManagedHeapAllocatorSource* = staticRead(
-    currentSourcePath().parentDir /
-      "../../../stdlib/memory/managed/managed_heap_allocator.eido"
+    "../../../stdlib/memory/managed/managed_heap_allocator.eido"
   )
   BuiltinManagedGcRuntimeSource* = staticRead(
-    currentSourcePath().parentDir /
-      "../../../stdlib/memory/managed/managed_gc_runtime.eido"
+    "../../../stdlib/memory/managed/managed_gc_runtime.eido"
   )
   BuiltinMemoryRuntimeSource* = staticRead(
-    currentSourcePath().parentDir /
-      "../../../stdlib/memory/managed/memory_runtime.eido"
+    "../../../stdlib/memory/managed/memory_runtime.eido"
   )
   BuiltinManagedPolicySource* = staticRead(
-    currentSourcePath().parentDir /
-      "../../../stdlib/memory/managed/policy.eido"
-  )
-  BuiltinRcValueRegistrySource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/memory/rc/rc_value_registry.eido"
-  )
-  BuiltinRcTypeRegistrySource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/memory/rc/rc_type_registry.eido"
-  )
-  BuiltinRcRuntimeSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/memory/rc/rc_runtime.eido"
-  )
-  BuiltinRcPolicyRuntimeSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/memory/rc/rc_policy_runtime.eido"
-  )
-  BuiltinRcPolicySource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/memory/rc/policy.eido"
+    "../../../stdlib/memory/managed/policy.eido"
   )
 
   BuiltinNativeSupportSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/native/nim/eido_native.nim"
+    "../../../stdlib/native/nim/eido_native.nim"
   )
   BuiltinSocketSupportSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/native/nim/eido_native_sockets.nim"
+    "../../../stdlib/native/nim/eido_native_sockets.nim"
   )
   BuiltinConcurrencySupportSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/native/nim/eido_native_concurrency.nim"
+    "../../../stdlib/native/nim/eido_native_concurrency.nim"
   )
   BuiltinStorageSupportSource* = staticRead(
-    currentSourcePath().parentDir / "../../../stdlib/native/nim/eido_storage.nim"
+    "../../../stdlib/native/nim/eido_storage.nim"
   )
 
 ## Recursively materializes one embedded stdlib module from its manifest.
@@ -225,28 +183,27 @@ proc loadEmbeddedStdlibModule(
     dependencies: manifest.dependencies,
     exports: manifest.exports,
     allowsExternalImplementation: manifest.allowsExternalImplementation,
-    adopts: manifest.adopts
+    adopts: manifest.adopts,
+    syntaxImports: manifest.syntaxImports
   )
 
   let ownIndex = modules.len
   modules.add spec
 
   for embedded in payload.sources:
-    if not embedded.policy: continue
+    if not embedded.policy and not embedded.syntax: continue
     if embedded.path in embeddedSourcePaths:
       raise newException(
         ValueError,
         "embedded stdlib source is declared more than once: " & embedded.path
       )
     embeddedSourcePaths.add embedded.path
-    modules[ownIndex].policySources.add ModulePolicySource(
-      entry: embedded.entry,
-      path: embedded.path,
-      text: embedded.text
-    )
+    let payloadSource = ModulePolicySource(entry: embedded.entry, path: embedded.path, text: embedded.text)
+    if embedded.syntax: modules[ownIndex].syntaxSources.add payloadSource
+    else: modules[ownIndex].policySources.add payloadSource
 
   for embedded in payload.sources:
-    if embedded.policy: continue
+    if embedded.policy or embedded.syntax: continue
     if embedded.path in embeddedSourcePaths:
       raise newException(
         ValueError,
@@ -281,7 +238,7 @@ proc loadEmbeddedStdlibModule(
 
   for child in manifest.children:
     let childManifestPath =
-      parentDir(manifestPath) / child.path / "module.yaml"
+      (parentDir(manifestPath) / child.path / "module.yaml").replace('\\', '/')
     let childCanonical = loadEmbeddedStdlibModule(
       childManifestPath,
       canonical,

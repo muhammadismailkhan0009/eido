@@ -15,10 +15,11 @@ type
     current: int
     line: int
     column: int
+    extraCharacters: set[char]
 
 ## Creates a lexer positioned at the first character of an anonymous in-memory source.
 ## Example: `initLexer("var x = 5;")` starts at line 1, column 1 with no file path.
-proc initLexer*(source: string): Lexer =
+proc initLexer*(source: string, extraCharacters: set[char] = {}): Lexer =
   Lexer(
     source: source,
     sourceId: SourceId(-1),
@@ -26,12 +27,13 @@ proc initLexer*(source: string): Lexer =
     sourceOrigin: soOrdinary,
     current: 0,
     line: 1,
-    column: 1
+    column: 1,
+    extraCharacters: extraCharacters
   )
 
 ## Creates a lexer for one identified project source unit.
 ## Example: tokens from `src/main.eido` retain that path in every produced span.
-proc initLexer*(sourceUnit: SourceUnit): Lexer =
+proc initLexer*(sourceUnit: SourceUnit, extraCharacters: set[char] = {}): Lexer =
   Lexer(
     source: sourceUnit.text,
     sourceId: sourceUnit.id,
@@ -40,7 +42,8 @@ proc initLexer*(sourceUnit: SourceUnit): Lexer =
     embeddedSdk: sourceUnit.embeddedSdk,
     current: 0,
     line: 1,
-    column: 1
+    column: 1,
+    extraCharacters: extraCharacters
   )
 
 ## Raises a lexer diagnostic while retaining the current source-file path.
@@ -281,7 +284,8 @@ proc nextToken*(lexer: var Lexer): Token =
       if lexer.matchNext('='):
         tkBangEqual
       else:
-        failLexerAt(lexer, startLine, startColumn, "unexpected character '!'; use '!=' for inequality")
+        if c in lexer.extraCharacters: tkExtensionSymbol
+        else: failLexerAt(lexer, startLine, startColumn, "unexpected character '!'; use '!=' for inequality")
     of '<':
       if lexer.matchNext('='): tkLessEqual else: tkLess
     of '>':
@@ -292,7 +296,8 @@ proc nextToken*(lexer: var Lexer): Token =
     of '/': tkSlash
     of '?': tkQuestion
     else:
-      failLexerAt(lexer, startLine, startColumn, "unexpected character '" & $c & "'")
+      if c in lexer.extraCharacters and c in {'|', '&', '%', '^', '~', '@', '$'}: tkExtensionSymbol
+      else: failLexerAt(lexer, startLine, startColumn, "unexpected character '" & $c & "'")
 
   lexer.makeToken(
     kind,
@@ -304,8 +309,8 @@ proc nextToken*(lexer: var Lexer): Token =
   )
 
 ## Scans the entire source into a token sequence ending in EOF. Example: `return true;` yields return, Bool literal, semicolon, and EOF tokens.
-proc lexAll*(source: string): seq[Token] =
-  var lexer = initLexer(source)
+proc lexAll*(source: string, extraCharacters: set[char] = {}): seq[Token] =
+  var lexer = initLexer(source, extraCharacters)
   while true:
     let token = lexer.nextToken()
     result.add token
@@ -315,8 +320,8 @@ proc lexAll*(source: string): seq[Token] =
 
 ## Scans an identified project source unit into tokens while preserving source identity.
 ## Example: every token from `src/main.eido` carries that path in its SourceSpan.
-proc lexAll*(sourceUnit: SourceUnit): seq[Token] =
-  var lexer = initLexer(sourceUnit)
+proc lexAll*(sourceUnit: SourceUnit, extraCharacters: set[char] = {}): seq[Token] =
+  var lexer = initLexer(sourceUnit, extraCharacters)
   while true:
     let token = lexer.nextToken()
     result.add token

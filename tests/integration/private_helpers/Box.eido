@@ -1,0 +1,6 @@
+class Box<T> {
+    T value;
+    function same() returns T {
+        return sameValue [self.value];
+    }
+}

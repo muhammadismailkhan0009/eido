@@ -1,0 +1,7 @@
+module: sdk_syntax_example
+sources: [.]
+syntaxImports:
+  - eido.stdlib.syntax.types
+  - eido.stdlib.syntax.lambda
+  - eido.stdlib.syntax.pipeline
+  - eido.stdlib.syntax.concurrency

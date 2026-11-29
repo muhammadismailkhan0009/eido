@@ -14,7 +14,8 @@ type
     etkPrimitive,
     etkString,
     etkClass,
-    etkInterface
+    etkInterface,
+    etkFunction
 
   EidoType* = object
     isOptional*: bool
@@ -27,6 +28,9 @@ type
       className*: string
     of etkInterface:
       interfaceName*: string
+    of etkFunction:
+      callableTypes*: seq[EidoType]
+      returnsValue*: bool
 
 const
   etBool* = EidoType(kind: etkPrimitive, primitive: ptBool)
@@ -45,6 +49,17 @@ proc classType*(name: string): EidoType =
 ## Creates a nominal non-optional interface type.
 proc interfaceType*(name: string): EidoType =
   EidoType(kind: etkInterface, interfaceName: name)
+
+## Constructs a structural callable signature; the final element is the
+## result type if returnsValue is true. No object identity is involved.
+proc functionType*(parameters: seq[EidoType], returnsValue: bool,
+    resultType: EidoType = EidoType()): EidoType =
+  result = EidoType(kind: etkFunction, callableTypes: parameters, returnsValue: returnsValue)
+  if returnsValue: result.callableTypes.add resultType
+
+## Returns the parameter count independent of result arity.
+proc callableArity*(typ: EidoType): int =
+  typ.callableTypes.len - ord(typ.returnsValue)
 
 ## Marks a type as optional without changing its underlying value identity.
 ## Example: optionalType(etInt) represents source Int?.
@@ -73,6 +88,12 @@ proc `==`*(left, right: EidoType): bool =
     left.className == right.className
   of etkInterface:
     left.interfaceName == right.interfaceName
+  of etkFunction:
+    if left.returnsValue != right.returnsValue or left.callableTypes.len != right.callableTypes.len:
+      return false
+    for i in 0 ..< left.callableTypes.len:
+      if left.callableTypes[i] != right.callableTypes[i]: return false
+    true
 
 ## Returns the human-readable Eido type name including optional suffix.
 ## Example: classType("Employee") displays Employee while optional Employee displays Employee?.
@@ -83,6 +104,14 @@ proc displayName*(typ: EidoType): string =
       typ.className
     of etkInterface:
       typ.interfaceName
+    of etkFunction:
+      var signature = "function("
+      for i in 0 ..< typ.callableArity:
+        if i > 0: signature.add ","
+        signature.add displayName(typ.callableTypes[i])
+      signature.add ")"
+      if typ.returnsValue: signature.add " returns " & displayName(typ.callableTypes[^1])
+      signature
     of etkString:
       "String"
     of etkPrimitive:

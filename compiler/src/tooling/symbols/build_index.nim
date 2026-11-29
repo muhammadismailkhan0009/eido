@@ -97,6 +97,7 @@ proc buildSymbolIndex*(
         )
 
   for classDecl in program.classes:
+    if classDecl.compilerPrivate: continue
     let canonicalName = classDecl.typ.className
     let nameToken = registry.findDeclarationNameToken(
       classDecl.span,
@@ -170,6 +171,7 @@ proc buildSymbolIndex*(
         )
 
   for functionDecl in program.functions:
+    if functionDecl.compilerPrivate: continue
     let functionToken = registry.findDeclarationNameToken(
       functionDecl.span,
       tkFunction,
@@ -249,6 +251,7 @@ proc buildSymbolIndex*(
         )
 
   for classDecl in program.classes:
+    if classDecl.compilerPrivate: continue
     for implemented in classDecl.implements:
       result.addTypeUse(
         seen,
@@ -342,6 +345,7 @@ proc buildSymbolIndex*(
         )
 
   for functionDecl in program.functions:
+    if functionDecl.compilerPrivate: continue
     var localDefinitions = initTable[int, ToolingSymbol]()
     functionDecl.parameters.addParameters(
       result,

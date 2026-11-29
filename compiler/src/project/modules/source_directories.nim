@@ -46,13 +46,22 @@ proc belongsToChildRoot(path, directory, child: string): bool =
     pathWithin(path, directory)
   )
 
+## Normalize discovery paths for the filesystem doing the discovery. The
+## compiler VM runs on the build host even when DirSep describes a target.
+## Forward slashes are accepted on both Windows and POSIX hosts.
+proc discoveryPath*(path: string): string =
+  when nimvm:
+    normalizedPath(path).replace('\\', '/')
+  else:
+    normalizedPath(path)
+
 ## Detects symbolic links in both runtime and compiler VM discovery.
 proc sourceIsSymlink(path: string): bool =
   when nimvm:
-    let parent = parentDir(path)
+    let parent = discoveryPath(parentDir(path))
     if dirExists(parent):
       for kind, candidate in walkDir(parent):
-        if candidate == path: return kind in {pcLinkToFile, pcLinkToDir}
+        if discoveryPath(candidate) == path: return kind in {pcLinkToFile, pcLinkToDir}
   else:
     return symlinkExists(path)
 
@@ -63,19 +72,19 @@ proc discoverModuleSources*(directory, manifestPath: string,
     manifest: ModuleManifest): seq[string] =
   var excluded = initHashSet[string]()
   for child in manifest.children:
-    excluded.incl normalizedPath(absolutePath(directory / child.path, directory))
+    excluded.incl discoveryPath(absolutePath(directory / child.path, directory))
   var policyPaths = initHashSet[string]()
-  for entry in manifest.policySources:
-    policyPaths.incl normalizedPath(absolutePath(directory / entry, directory))
+  for entry in manifest.policySources & manifest.syntaxSources:
+    policyPaths.incl discoveryPath(absolutePath(directory / entry, directory))
   var seen = initHashSet[string]()
   var discovered: seq[string]
 
   ## Visits a registered directory without crossing a separate module.
   proc visit(dir: string, output: var seq[string]) =
-    if dir in excluded or (dir != directory and fileExists(dir / "module.yaml")):
+    if dir in excluded or (dir != directory and fileExists(discoveryPath(dir / "module.yaml"))):
       return
     var entries: seq[tuple[kind: PathComponent, path: string]]
-    for item in walkDir(dir): entries.add item
+    for item in walkDir(dir): entries.add (item.kind, discoveryPath(item.path))
     entries.sort(proc(a,b: tuple[kind: PathComponent, path: string]): int = cmp(a.path,b.path))
     for item in entries:
       case item.kind
@@ -86,7 +95,7 @@ proc discoverModuleSources*(directory, manifestPath: string,
       else: discard
 
   for entry in manifest.sources:
-    let path = normalizedPath(absolutePath(directory / entry, directory))
+    let path = discoveryPath(absolutePath(directory / entry, directory))
     var selected: seq[string]
     if dirExists(path):
       if sourceIsSymlink(path) or not pathWithin(path, directory):
@@ -96,9 +105,9 @@ proc discoverModuleSources*(directory, manifestPath: string,
           failAt(manifestPath, 1, 1, "source directory belongs to a child module: " & entry)
       var ancestor = path
       while ancestor != directory:
-        if fileExists(ancestor / "module.yaml") or sourceIsSymlink(ancestor):
+        if fileExists(discoveryPath(ancestor / "module.yaml")) or sourceIsSymlink(ancestor):
           failAt(manifestPath, 1, 1, "source directory crosses a module or symlink boundary: " & entry)
-        ancestor = parentDir(ancestor)
+        ancestor = discoveryPath(parentDir(ancestor))
       visit(path, selected)
       selected.sort()
     else:
@@ -107,13 +116,13 @@ proc discoverModuleSources*(directory, manifestPath: string,
       for child in excluded:
         if belongsToChildRoot(path, directory, child):
           failAt(manifestPath, 1, 1, "source file belongs to a child module: " & entry)
-      var ancestor = parentDir(path)
+      var ancestor = discoveryPath(parentDir(path))
       # External explicitly registered support files remain legal, but an
       # independently manifest-owned tree cannot be imported as loose files.
       while ancestor.len > 0 and ancestor != directory and not pathWithin(directory, ancestor):
-        if fileExists(ancestor / "module.yaml") or sourceIsSymlink(ancestor):
+        if fileExists(discoveryPath(ancestor / "module.yaml")) or sourceIsSymlink(ancestor):
           failAt(manifestPath, 1, 1, "source file crosses a module or symlink boundary: " & entry)
-        let next = parentDir(ancestor)
+        let next = discoveryPath(parentDir(ancestor))
         if next == ancestor: break
         ancestor = next
       if sourceIsSymlink(path):

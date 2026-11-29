@@ -130,7 +130,7 @@ eido --help
 eido --version
 ```
 
-`check`, `build`, `run`, `test`, and `clean` are the normal project workflow. `eido test` resolves a project/package root and executes its conventional `tests/module.yaml` test module; an explicit project directory or production `module.yaml` may be supplied for CI or external orchestration. `--memory=gc` is the default CLI alias for the SDK policy module `eido.stdlib.memory.managed`; `--memory=none` selects no automatic policy, and `--memory=<module>` selects any loaded module that declares `policySources`. The compiler does **not** plan GC or allocate target object addresses: it produces policy-neutral layout/identity facts and generic lifecycle events. The selected Eido policy binds those events to its ordinary Eido runtime methods, and its `objectAcquire(size, alignment, typeId)` handler obtains actual storage—normally through `Storage`. The standard GC uses exactly the same policy-module path as a user policy. The SDK also ships `eido.stdlib.memory.rc`, an optional deferred/recounting reference-counting policy selectable with `--memory=eido.stdlib.memory.rc`.
+`check`, `build`, `run`, `test`, and `clean` are the normal project workflow. `eido test` resolves a project/package root and executes its conventional `tests/module.yaml` test module; an explicit project directory or production `module.yaml` may be supplied for CI or external orchestration. `--memory=gc` is the default CLI alias for the SDK policy module `eido.stdlib.memory.managed`; `--memory=none` selects no automatic policy, and `--memory=<module>` selects any loaded module that declares `policySources`. The compiler does **not** plan GC or allocate target object addresses: it produces policy-neutral layout/identity facts and generic lifecycle events. The selected Eido policy binds those events to its ordinary Eido runtime methods, and its `objectAcquire(size, alignment, typeId)` handler obtains actual storage—normally through `Storage`. The standard GC uses exactly the same policy-module path as a user policy. GC is currently the only bundled automatic policy.
 
 `compile` is the lower-level standalone source path. Normal application development should currently prefer a `module.yaml` project because project compilation also provides the implicit SDK standard library and module architecture.
 
@@ -147,6 +147,17 @@ eido --version
 - `break`, `continue`, and `return`.
 - Optional values with explicit presence handling.
 
+### Optional library-defined syntax
+
+Eido has an experimental, explicitly activated compile-time extension SDK:
+operators, grammar productions, structured syntax recipes, restricted typed
+reflection and expansion, declaration/type generation and expression quotation.
+Bundled types, lambda, pipeline and concurrency syntax providers are opt-in.
+Generated core code undergoes ordinary validation; compile-time native workers
+require explicit trust and are not sandboxed. See
+[`docs/features/metaprogramming.md`](docs/features/metaprogramming.md) and
+[`stdlib/syntax/README.md`](stdlib/syntax/README.md) for supported boundaries.
+
 ### Classes and object semantics
 
 - Nominal classes with fields and methods.
@@ -155,7 +166,7 @@ eido --version
 - Static/type-associated methods inferred when `self` is not required; no `static` keyword.
 - Class-owned mutable state through qualified declarations such as `Int Counter.count = 0`; the process-lifetime slot itself is inline backend representation and performs no dynamic allocation. If the value refers to dynamic backing (Storage, String, class/interface identity), that backing remains owned by the corresponding Eido runtime/policy. Identity-bearing class/interface slots report their value through the same generic lifecycle boundary used by ordinary bindings.
 - Generic classes and generic interfaces with compiler specialization; generic implementations such as `class Box<T> implements Value<T>` specialize to ordinary concrete runtime contracts.
-- Unified `Storage<T>` memory substrate with an Eido-defined typed layer: the compiler/backend provides raw `Storage<Byte>` plus target representation facts and private typed load/store bridges, while `stdlib/storage/storage.eido` implements public typed allocation, views, slicing, capacity/address access, read/write, and release orchestration over that raw capability. `Storage<Byte>.allocateRaw` remains the single physical owned-allocation path and `size`/`alignment` expose target layout through Storage itself. Target memory-management policy and mutable bookkeeping live above this substrate in Eido. `Storage<Class>` stores inline class payloads at their existing layout/stride, not pointers to separately allocated class objects; explicit `copy` can initialize a detached inline payload and `ref` aliases an existing object without allocating. GC/RC lifetimes remain policy-owned, not Storage callbacks.
+- Unified `Storage<T>` memory substrate with an Eido-defined typed layer: the compiler/backend provides raw `Storage<Byte>` plus target representation facts and private typed load/store bridges, while `stdlib/storage/storage.eido` implements public typed allocation, views, slicing, capacity/address access, read/write, and release orchestration over that raw capability. `Storage<Byte>.allocateRaw` remains the single physical owned-allocation path and `size`/`alignment` expose target layout through Storage itself. Target memory-management policy and mutable bookkeeping live above this substrate in Eido. `Storage<Class>` stores inline class payloads at their existing layout/stride, not pointers to separately allocated class objects; explicit `copy` can initialize a detached inline payload and `ref` aliases an existing object without allocating. Managed-object lifetimes remain policy-owned, not Storage callbacks.
 - Built-in immutable `String` now follows the same ownership boundary: target values are opaque machine-word handles, while UTF-8 bytes are allocated and reclaimed by hidden Eido language-runtime code over `Storage<Byte>`. Literals, concatenation, and equality do not use Nim-managed String backing; native/platform text is copied across the ABI boundary. Pure String computation is covered under Nim `--mm:none`.
 - Explicit class graph `copy` / `ref` semantics and detached class-valued returns. Generated copy traversal preserves sharing/cycles while hidden Eido `CopyRuntime` owns the source→target memo in a growable raw Storage block and releases that scratch backing after each successful copy.
 - No class inheritance.

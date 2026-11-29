@@ -1,0 +1,54 @@
+function main() {
+    while (MacroHost.next()) {
+        if (MacroHost.registration()) {
+            var item = Grammar.sequence(Grammar.literal("["),
+                Grammar.sequence(Grammar.expression("value"), Grammar.literal("]")));
+            Grammar.production("quoted", Grammar.sequence(Grammar.literal("quoted"), item));
+            Grammar.production("direct", Grammar.sequence(Grammar.literal("direct"), item));
+            Grammar.production("twice", Grammar.sequence(Grammar.literal("quotedTwice"), item));
+            Grammar.production("unknown", Grammar.sequence(Grammar.literal("unknownQuote"), item));
+            Grammar.production("free", Grammar.sequence(Grammar.literal("freeQuote"), item));
+            Grammar.production("missing", Grammar.sequence(Grammar.literal("missingQuote"), item));
+            Grammar.production("unused", Grammar.sequence(Grammar.literal("unusedQuote"), item));
+            Grammar.production("duplicate", Grammar.sequence(Grammar.literal("duplicateQuote"), item));
+            Grammar.production("trailing", Grammar.sequence(Grammar.literal("trailingQuote"), item));
+            Grammar.production("slow", Grammar.sequence(Grammar.literal("slowQuote"), item));
+            MacroHost.finishRegistration();
+        } else {
+            var value = Syntax.captureAt("value", 0);
+            if (MacroHost.expanding("direct")) {
+                var call = Syntax.definitionCall("transform");
+                Syntax.argument(call, value);
+                MacroHost.finishExpansion(call);
+            } else {
+                var template = "transform(splice(value)) + 1";
+                if (MacroHost.expanding("twice")) {
+                    set template = "splice(value) + splice(value)";
+                }
+                if (MacroHost.expanding("unknown")) {
+                    set template = "unknown(splice(value))";
+                }
+                if (MacroHost.expanding("free")) {
+                    set template = "value + splice(value)";
+                }
+                if (MacroHost.expanding("missing")) {
+                    set template = "splice(other)";
+                }
+                if (MacroHost.expanding("unused")) {
+                    set template = "1";
+                }
+                if (MacroHost.expanding("trailing")) {
+                    set template = "splice(value); 1";
+                }
+                if (MacroHost.expanding("slow")) {
+                    set template = "slowTransform(splice(value))";
+                }
+                var quotation = Syntax.withSplice(Syntax.quoteExpression(template), "value", value);
+                if (MacroHost.expanding("duplicate")) {
+                    set quotation = Syntax.withSplice(quotation, "value", value);
+                }
+                MacroHost.finishExpansion(Syntax.instantiateQuote(quotation));
+            }
+        }
+    }
+}

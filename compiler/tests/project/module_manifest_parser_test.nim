@@ -37,6 +37,8 @@ suite "Module manifest parsing":
 
       policySources:
         - policy.eido
+      syntaxSources: [macro.eido]
+      syntaxImports: [processor]
     """, "payments/module.yaml")
 
     check manifest.name == "payments"
@@ -53,6 +55,8 @@ suite "Module manifest parsing":
     check manifest.provides[0].by == "processor"
     check manifest.adopts == @["processor.ProcessorHealth"]
     check manifest.policySources == @["policy.eido"]
+    check manifest.syntaxSources == @["macro.eido"]
+    check manifest.syntaxImports == @["processor"]
     check manifest.allowsExternalImplementation == @["PaymentService"]
 
   test "accepts empty YAML sequences":
@@ -99,7 +103,7 @@ suite "Module manifest parsing":
 
     check manifest.name == "stdlib"
     check manifest.sources.len == 0
-    check manifest.children.len == 8
+    check manifest.children.len == 10
     check manifest.children[0].name == "process"
     check manifest.children[1].name == "io"
     check manifest.children[2].name == "storage"
@@ -108,6 +112,8 @@ suite "Module manifest parsing":
     check manifest.children[5].name == "text"
     check manifest.children[6].name == "runtime"
     check manifest.children[7].name == "network"
+    check manifest.children[8].name == "concurrency"
+    check manifest.children[9].name == "syntax"
     check manifest.dependencies.len == 0
     check manifest.exports == @[
       "process.Process",
@@ -117,7 +123,41 @@ suite "Module manifest parsing":
       "collections.Array",
       "collections.Arrays",
       "network.NetworkStatus",
-      "network.Tcp", "network.TcpConnection", "network.TcpListener"
+      "network.Tcp", "network.TcpConnection", "network.TcpListener",
+      "concurrency.AtomicInt",
+      "concurrency.AtomicInts",
+      "concurrency.AtomicBool",
+      "concurrency.AtomicBools",
+      "concurrency.TaskStatus",
+      "concurrency.ExecutionRuntime",
+      "concurrency.TaskResults",
+      "concurrency.Task",
+      "concurrency.Actions",
+      "concurrency.TaskBody",
+      "concurrency.TaskScope",
+      "concurrency.ExecutionPolicy",
+      "concurrency.Execution",
+      "concurrency.ActionBody",
+      "concurrency.Scopes",
+      "concurrency.Tasks",
+      "concurrency.ScopeBody",
+      "concurrency.Runtimes",
+      "concurrency.Mutex",
+      "concurrency.Mutexes",
+      "concurrency.Semaphore",
+      "concurrency.Semaphores",
+      "concurrency.Event",
+      "concurrency.Events",
+      "concurrency.Latch",
+      "concurrency.Latches",
+      "concurrency.Barrier",
+      "concurrency.Barriers",
+      "concurrency.Channel",
+      "concurrency.Channels",
+      "concurrency.Mapper",
+      "concurrency.Combiner",
+      "concurrency.Maps",
+      "concurrency.Combinations"
     ]
     check manifest.provides.len == 0
     check manifest.adopts.len == 0
@@ -128,9 +168,8 @@ suite "Module manifest parsing":
     )
     check memoryManifest.name == "memory"
     check memoryManifest.sources.len == 0
-    check memoryManifest.children.len == 2
+    check memoryManifest.children.len == 1
     check memoryManifest.children[0].name == "managed"
-    check memoryManifest.children[1].name == "rc"
     check memoryManifest.exports.len == 0
 
     let managedManifest = parseModuleManifest(
@@ -138,12 +177,6 @@ suite "Module manifest parsing":
       BuiltinManagedGcManifestPath
     )
     check managedManifest.policySources == @["policy.eido"]
-
-    let rcManifest = parseModuleManifest(
-      BuiltinRcManifestSource,
-      BuiltinRcManifestPath
-    )
-    check rcManifest.policySources == @["policy.eido"]
 
   test "compact nonempty sequences and omitted optional sections":
     let manifest = parseModuleManifest("""

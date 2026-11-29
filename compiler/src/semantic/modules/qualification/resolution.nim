@@ -121,7 +121,7 @@ proc qualifyTypeRef(
   imports: ImportRegistry,
   rootModule: string
 ) =
-  if source.name notin typeParameters and
+  if not source.isFunctionTypeRef and source.name notin typeParameters and
       source.name notin ["Bool", "Byte", "Short", "Int", "Float", "Char", "String"]:
     source.name = resolveVisibleNominal(
       source.name,

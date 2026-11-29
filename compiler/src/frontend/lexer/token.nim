@@ -64,7 +64,8 @@ type
     tkMinus,
     tkStar,
     tkSlash,
-    tkQuestion
+    tkQuestion,
+    tkExtensionSymbol
 
   Token* = object
     kind*: TokenKind

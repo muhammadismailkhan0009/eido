@@ -2,6 +2,7 @@
 
 import declarations
 import expressions
+import statements
 import ../../source/span
 
 type
@@ -16,7 +17,13 @@ type
     nameSpan*: SourceSpan
     moduleName*: string
 
+  PendingDeclaration* = object
+    span*: SourceSpan
+    identity*: string
+    captures*: seq[GrammarCapture]
+
   Program* = object
+    pendingDeclarations*: seq[PendingDeclaration]
     imports*: seq[ImportDecl]
     interfaces*: seq[InterfaceDecl]
     classes*: seq[ClassDecl]

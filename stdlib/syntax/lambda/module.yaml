@@ -1,0 +1,3 @@
+module: lambda
+sources: []
+syntaxSources: [Extension.eido]

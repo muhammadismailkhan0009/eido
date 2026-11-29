@@ -1,0 +1,15 @@
+module: declaration_example
+sources:
+  - Main.eido
+  - add.eido
+  - Counter.eido
+  - Reader.eido
+  - Box.eido
+  - wrap.eido
+exports:
+  - Reader
+children:
+  declare:
+    path: declare
+syntaxImports:
+  - declare

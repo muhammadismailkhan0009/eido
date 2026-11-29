@@ -163,7 +163,8 @@ proc loadModuleProject*(
       dependencies: manifest.dependencies,
       exports: manifest.exports,
       allowsExternalImplementation: manifest.allowsExternalImplementation,
-      adopts: manifest.adopts
+      adopts: manifest.adopts,
+      syntaxImports: manifest.syntaxImports
     )
 
     let ownIndex = modules.len
@@ -198,6 +199,20 @@ proc loadModuleProject*(
         text: readFile(policyPath)
       )
 
+    # Compile-time sources are private to the build machine and never target sources.
+    for entry in manifest.syntaxSources:
+      let path = normalizedPath(absolutePath(directory / entry))
+      if not pathWithin(path, directory) or path in ownedSourcePaths or
+          path.splitFile.ext != ".eido" or not fileExists(path) or symlinkExists(path):
+        failAt(normalizedManifest, 1, 1, "invalid or duplicate syntax source: " & entry)
+      var ancestor = parentDir(path)
+      while ancestor != directory:
+        if symlinkExists(ancestor) or fileExists(ancestor / "module.yaml"):
+          failAt(normalizedManifest, 1, 1, "syntax source crosses module/symlink boundary: " & entry)
+        ancestor = parentDir(ancestor)
+      ownedSourcePaths.incl path
+      modules[ownIndex].syntaxSources.add ModulePolicySource(
+        entry: entry, path: path, text: readFile(path))
     for sourcePath in discoverModuleSources(directory, normalizedManifest, manifest):
       if sourcePath in ownedSourcePaths:
         failAt(normalizedManifest, 1, 1,
@@ -252,6 +267,15 @@ proc loadModuleProject*(
       if resolved notin resolvedDependencies:
         resolvedDependencies.add resolved
     modules[index].dependencies = resolvedDependencies
+    var resolvedSyntax: seq[string]
+    for reference in modules[index].syntaxImports:
+      let resolved = resolveModuleReference(modules, rootModule,
+        modules[index].canonicalName, reference, modules[index].manifestPath)
+      let provider = modules.moduleIndexByName(resolved)
+      if modules[provider].syntaxSources.len == 0:
+        failAt(modules[index].manifestPath, 1, 1, "syntax module has no syntaxSources: " & resolved)
+      if resolved notin resolvedSyntax: resolvedSyntax.add resolved
+    modules[index].syntaxImports = resolvedSyntax
 
     for provisionIndex in 0 ..< modules[index].provides.len:
       let provider = resolveModuleReference(

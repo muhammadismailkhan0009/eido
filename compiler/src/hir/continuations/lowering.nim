@@ -21,28 +21,34 @@ type
     breakTarget, continueTarget: int
     scopeDepth: int
 
+## maySuspend participates in lowering processing.
 proc maySuspend(summary: SuspensionSummary, call: HirCall): bool =
   summary.maySuspend(call.functionId)
 
+## maySuspend participates in lowering processing.
 proc maySuspend(summary: SuspensionSummary, call: HirMethodCall): bool =
   if call.dispatchKind == hmdInterface:
     summary.mayDispatchSuspend(call.ownerType.interfaceName, call.methodName)
   else:
     summary.maySuspend(call.methodId)
 
+## expressionSuspends participates in lowering processing.
 proc expressionSuspends(summary: SuspensionSummary, expr: HirExpr): bool
 
+## callSuspends participates in lowering processing.
 proc callSuspends(summary: SuspensionSummary, call: HirCall): bool =
   if summary.maySuspend(call): return true
   for argument in call.arguments:
     if summary.expressionSuspends(argument): return true
 
+## callSuspends participates in lowering processing.
 proc callSuspends(summary: SuspensionSummary, call: HirMethodCall): bool =
   if summary.maySuspend(call): return true
   if call.kind == mkInstance and summary.expressionSuspends(call.receiver): return true
   for argument in call.arguments:
     if summary.expressionSuspends(argument): return true
 
+## expressionSuspends participates in lowering processing.
 proc expressionSuspends(summary: SuspensionSummary, expr: HirExpr): bool =
   if expr.isNil: return false
   case expr.kind
@@ -60,12 +66,14 @@ proc expressionSuspends(summary: SuspensionSummary, expr: HirExpr): bool =
   of hekBinary: summary.expressionSuspends(expr.left) or summary.expressionSuspends(expr.right)
   else: false
 
+## recordSlot participates in lowering processing.
 proc recordSlot(b: var Builder, id: int, name: string, typ: EidoType,
                 synthetic = false) =
   b.graph.slots[id] = ContinuationSlot(id: id, sourceName: name,
     typ: typ, synthetic: synthetic)
   b.nextId = max(b.nextId, id + 1)
 
+## collectSlots participates in lowering processing.
 proc collectSlots(b: var Builder, stmt: HirStmt) =
   if stmt.isNil: return
   case stmt.kind
@@ -83,23 +91,28 @@ proc collectSlots(b: var Builder, stmt: HirStmt) =
     for child in stmt.forBody: b.collectSlots(child)
   else: discard
 
+## newBlock participates in lowering processing.
 proc newBlock(b: var Builder): int =
   result = b.graph.blocks.len
   b.graph.blocks.add ContinuationBlock(terminal:
     ContinuationTerm(kind: ctUnreachable, resultSlot: -1))
 
+## terminate participates in lowering processing.
 proc terminate(b: var Builder, term: ContinuationTerm) =
   doAssert b.current >= 0
   b.graph.blocks[b.current].terminal = term
   b.current = -1
 
+## jump participates in lowering processing.
 proc jump(b: var Builder, target: int) =
   b.terminate ContinuationTerm(kind: ctJump, target: target, resultSlot: -1)
 
+## append participates in lowering processing.
 proc append(b: var Builder, stmt: HirStmt) =
   doAssert b.current >= 0
   b.graph.blocks[b.current].instructions.add stmt
 
+## temp participates in lowering processing.
 proc temp(b: var Builder, typ: EidoType, span: SourceSpan): HirExpr =
   let id = b.nextId
   let name = "continuationTemp" & $id
@@ -107,10 +120,12 @@ proc temp(b: var Builder, typ: EidoType, span: SourceSpan): HirExpr =
   HirExpr(kind: hekLocal, typ: typ, span: span, localId: LocalId(id),
     sourceName: name)
 
+## assign participates in lowering processing.
 proc assign(b: var Builder, target, value: HirExpr) =
   b.append HirStmt(kind: hskAssign, span: target.span,
     targetId: target.localId, targetName: target.sourceName, assignedValue: value)
 
+## normalize participates in lowering processing.
 proc normalize(b: var Builder, expr: HirExpr): HirExpr
 
 ## Materialize a child expression before evaluating the next child. This
@@ -123,12 +138,14 @@ proc value(b: var Builder, expr: HirExpr): HirExpr =
   b.append HirStmt(kind: hskVar, span: normalized.span, localId: result.localId,
     sourceName: result.sourceName, typ: normalized.typ, initializer: normalized)
 
+## normalizeCall participates in lowering processing.
 proc normalizeCall(b: var Builder, call: HirCall): HirCall =
   new(result)
   result[] = call[]
   result.arguments = @[]
   for argument in call.arguments: result.arguments.add b.value(argument)
 
+## normalizeCall participates in lowering processing.
 proc normalizeCall(b: var Builder, call: HirMethodCall): HirMethodCall =
   new(result)
   result[] = call[]
@@ -136,18 +153,21 @@ proc normalizeCall(b: var Builder, call: HirMethodCall): HirMethodCall =
   result.arguments = @[]
   for argument in call.arguments: result.arguments.add b.value(argument)
 
+## suspend participates in lowering processing.
 proc suspend(b: var Builder, call: HirCall, resultSlot: int) =
   let resume = b.newBlock()
   b.terminate ContinuationTerm(kind: ctSuspendCall, target: resume,
     call: call, resultSlot: resultSlot)
   b.current = resume
 
+## suspend participates in lowering processing.
 proc suspend(b: var Builder, call: HirMethodCall, resultSlot: int) =
   let resume = b.newBlock()
   b.terminate ContinuationTerm(kind: ctSuspendMethod, target: resume,
     methodCall: call, resultSlot: resultSlot)
   b.current = resume
 
+## shortCircuit participates in lowering processing.
 proc shortCircuit(b: var Builder, expr: HirExpr): HirExpr =
   let left = b.value(expr.left)
   let rhs = b.newBlock()
@@ -168,6 +188,7 @@ proc shortCircuit(b: var Builder, expr: HirExpr): HirExpr =
   b.jump(join)
   b.current = join
 
+## normalize participates in lowering processing.
 proc normalize(b: var Builder, expr: HirExpr): HirExpr =
   if expr.isNil or not b.suspension.expressionSuspends(expr): return expr
   if expr.kind == hekBinary and expr.op in {hboAnd, hboOr}:
@@ -203,13 +224,16 @@ proc normalize(b: var Builder, expr: HirExpr): HirExpr =
     result.right = b.value(expr.right)
   else: discard
 
+## lowerStmt participates in lowering processing.
 proc lowerStmt(b: var Builder, stmt: HirStmt, loop: LoopTargets)
 
+## clearScopes participates in lowering processing.
 proc clearScopes(b: var Builder, depth: int) =
   doAssert b.current >= 0
   for i in depth..<b.lexicalScopes.len:
     b.graph.blocks[b.current].lexicalExits.add b.lexicalScopes[i]
 
+## lowerBody participates in lowering processing.
 proc lowerBody(b: var Builder, body: seq[HirStmt], loop: LoopTargets) =
   b.lexicalScopes.add @[]
   for stmt in body:
@@ -220,6 +244,7 @@ proc lowerBody(b: var Builder, body: seq[HirStmt], loop: LoopTargets) =
   if b.current >= 0: b.clearScopes(b.lexicalScopes.high)
   discard b.lexicalScopes.pop()
 
+## lowerStmt participates in lowering processing.
 proc lowerStmt(b: var Builder, stmt: HirStmt, loop: LoopTargets) =
   if stmt.isNil or b.current < 0: return
   case stmt.kind
@@ -275,6 +300,8 @@ proc lowerStmt(b: var Builder, stmt: HirStmt, loop: LoopTargets) =
   of hskContinue:
     b.clearScopes(loop.scopeDepth)
     b.jump(loop.continueTarget)
+  of hskTrap:
+    b.terminate ContinuationTerm(kind: ctUnreachable, resultSlot: -1)
   of hskReturn:
     let returned = b.normalize(stmt.value)
     b.terminate ContinuationTerm(kind: ctReturn, value: returned, resultSlot: -1)
@@ -302,6 +329,7 @@ proc lowerStmt(b: var Builder, stmt: HirStmt, loop: LoopTargets) =
     else: discard
     b.append(next)
 
+## lowerBodyGraph participates in lowering processing.
 proc lowerBodyGraph(b: var Builder, body: seq[HirStmt]) =
   for stmt in body: b.collectSlots(stmt)
   b.graph.entry = b.newBlock()
@@ -310,6 +338,7 @@ proc lowerBodyGraph(b: var Builder, body: seq[HirStmt]) =
   if b.current >= 0:
     b.terminate ContinuationTerm(kind: ctReturn, resultSlot: -1)
 
+## lowerContinuation participates in lowering processing.
 proc lowerContinuation*(fn: HirFunction, summary: SuspensionSummary): ContinuationGraph =
   var b = Builder(suspension: summary)
   b.graph.ensureResultSlot = fn.ensureResultLocalId.value
@@ -321,6 +350,7 @@ proc lowerContinuation*(fn: HirFunction, summary: SuspensionSummary): Continuati
   b.lowerBodyGraph(fn.body)
   b.graph
 
+## lowerContinuation participates in lowering processing.
 proc lowerContinuation*(meth: HirMethod, summary: SuspensionSummary,
                         enforceInvariant = false): ContinuationGraph =
   var b = Builder(suspension: summary)

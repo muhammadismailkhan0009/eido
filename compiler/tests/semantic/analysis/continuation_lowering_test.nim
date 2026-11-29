@@ -5,6 +5,7 @@ import hir/continuations/[lowering, liveness]
 import semantic/effects/suspension/inference
 import semantic/symbols/ids
 
+## fn participates in continuation lowering test processing.
 proc fn(program: HirProgram, name: string): HirFunction =
   for candidate in program.functions:
     if candidate.sourceName == name: return candidate

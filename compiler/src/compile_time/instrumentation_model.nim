@@ -55,6 +55,7 @@ proc supportsConcurrentExecution*(plan: CompileTimeInstrumentationPlan): bool =
     plan.contextEnter.len > 0 and plan.contextLeave.len > 0 and
     plan.contextSuspend.len > 0 and plan.contextResume.len > 0
 
+## requireConcurrentExecution participates in instrumentation model processing.
 proc requireConcurrentExecution*(plan: CompileTimeInstrumentationPlan) =
   if not plan.supportsConcurrentExecution:
     raise newException(ValueError,

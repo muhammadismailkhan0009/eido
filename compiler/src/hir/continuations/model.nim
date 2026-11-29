@@ -37,6 +37,7 @@ type
     ensureResultSlot*: int
     invariantReceiverSlot*: int
 
+## successors participates in model processing.
 proc successors*(term: ContinuationTerm): seq[int] =
   case term.kind
   of ctJump, ctSuspendCall, ctSuspendMethod: @[term.target]

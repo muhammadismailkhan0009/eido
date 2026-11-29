@@ -17,17 +17,21 @@ const
   executionOwner = "eido.stdlib.concurrency.Execution"
   schedulerOwner = "eido.stdlib.concurrency.NativeScheduler"
   socketOwner = "eido.stdlib.network.NativeSockets"
-  cpsRuntimeSource = staticRead("cps/runtime.nim")
+  cpsRuntimeSource = staticRead("../../../../../stdlib/native/nim/eido_cps.nim")
 
+## cpsName participates in cps bridge emitter processing.
 proc cpsName(key: CallableKey): string =
   "eidoCps" & (if key.kind == ckFunction: "Fn" else: "Method") & $key.id
 
+## cpsDispatch participates in cps bridge emitter processing.
 proc cpsDispatch(owner, name: string): string =
   interfaceDispatchName(owner, name) & "_cps"
 
+## destinationType participates in cps bridge emitter processing.
 proc destinationType(r: FunctionResult): string =
   if r.kind == frSingle: "ptr " & renderType(r.typ) else: "pointer"
 
+## entrySignature participates in cps bridge emitter processing.
 proc entrySignature(name: string, graph: ContinuationGraph, options: CpsEmissionOptions): string =
   result = "proc " & name & "Start*(parent: ptr CpsFrame, destination: " &
     destinationType(options.resultType) & ", roots: CpsRootHook"
@@ -35,10 +39,12 @@ proc entrySignature(name: string, graph: ContinuationGraph, options: CpsEmission
     result.add ", p" & $id & ": " & renderType(graph.slots[id].typ)
   result.add "): ptr CpsFrame\n"
 
+## hasTaskRunner participates in cps bridge emitter processing.
 proc hasTaskRunner*(program: HirProgram): bool =
   for owner in program.classes:
     if owner.sourceName.startsWith(runnerPrefix): return true
 
+## renderCpsBridge participates in cps bridge emitter processing.
 proc renderCpsBridge*(program: HirProgram, bindings: RuntimeBindings,
                       plan: CompileTimeInstrumentationPlan): string =
   if not program.hasTaskRunner: return
@@ -109,12 +115,12 @@ proc renderCpsBridge*(program: HirProgram, bindings: RuntimeBindings,
   # Emit the private runtime in the generated module, so installed SDKs need
   # no checkout-relative import. Its Storage dependency is already present.
   result.add "\n" & cpsRuntimeSource.replace(
-    "import ../../../../../../stdlib/native/nim/eido_storage\nexport eido_storage\n", "") & "\n"
+    "import eido_storage\nexport eido_storage\n", "") & "\n"
   result.add """
 proc eidoCpsRoots(frame: ptr CpsFrame, slot: pointer, id: int, register: bool) {.nimcall, raises: [].} =
   {.cast(raises: []).}:
     if register:
-      let entry = cast[ptr CpsBinding](allocShared0(sizeof(CpsBinding)))
+      let entry = allocateCpsBinding()
       entry.slot = cast[ptr int64](slot)
       entry.token = $ENTER(entry.slot[])
       entry.next = frame.bindings
@@ -127,7 +133,7 @@ proc eidoCpsRoots(frame: ptr CpsFrame, slot: pointer, id: int, register: bool) {
       let entry = link[]
       link[] = entry.next
       $LEAVE(entry.token)
-      deallocShared(entry)
+      releaseCpsBinding(entry)
 
 proc eidoCpsSync(frame: ptr CpsFrame) =
   var entry = frame.bindings

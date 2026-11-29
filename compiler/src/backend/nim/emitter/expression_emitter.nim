@@ -4,6 +4,7 @@
 import std/strutils
 import ../../../hir/expressions as hirExpressions
 import ../../../types/[function_result, model, method_kind, storage]
+import ../../../semantic/symbols/ids
 import names
 import type_emitter
 
@@ -45,6 +46,7 @@ proc renderRootedArgument(expr: hirExpressions.HirExpr, code: string, count: var
       return "eidoMemoryRootArgument(eidoCallRoots, eidoCallRootCount, " & code & ")"
   code
 
+## protectCall participates in expression emitter processing.
 proc protectCall(code: string, count: int): string =
   if count == 0: code
   elif explicitCallRoots: "eidoMemoryRootedCall(" & $count & ", " & code & ")"
@@ -113,6 +115,8 @@ proc renderFloatingLiteral(expr: hirExpressions.HirExpr): string =
 ## Example: local Float `x / 2.0` renders with Nim floating-point division.
 proc renderExpr*(expr: hirExpressions.HirExpr): string =
   case expr.kind
+  of hirExpressions.hekFunctionReference:
+    result = "int64(" & $(expr.referencedFunctionId.value.int64 + 1) & ")"
   of hirExpressions.hekInteger:
     result = renderIntegerLiteral(expr)
   of hirExpressions.hekFloating:

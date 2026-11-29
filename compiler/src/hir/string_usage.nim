@@ -23,7 +23,7 @@ proc expressionUsesString(expr: HirExpr): bool =
     return true
 
   case expr.kind
-  of hekInteger, hekFloating, hekBoolean, hekChar, hekString, hekNone,
+  of hekFunctionReference, hekInteger, hekFloating, hekBoolean, hekChar, hekString, hekNone,
       hekLocal, hekClassFieldAccess:
     expr.kind == hekString
   of hekOptionalSome, hekOptionalGet:
@@ -108,7 +108,7 @@ proc statementUsesString(stmt: HirStmt): bool =
     for child in stmt.forBody:
       if statementUsesString(child): return true
     false
-  of hskBreak, hskContinue:
+  of hskBreak, hskContinue, hskTrap:
     false
 
 ## Reports whether any declaration in one resolved program requires String runtime support.

@@ -13,6 +13,7 @@ type
     endOffset*: int
     line*: int
     column*: int
+    expansionOrigin*: string
 
 ## Creates a span from explicit source identity and coordinates.
 ## Example: a token at line 3, column 9 in account.eido retains that file identity through later compiler phases.
@@ -34,6 +35,16 @@ proc initSourceSpan*(
     column: column
   )
 
+## Identifies generated nodes without altering the coordinates or the spans of spliced syntax.
+## The provider identity is compiler-owned, not supplied by the recipe.
+proc withExpansionOrigin*(span: SourceSpan, identity: string): SourceSpan =
+  result = span
+  if identity.len == 0: return
+  if result.expansionOrigin.len == 0:
+    result.expansionOrigin = identity
+  elif result.expansionOrigin != identity and result.expansionOrigin.len < 2048:
+    result.expansionOrigin.add(" -> " & identity)
+
 ## Reports whether this source span belongs to any compiler-injected hidden runtime code.
 proc isHiddenRuntime*(span: SourceSpan): bool =
   span.sourceOrigin in {soLanguageRuntime, soMemoryPolicyRuntime}
@@ -49,7 +60,7 @@ proc isLanguageRuntime*(span: SourceSpan): bool =
 ## Covers two spans that originate from the same source unit.
 ## Example: combining the spans of `a` and `5` produces the span for `a + 5`.
 proc coverSpan*(first, last: SourceSpan): SourceSpan =
-  initSourceSpan(
+  result = initSourceSpan(
     first.sourceId,
     first.sourcePath,
     first.startOffset,
@@ -59,3 +70,4 @@ proc coverSpan*(first, last: SourceSpan): SourceSpan =
     first.sourceOrigin,
     first.embeddedSdk
   )
+  result.expansionOrigin = first.expansionOrigin

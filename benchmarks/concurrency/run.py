@@ -65,23 +65,32 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=5)
-    parser.add_argument("--policy", choices=["gc", "rc", "both"], default="gc")
+    parser.add_argument("--policy", choices=["gc"], default="gc")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--timeout", type=float, default=120,
+                        help="per-workload execution timeout in seconds")
+    parser.add_argument("--continue-on-error", action="store_true",
+                        help="record failed workloads and continue; exit nonzero if any fail")
     args = parser.parse_args()
-    if args.repeats < 1:
-        parser.error("--repeats must be positive")
+    if args.repeats < 1 or args.timeout <= 0:
+        parser.error("repetitions and timeout must be positive")
     nim = os.environ.get("NIM", "nim")
-    policies = ["gc", "rc"] if args.policy == "both" else [args.policy]
+    policies = [args.policy]
     report = {"platform": platform.platform(), "cpu_count": os.cpu_count(),
               "nim": command([nim, "--version"]).splitlines()[0],
               "cli_sha256": sha256(args.cli.resolve()),
               "measurement": "wall clock including startup/shutdown; one warmup; no affinity or external baseline",
-              "policies": {}}
+              "policies": {}, "timeout_seconds": args.timeout, "failures": []}
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    def save():
+        temporary = args.output.with_suffix(args.output.suffix + ".tmp")
+        temporary.write_text(json.dumps(report, indent=2) + "\n")
+        temporary.replace(args.output)
     with tempfile.TemporaryDirectory(prefix="eido-concurrency-bench-") as temp:
         for policy in policies:
             directory = Path(temp) / policy
             directory.mkdir()
-            option = "gc" if policy == "gc" else "eido.stdlib.memory.rc"
+            option = "gc"
             bench, tcp = directory / "bench", directory / "tcp"
             command([args.cli.resolve(), "build", WORKLOAD, "--memory=" + option, "-o", bench])
             command([args.cli.resolve(), "build", TCP, "--memory=" + option, "-o", tcp])
@@ -89,32 +98,52 @@ def main():
             if not source.exists():
                 source = next(directory.glob("*bench*generated.nim"))
             results = {name: [] for name in EXPECTED}
+            failed = set()
             def run(name):
                 executable = tcp if name == "mixed-tcp" else bench
                 params = [executable] if name == "mixed-tcp" else [executable, name]
                 start = time.perf_counter_ns()
-                actual = command(params, timeout=120)
+                actual = command(params, timeout=args.timeout)
                 elapsed = (time.perf_counter_ns() - start) / 1e6
                 if actual != str(EXPECTED[name]):
                     raise RuntimeError(f"{policy}/{name}: expected {EXPECTED[name]}, got {actual}")
                 return elapsed
+            def attempt(name):
+                try:
+                    return run(name)
+                except (subprocess.TimeoutExpired, subprocess.CalledProcessError, RuntimeError) as error:
+                    failed.add(name)
+                    report["failures"].append({"policy": policy, "workload": name, "error": str(error)})
+                    print(f"{policy}/{name}: {error}", flush=True)
+                    save()
+                    if not args.continue_on_error:
+                        raise
+                    return None
             for name in EXPECTED:
-                run(name)
+                attempt(name)
             rng = random.Random(1729)
             for _ in range(args.repeats):
                 order = list(EXPECTED)
                 rng.shuffle(order)
                 for name in order:
-                    results[name].append(run(name))
+                    if name in failed:
+                        continue
+                    sample = attempt(name)
+                    if sample is not None:
+                        results[name].append(sample)
             report["policies"][policy] = {
                 "binary_sha256": sha256(bench), "tcp_sha256": sha256(tcp),
                 "frame_bytes": frame_sizes(source, directory, nim),
                 "workloads": {name: {"expected": EXPECTED[name], "samples_ms": samples,
-                                     "median_ms": statistics.median(samples)}
+                                     "median_ms": statistics.median(samples) if samples else None,
+                                     "complete": name not in failed and len(samples) == args.repeats}
                               for name, samples in results.items()}}
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2) + "\n")
+            save()
+            print(f"{policy}: {len(EXPECTED)-len(failed)}/{len(EXPECTED)} workloads completed", flush=True)
+    save()
     print(json.dumps(report, indent=2))
+    if report["failures"]:
+        raise SystemExit(1)
 
 if __name__ == "__main__":
     main()

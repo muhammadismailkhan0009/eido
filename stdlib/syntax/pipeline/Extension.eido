@@ -1,0 +1,15 @@
+function main() {
+    while (MacroHost.next()) {
+        if (MacroHost.registration()) {
+            Grammar.group("pipeline");
+            Grammar.strongerThan("additive", "pipeline");
+            Grammar.strongerThan("pipeline", "relational");
+            Grammar.infix("pipe", "|>", "pipeline", Grammar.left());
+            MacroHost.finishRegistration();
+        } else {
+            var call = Syntax.call(Syntax.operand(1));
+            Syntax.argument(call, Syntax.operand(0));
+            MacroHost.finishExpansion(call);
+        }
+    }
+}

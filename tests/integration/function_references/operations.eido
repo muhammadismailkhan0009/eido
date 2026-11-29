@@ -1,0 +1,51 @@
+function add(Int a, Int b) returns Int {
+    return a + b;
+}
+function multiply(Int a, Int b) returns Int {
+    return a * b;
+}
+function choose(Bool product) returns function(Int, Int) returns Int {
+    if (product) {
+        return multiply;
+    }
+    return add;
+}
+function apply(function(Int, Int) returns Int operation, Int a, Int b) returns Int {
+    return operation(a, b);
+}
+function effect(Int value) {
+    Counter.add(value);
+}
+function invokeEffect(function(Int) operation, Int value) {
+    operation(value);
+}
+function slow(Int value) returns Int {
+    if (Execution.sleep(2) != 0) {
+        return -1;
+    }
+    return value + 1;
+}
+function fast(Int value) returns Int {
+    return value * 2;
+}
+function zero() returns Int {
+    return 7;
+}
+function highArity(Int a, Int b, Int c, Int d, Int e, Int f) returns Int {
+    return a + b + c + d + e + f;
+}
+
+function optionalCallback(Bool available) returns (function(Int, Int) returns Int)? {
+    if (available) {
+        return add;
+    }
+    return none;
+}
+
+function invokeUnary(function(Int) returns Int target, Int value) returns Int {
+    return target(value);
+}
+function higher(function(function(Int) returns Int, Int) returns Int invoke,
+    function(Int) returns Int target, Int value) returns Int {
+    return invoke(target, value);
+}

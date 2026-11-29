@@ -1,0 +1,17 @@
+function main() returns Int {
+    var transform = transform;
+    var value = 3;
+    var result = quoted [value] + direct [transform(4)] + localCall(transform);
+    set result = result + quotedTwice [Counter.next()] + checked(2);
+    var opened = Runtimes.create(RuntimeOptions.defaults());
+    if opened.runtime exists {
+        var runtime = opened.runtime;
+        var task = Tasks<Int>.cpu(runtime, QuoteTask { value = 4; });
+        var outcome = task.join();
+        if (runtime.shutdown() != 0) { return -1; }
+        if outcome.value exists {
+            return result + outcome.value + Counter.count;
+        }
+    }
+    return -2;
+}

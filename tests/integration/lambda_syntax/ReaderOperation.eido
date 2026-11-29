@@ -1,0 +1,3 @@
+interface ReaderOperation {
+    function apply(Counter counter) returns Int;
+}

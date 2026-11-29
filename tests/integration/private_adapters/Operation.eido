@@ -1,0 +1,6 @@
+interface Operation {
+    function apply(Int value) returns Int {
+        require { value >= 0; }
+        ensure { result >= value; }
+    }
+}

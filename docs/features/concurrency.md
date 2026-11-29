@@ -467,3 +467,7 @@ These experiments do not isolate header compaction from the queue changes.
 The final variant has not been directly paired again with the archived CLI.
 The TCP regression and remaining single-worker allocation gap are open;
 do not claim production performance acceptance.
+
+**Policy update (2026-11-29):** the bundled reference-counting policy has been
+removed. GC is the sole bundled automatic policy. Earlier RC test and benchmark
+results above are historical; custom policy support remains available.

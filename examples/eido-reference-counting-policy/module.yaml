@@ -1,8 +1,0 @@
-module: eido_reference_counting_policy
-sources: []
-children:
-  app: { path: app }
-dependencies: []
-exports: []
-provides: {}
-adopts: []

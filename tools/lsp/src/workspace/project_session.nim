@@ -23,9 +23,10 @@ proc loadOverlayProject*(
 ## Checks one manifest project against the current editor snapshots.
 proc checkOverlayProject*(
   store: DocumentStore,
-  manifestPath: string
+  manifestPath: string,
+  trustedSyntaxModules: seq[string] = @[]
 ): ProjectCheckResult =
-  checkProject(store.loadOverlayProject(manifestPath))
+  checkProject(store.loadOverlayProject(manifestPath), trustedSyntaxModules)
 
 ## Returns source text from the editor overlay when open, otherwise from disk.
 proc effectiveSourceText*(store: DocumentStore, path: string): string =

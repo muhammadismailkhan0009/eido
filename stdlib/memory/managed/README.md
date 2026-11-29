@@ -31,5 +31,4 @@ publication still coordinates, and collection is stop-the-world at quiescent
 mutator boundaries. Collection may be deferred by unsafe or native execution;
 concurrent marking, parallel marking, write barriers and generational collection
 are not implemented. Region organization is inspired by Go and Immix, not a
-complete implementation of either. String lifetime remains separate. RC is
-retained for compatibility, but GC is the sole default optimization target.
+complete implementation of either. String lifetime remains separate. GC is the sole bundled automatic policy.

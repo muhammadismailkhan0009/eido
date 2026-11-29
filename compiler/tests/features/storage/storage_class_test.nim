@@ -214,7 +214,7 @@ suite "Storage<Class> inline payloads":
       checkpoint(item.name)
       check item.actual == item.expected
 
-  test "reference-counting policy does not own manual inline Storage":
+  test "GC policy does not own manual inline Storage":
     let source = """
       class Account { Int balance; }
 
@@ -237,14 +237,14 @@ suite "Storage<Class> inline payloads":
       }
     """
     let outputPath = getTempDir() /
-      ("eido_storage_class_rc_" & $getCurrentProcessId())
+      ("eido_storage_class_gc_" & $getCurrentProcessId())
     defer:
       if fileExists(outputPath):
         removeFile(outputPath)
     let generated = compileProjectToNim(
       fixtureProject(source),
       CompilationOptions(
-        memoryPolicy: selectMemoryPolicy("eido.stdlib.memory.rc")
+        memoryPolicy: DefaultMemoryPolicy
       )
     )
     nimCompiler.compileWithNim(generated, outputPath)

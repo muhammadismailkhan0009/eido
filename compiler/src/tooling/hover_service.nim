@@ -98,8 +98,8 @@ proc visitExpr(
   of hekCall:
     best.consider(
       expr.span, sourcePath, offset,
-      "function " & expr.call.functionName &
-        expr.call.result.resultSuffix
+      (if expr.call.functionName.startsWith("@typed_helper_"): "expanded expression"
+       else: "function " & expr.call.functionName) & expr.call.result.resultSuffix
     )
     for argument in expr.call.arguments:
       visitExpr(argument, sourcePath, offset, best)
@@ -151,7 +151,7 @@ proc visitExpr(
     )
     visitExpr(expr.left, sourcePath, offset, best)
     visitExpr(expr.right, sourcePath, offset, best)
-  of hekInteger, hekFloating, hekBoolean, hekChar, hekString, hekNone:
+  of hekFunctionReference, hekInteger, hekFloating, hekBoolean, hekChar, hekString, hekNone:
     best.consider(
       expr.span, sourcePath, offset,
       toolingTypeName(expr.typ)
@@ -219,7 +219,7 @@ proc visitStmt(
     visitStmt(stmt.forUpdate, sourcePath, offset, best)
     for child in stmt.forBody:
       visitStmt(child, sourcePath, offset, best)
-  of hskBreak, hskContinue:
+  of hskBreak, hskContinue, hskTrap:
     discard
 
 ## Formats one callable signature for hover fallback.
@@ -270,6 +270,7 @@ proc hoverInfoAt*(
         visitExpr(clause, sourcePath, byteOffset, result)
 
   for classDecl in program.classes:
+    if classDecl.compilerPrivate: continue
     result.consider(
       classDecl.span,
       sourcePath,
@@ -315,6 +316,7 @@ proc hoverInfoAt*(
         visitStmt(stmt, sourcePath, byteOffset, result)
 
   for functionDecl in program.functions:
+    if functionDecl.compilerPrivate: continue
     result.consider(
       functionDecl.span,
       sourcePath,

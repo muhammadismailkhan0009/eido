@@ -139,7 +139,7 @@ proc resolveNamedLayout(
   candidates[0]
 
 ## Applies a selected layout to the *single* canonical type metadata table.
-## Constructors, inline Storage, field access and GC/RC all read this same table.
+## Constructors, inline Storage, field access and managed-memory policies all read this same table.
 proc applyLayoutSelections*(
   program: hirProgram.HirProgram,
   metadata: var CompileTimeMemoryMetadata

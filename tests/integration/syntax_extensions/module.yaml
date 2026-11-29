@@ -1,0 +1,15 @@
+module: syntax_example
+sources:
+  - Main.eido
+  - square.eido
+children:
+  pipeline:
+    path: pipeline
+  arithmetic:
+    path: arithmetic
+  forms:
+    path: forms
+syntaxImports:
+  - pipeline
+  - arithmetic
+  - forms

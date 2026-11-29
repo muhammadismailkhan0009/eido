@@ -16,9 +16,9 @@ type
 
 ## Checks one Eido project through parsing and semantic analysis without backend emission.
 ## Example: LSP/MCP callers receive structured diagnostics rather than catching compiler text errors.
-proc checkProject*(project: EidoProject): ProjectCheckResult =
+proc checkProject*(project: EidoProject, trustedSyntaxModules: seq[string] = @[]): ProjectCheckResult =
   try:
-    result.program = analyzeProject(project)
+    result.program = analyzeProjectTrusted(project, trustedSyntaxModules)
     result.success = true
   except CompilerError as error:
     result.success = false

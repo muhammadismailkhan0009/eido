@@ -1,0 +1,12 @@
+module: helper_example
+sources:
+  - Main.eido
+  - Counter.eido
+  - operations.eido
+  - Box.eido
+  - SleepTask.eido
+children:
+  helper:
+    path: helper
+syntaxImports:
+  - helper

@@ -4,6 +4,7 @@
 import std/[json, os, sets, tables, strutils, hashes]
 import ../../../compiler/src/diagnostics/errors
 import ../../../compiler/src/project/model
+import ../../../compiler/src/source/source_unit
 import ../../../compiler/src/tooling/[compiler_service, formatting_service, hover_service, symbol_service]
 import protocol/[diagnostics, jsonrpc, positions, semantic_tokens]
 import workspace/[documents, project_session]
@@ -13,6 +14,11 @@ type
     documents*: DocumentStore
     shutdownRequested*: bool
     publishedPaths: HashSet[string]
+    trustedSyntaxModules: seq[string]
+    cachedProject: EidoProject
+    cachedTrust: seq[string]
+    cachedCheck: ProjectCheckResult
+    hasCachedCheck: bool
 
 ## Creates a language server with no open documents.
 proc initLanguageServer*(): LanguageServer =
@@ -43,6 +49,14 @@ proc configureWorkspace(server: var LanguageServer, params: JsonNode) =
   elif params.hasKey("rootUri") and params["rootUri"].kind == JString:
     rootPath = fileUriToPath(params["rootUri"].getStr)
   server.documents.workspaceRoot = rootPath
+  server.trustedSyntaxModules = @[]
+  if params.hasKey("initializationOptions"):
+    let options = params["initializationOptions"]
+    if options.kind == JObject and options.hasKey("trustedSyntaxModules") and options["trustedSyntaxModules"].kind == JArray:
+      for item in options["trustedSyntaxModules"]:
+        if item.kind == JString and item.getStr.len > 0 and item.getStr notin server.trustedSyntaxModules:
+          server.trustedSyntaxModules.add item.getStr
+  server.hasCachedCheck = false
 
 ## Builds the LSP initialize result for the currently implemented server surface.
 proc initializeResult(): JsonNode =
@@ -88,6 +102,17 @@ proc projectContains(project: EidoProject, sourcePath: string): bool =
     if absolutePath(source.path) == normalized:
       return true
   false
+
+## Reuse exact checked snapshots for hover, definitions and diagnostics.
+## Compare actual project contents, not timestamps or hash alone.
+proc checkedProject(server: var LanguageServer, project: EidoProject): ProjectCheckResult =
+  if server.hasCachedCheck and server.cachedProject == project and server.cachedTrust == server.trustedSyntaxModules:
+    return server.cachedCheck
+  result = checkProject(project, server.trustedSyntaxModules)
+  server.cachedProject = project
+  server.cachedTrust = server.trustedSyntaxModules
+  server.cachedCheck = result
+  server.hasCachedCheck = true
 
 ## Publishes compiler diagnostics for the project containing one source document.
 proc refreshDiagnostics*(
@@ -135,7 +160,7 @@ proc refreshDiagnostics*(
     )
     return
 
-  let checkResult = checkProject(project)
+  let checkResult = server.checkedProject(project)
   for source in project.sources:
     let path = absolutePath(source.path)
     let uri = pathToFileUri(path)
@@ -154,12 +179,12 @@ proc refreshDiagnostics*(
 
   if not checkResult.success:
     for diagnostic in checkResult.diagnostics:
-      if not diagnostic.hasSpan:
+      if not diagnostic.hasSpan or not project.projectContains(diagnostic.span.sourcePath):
         result.add showError("Eido: " & diagnostic.message)
 
 ## Builds a semantic hover response for one document position.
 proc hoverResponse(
-  server: LanguageServer,
+  server: var LanguageServer,
   params: JsonNode
 ): JsonNode =
   let uri = params["textDocument"]["uri"].getStr
@@ -173,7 +198,7 @@ proc hoverResponse(
 
   try:
     let project = server.documents.loadOverlayProject(manifestPath)
-    let checked = checkProject(project)
+    let checked = server.checkedProject(project)
     if not checked.success:
       return newJNull()
 
@@ -204,7 +229,7 @@ proc hoverResponse(
 
 ## Loads and checks the project owning one source, then builds compiler semantic symbols.
 proc checkedSymbolIndex(
-  server: LanguageServer,
+  server: var LanguageServer,
   sourcePath: string
 ): tuple[success: bool, project: EidoProject, index: SymbolIndex] =
   let manifestPath = server.documents.findProjectManifest(sourcePath)
@@ -213,7 +238,7 @@ proc checkedSymbolIndex(
 
   try:
     result.project = server.documents.loadOverlayProject(manifestPath)
-    let checked = checkProject(result.project)
+    let checked = server.checkedProject(result.project)
     if not checked.success:
       return
     result.index = buildSymbolIndex(checked.program, result.project)
@@ -223,7 +248,7 @@ proc checkedSymbolIndex(
 
 ## Builds an LSP semantic-token response from the compiler symbol index.
 proc semanticTokensResponse(
-  server: LanguageServer,
+  server: var LanguageServer,
   params: JsonNode
 ): JsonNode =
   let uri = params["textDocument"]["uri"].getStr
@@ -252,7 +277,7 @@ proc semanticTokensResponse(
 
 ## Builds an LSP location for the compiler-resolved definition at one source position.
 proc definitionResponse(
-  server: LanguageServer,
+  server: var LanguageServer,
   params: JsonNode
 ): JsonNode =
   let uri = params["textDocument"]["uri"].getStr
@@ -315,7 +340,7 @@ proc definitionResponse(
 
 ## Builds a full-document formatting edit from the current editor overlay.
 proc formattingResponse(
-  server: LanguageServer,
+  server: var LanguageServer,
   params: JsonNode
 ): JsonNode =
   let uri = params["textDocument"]["uri"].getStr
@@ -328,7 +353,16 @@ proc formattingResponse(
     return newJArray()
 
   try:
-    let formatted = formatSource(sourceText)
+    var hasExtensions = false
+    let manifest = server.documents.findProjectManifest(path)
+    if manifest.len > 0:
+      let project = server.documents.loadOverlayProject(manifest)
+      for source in project.sources:
+        if source.path != path: continue
+        for module in project.modules:
+          if module.canonicalName == source.moduleName and module.syntaxImports.len > 0:
+            hasExtensions = true
+    let formatted = if hasExtensions: formatExtensionSource(sourceText) else: formatSource(sourceText)
     if formatted == sourceText:
       return newJArray()
 

@@ -7,7 +7,7 @@ import model
 
 const TopLevelKeys = [
   "module", "sources", "children", "dependencies",
-  "exports", "provides", "adopts", "policySources", "allowsExternalImplementation"
+  "exports", "provides", "adopts", "policySources", "syntaxSources", "syntaxImports", "allowsExternalImplementation"
 ]
 
 ## Documents the unquote module helper behavior.
@@ -93,6 +93,8 @@ proc addSequenceValue(
   of "allowsExternalImplementation": manifest.allowsExternalImplementation.add item
   of "adopts": manifest.adopts.add item
   of "policySources": manifest.policySources.add item
+  of "syntaxSources": manifest.syntaxSources.add item
+  of "syntaxImports": manifest.syntaxImports.add item
   else:
     failAt(
       path, lineNumber, 1,
@@ -171,7 +173,7 @@ proc parseModuleManifest*(text, path: string): ModuleManifest =
           failAt(path, lineNumber, 1, "module name cannot be empty")
       elif pair.value.len > 0:
         case pair.key
-        of "sources", "dependencies", "exports", "adopts", "policySources",
+        of "sources", "dependencies", "exports", "adopts", "policySources", "syntaxSources", "syntaxImports",
             "allowsExternalImplementation":
           result.addInlineSequence(section, pair.value, path, lineNumber)
           section = ""

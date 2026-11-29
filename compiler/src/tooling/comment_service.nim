@@ -3,6 +3,7 @@
 
 import std/strutils
 import ../frontend/lexer/scanner
+import ../frontend/grammar/operators
 
 type
   ToolingCommentRange* = object
@@ -12,7 +13,7 @@ type
 ## Finds // comments in lexer-trivia gaps between ordinary source tokens.
 ## String and Char contents are token spans, so embedded // text is not a comment.
 proc lineCommentRanges*(sourceText: string): seq[ToolingCommentRange] =
-  let lexicalTokens = lexAll(sourceText)
+  let lexicalTokens = lexAll(sourceText, ExtraOperatorChars)
   var previousEnd = 0
 
   for lexicalToken in lexicalTokens:

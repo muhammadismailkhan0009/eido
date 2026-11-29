@@ -1,0 +1,6 @@
+module: quote_example
+sources: [.]
+children:
+  quotes:
+    path: quotes
+syntaxImports: [quotes]

@@ -1,0 +1,21 @@
+function nextValue() returns Int {
+    return Counter.next();
+}
+function slow(Int value) returns Int {
+    if (Execution.sleep(2) != 0) {
+        return -1;
+    }
+    return value + 5;
+}
+function identity(Int value) returns Int {
+    return value;
+}
+function byteConstant() returns Byte {
+    return helperConstant [0];
+}
+function pureCheck(Int value) returns Int {
+    require {
+        doubleValue [value] >= 0;
+    }
+    return value;
+}

@@ -141,10 +141,13 @@ suite "Compiler architecture":
     # When / Then
     for path in productionSources:
       let lines = readFile(path).splitLines()
+      var embeddedLiteral = false
       for index, line in lines:
-        if line.startsWith("proc "):
+        if not embeddedLiteral and line.startsWith("proc "):
+          checkpoint(path & ":" & $(index + 1))
           check index > 0
           check lines[index - 1].strip().startsWith("## ")
+        if line.count("\"\"\"") mod 2 != 0: embeddedLiteral = not embeddedLiteral
 
 
   test "documents every test helper procedure":
@@ -154,10 +157,13 @@ suite "Compiler architecture":
     # When / Then
     for path in testSources:
       let lines = readFile(path).splitLines()
+      var embeddedLiteral = false
       for index, line in lines:
-        if line.startsWith("proc "):
+        if not embeddedLiteral and line.startsWith("proc "):
+          checkpoint(path & ":" & $(index + 1))
           check index > 0
           check lines[index - 1].strip().startsWith("## ")
+        if line.count("\"\"\"") mod 2 != 0: embeddedLiteral = not embeddedLiteral
 
   test "does not organize tests by feature number":
     # Given

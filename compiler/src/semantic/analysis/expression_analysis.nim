@@ -1,10 +1,15 @@
 ## Coordinates expression semantic analysis while semantic families live in focused modules.
 ## Example: `not count < 10 and ready` dispatches through comparison and Boolean analyzers.
 
-import std/sets
+import std/[sets, sha1]
+import ../../source/span
 import ../../diagnostics/errors
 import ../../frontend/ast/expressions as astExpressions
+import ../../frontend/ast/declarations as astDeclarations
+import ../../frontend/ast/statements as astStatements
 import ../../hir/expressions as hirExpressions
+import ../../hir/declarations
+import ../../hir/statements
 import ../../types/model
 import ../../types/function_result
 import ../../types/method_kind
@@ -36,6 +41,10 @@ proc analyzeExprExpected*(
   classes: NominalSymbols
 ): hirExpressions.HirExpr
 
+## Forward declaration used by the expected-type analyzer.
+proc analyzeTypedExtension(expr: astExpressions.Expr, expected: EidoType, hasExpected: bool,
+    locals: LocalScope, functions: FunctionSymbols, classes: NominalSymbols): HirExpr
+
 include expression/literal_expressions
 include expression/expected_types
 include expression/identifier_expressions
@@ -48,6 +57,7 @@ include expression/unary_negation
 include expression/arithmetic_operators
 include expression/comparison_operators
 include expression/boolean_operators
+include expression/typed_expansion
 
 ## Resolves names/types and delegates each expression family to its semantic owner.
 ## Example: literals, calls, unary operators, comparisons, and Boolean operators use focused analyzers.
@@ -58,6 +68,8 @@ proc analyzeExpr*(
   classes: NominalSymbols
 ): hirExpressions.HirExpr =
   case expr.kind
+  of ekExtension:
+    analyzeTypedExtension(expr, etInt, false, locals, functions, classes)
   of astExpressions.ekInteger,
       astExpressions.ekFloat,
       astExpressions.ekBoolean,
@@ -69,7 +81,10 @@ proc analyzeExpr*(
     failAt(expr.span, "none requires an optional expected type")
 
   of astExpressions.ekIdentifier:
-    analyzeIdentifier(expr, locals)
+    if not locals.contains(expr.name) and functions.contains(expr.name):
+      functions.referenceFunction(functions.get(expr.name), expr.span)
+    else:
+      analyzeIdentifier(expr, locals)
 
   of astExpressions.ekTypeReference:
     failAt(expr.span, "generic type reference must be specialized before semantic analysis")

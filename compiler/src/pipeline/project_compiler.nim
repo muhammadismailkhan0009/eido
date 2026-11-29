@@ -1,6 +1,8 @@
 ## Composes project-level compiler phases across multiple source units.
 ## Example: an executable project containing main.eido and account.eido is analyzed as one semantic program.
 
+import std/tables
+import ../frontend/grammar/operators
 import ../project/model
 import ../project/modules/model as moduleModel
 import ../source/source_unit
@@ -8,7 +10,8 @@ import ../stdlib/builtin_sources
 import ../frontend/parser/project_parser
 import ../hir/program as hirProgram
 import ../hir/[copy_usage, string_usage, reachability]
-import ../compile_time/[instrumentation_model, phase_runner, runtime_policy_phase]
+import ../compile_time/[instrumentation_model, phase_runner, runtime_policy_phase, syntax_extensions]
+import ../diagnostics/errors
 import options
 import ../compilation/plan
 import ../semantic/analysis/program_analysis
@@ -173,24 +176,46 @@ proc withSdkStorageSource(project: EidoProject): EidoProject =
 
 ## Analyzes every source in one Eido project into resolved typed HIR.
 ## Example: a function in service.eido can resolve a class declared in account.eido.
-proc analyzeProject*(project: EidoProject): hirProgram.HirProgram =
+proc analyzeProject*(project: EidoProject, grammars: Table[string, OperatorRegistry] = default(Table[string, OperatorRegistry])): hirProgram.HirProgram =
+  for module in project.modules:
+    if module.syntaxImports.len > 0 and module.canonicalName notin grammars:
+      failAt(module.manifestPath, 1, 1, "syntax activation requires an explicitly authorized compilation session")
   let effectiveProject = project.withSdkStorageSource()
-  var parsed = parseProject(effectiveProject)
+  var parsed = parseProject(effectiveProject, grammars)
   resolveModuleArchitecture(parsed, effectiveProject)
-  result = analyzeProgram(parsed, effectiveProject.target)
+  var hasTypedExtensions = false
+  for grammar in grammars.values:
+    for rule in grammar.registeredProductions():
+      if not rule.typedExpand.isNil:
+        hasTypedExtensions = true
+        break
+    if hasTypedExtensions: break
+  let validator = if hasTypedExtensions: typedCaptureValidator(parsed, effectiveProject) else: nil
+  result = analyzeProgram(parsed, effectiveProject.target, validator)
   validateResolvedDirectoryUses(parsed, result, effectiveProject)
+
+## Run a check with an explicitly authorized build-machine syntax session.
+proc analyzeProjectTrusted*(project: EidoProject, trustedSyntaxModules: seq[string]): hirProgram.HirProgram =
+  let session = openSyntaxSession(project, trustedSyntaxModules)
+  defer: session.close()
+  analyzeProject(project, session.grammars)
 
 ## Compiles one Eido project through semantic analysis to generated Nim source.
 ## Example: an executable project emits one Nim program containing declarations from all supplied Eido files.
 proc compileProjectToNim*(
   project: EidoProject,
-  options: CompilationOptions = DefaultCompilationOptions
+  options: CompilationOptions = DefaultCompilationOptions,
+  grammars: Table[string, OperatorRegistry] = default(Table[string, OperatorRegistry])
 ): string =
+  let session = openSyntaxSession(project, options.trustedSyntaxModules)
+  defer: session.close()
+  var activeGrammars = session.grammars
+  for name, grammar in grammars: activeGrammars[name] = grammar
   let policyModule = resolveMemoryPolicyModule(project, options.memoryPolicy)
   let selectedPolicyName =
     if options.memoryPolicy.isSelected: policyModule.canonicalName else: ""
   let baseProject = project.selectRuntimeSources({}, "")
-  let baseProgram = reachableProgram(analyzeProject(baseProject), preserveUser = true)
+  let baseProgram = reachableProgram(analyzeProject(baseProject, activeGrammars), preserveUser = true)
   let memoryMetadata = runStandardCompileTimePhases(
     baseProgram,
     options.memoryPolicy
@@ -211,7 +236,7 @@ proc compileProjectToNim*(
       languageCapabilities,
       if needsPolicyRuntime: selectedPolicyName else: ""
     )
-    let runtimeProgram = reachableProgram(analyzeProject(runtimeProject), requiredClasses = metadataRoots)
+    let runtimeProgram = reachableProgram(analyzeProject(runtimeProject, activeGrammars), requiredClasses = metadataRoots)
     let instrumentation =
       if needsPolicyRuntime:
         runRuntimePolicyPhase(baseProgram, policyModule)

@@ -29,6 +29,8 @@ import frontend/parser/expression/unary_negation_parser_test
 import frontend/parser/expression/arithmetic_operator_parser_test
 import frontend/parser/expression/comparison_operator_parser_test
 import frontend/parser/expression/boolean_operator_parser_test
+import frontend/parser/expression/extensible_operator_parser_test
+import frontend/parser/expression/grammar_production_test
 import frontend/parser/function_parser_test
 import frontend/parser/contract_parser_test
 import frontend/parser/native_function_parser_test
@@ -83,7 +85,6 @@ import backend/nim/toolchain/native_support_test
 import backend/nim/toolchain/native_storage_test
 import backend/nim/toolchain/feature_batch_support_test
 import backend/nim/toolchain/managed_gc_runtime_test
-import backend/nim/toolchain/reference_counting_runtime_test
 import backend/nim/emitter/nim_emitter_test
 import backend/nim/emitter/contract_emitter_test
 import backend/nim/emitter/native_function_emitter_test

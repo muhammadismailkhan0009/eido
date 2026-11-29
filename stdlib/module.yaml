@@ -12,6 +12,7 @@ children:
   runtime: { path: runtime }
   network: { path: network }
   concurrency: { path: concurrency }
+  syntax: { path: syntax }
 
 dependencies: []
 

@@ -1,0 +1,19 @@
+// Task-body syntax only: scheduling remains explicit in Tasks<T>.
+function main() {
+    while (MacroHost.next()) {
+        if (MacroHost.registration()) {
+            var form = Grammar.sequence(Grammar.literal("spawn"),
+                Grammar.sequence(Grammar.literal("["),
+                    Grammar.sequence(Grammar.expression("call"), Grammar.literal("]"))));
+            Grammar.typedProduction("spawn", form);
+            MacroHost.finishRegistration();
+        } else {
+            var invocation = Syntax.capturedCall(Syntax.captureAt("call", 0));
+            var outcome = Syntax.adapterResult();
+            set outcome = Syntax.withResultField(outcome, "status", Syntax.integer(0));
+            set outcome = Syntax.withResultField(outcome, "errorCode", Syntax.integer(0));
+            set outcome = Syntax.withResultField(outcome, "value", invocation);
+            MacroHost.finishExpansion(Syntax.privateAdapter(outcome));
+        }
+    }
+}

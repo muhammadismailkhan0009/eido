@@ -1,0 +1,3 @@
+module: quotes
+sources: [transform.eido, PrivateValue.eido]
+syntaxSources: [Extension.eido]

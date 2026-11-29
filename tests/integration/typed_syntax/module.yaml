@@ -1,0 +1,15 @@
+module: typed_example
+sources:
+  - Main.eido
+  - Box.eido
+  - Counter.eido
+  - Reader.eido
+  - read.eido
+  - calculate.eido
+exports:
+  - Reader
+children:
+  reflect:
+    path: reflect
+syntaxImports:
+  - reflect

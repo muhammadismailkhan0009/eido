@@ -20,18 +20,23 @@ type
   BlockFacts = object
     uses, defs, callUses: HashSet[int]
 
+## use participates in liveness processing.
 proc use(f: var BlockFacts, id: int) =
   if id notin f.defs: f.uses.incl id
 
+## scan participates in liveness processing.
 proc scan(f: var BlockFacts, expr: HirExpr)
 
+## scan participates in liveness processing.
 proc scan(f: var BlockFacts, call: HirCall) =
   for argument in call.arguments: f.scan(argument)
 
+## scan participates in liveness processing.
 proc scan(f: var BlockFacts, call: HirMethodCall) =
   if call.kind == mkInstance: f.scan(call.receiver)
   for argument in call.arguments: f.scan(argument)
 
+## scan participates in liveness processing.
 proc scan(f: var BlockFacts, expr: HirExpr) =
   if expr.isNil: return
   case expr.kind
@@ -50,6 +55,7 @@ proc scan(f: var BlockFacts, expr: HirExpr) =
     f.scan(expr.right)
   else: discard
 
+## scan participates in liveness processing.
 proc scan(f: var BlockFacts, stmt: HirStmt) =
   case stmt.kind
   of hskVar:
@@ -66,6 +72,7 @@ proc scan(f: var BlockFacts, stmt: HirStmt) =
   of hskMethodCall: f.scan(stmt.methodCall)
   else: raise newException(ValueError, "nonlinear statement in continuation block")
 
+## facts participates in liveness processing.
 proc facts(graph: ContinuationGraph, node: ContinuationBlock): BlockFacts =
   for stmt in node.instructions: result.scan(stmt)
   for id in node.lexicalExits: result.defs.incl id
@@ -90,6 +97,7 @@ proc facts(graph: ContinuationGraph, node: ContinuationBlock): BlockFacts =
       contract.uses.incl graph.invariantReceiverSlot
     for id in contract.uses: result.use(id)
 
+## computeLiveness participates in liveness processing.
 proc computeLiveness*(graph: ContinuationGraph): ContinuationLiveness =
   var allFacts: seq[BlockFacts]
   for node in graph.blocks:

@@ -1,0 +1,12 @@
+function transform(Int x) returns Int {
+    return x + 1;
+}
+function localCall(function(Int) returns Int transform) returns Int {
+    return quoted [transform(2)];
+}
+function checked(Int x) returns Int {
+    require {
+        quoted [x] >= 0;
+    }
+    return x;
+}

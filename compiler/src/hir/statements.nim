@@ -19,7 +19,8 @@ type
     hskWhile,
     hskFor,
     hskBreak,
-    hskContinue
+    hskContinue,
+    hskTrap
 
   HirStmt* = ref object
     span*: SourceSpan
@@ -62,5 +63,5 @@ type
       forCondition*: HirExpr
       forUpdate*: HirStmt
       forBody*: seq[HirStmt]
-    of hskBreak, hskContinue:
+    of hskBreak, hskContinue, hskTrap:
       discard

@@ -32,10 +32,9 @@ The tests use the reusable `packages/testing` assertion package. Run them from t
 
 ```bash
 eido test packages/dependency-resolution
-eido test packages/dependency-resolution --memory=eido.stdlib.memory.rc
 ```
 
-The root integration suite also executes this same Eido-owned test suite under both policies to verify compiler/runtime integration.
+The root integration suite also executes this same Eido-owned test suite under the default GC policy to verify compiler/runtime integration.
 
 ## Next resolver work
 

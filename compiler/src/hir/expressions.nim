@@ -35,6 +35,7 @@ type
     hboOr
 
   HirExprKind* = enum
+    hekFunctionReference,
     hekInteger,
     hekFloating,
     hekBoolean,
@@ -86,6 +87,9 @@ type
     span*: SourceSpan
     typ*: EidoType
     case kind*: HirExprKind
+    of hekFunctionReference:
+      referencedFunctionId*: FunctionId
+      referencedFunctionName*: string
     of hekInteger:
       intValue*: int64
     of hekFloating:

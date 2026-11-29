@@ -199,25 +199,29 @@ proc analyzeInterfaceMethodCall(
     result: target.result
   )
 
-## Resolves one class/interface member call and enforces its call form.
-proc analyzeMethodCall*(
-  expr: astExpressions.Expr,
-  locals: LocalScope,
-  functions: FunctionSymbols,
-  classes: NominalSymbols
-): hirExpressions.HirMethodCall =
+## Resolve a member invocation, including a structural callback field. Ordinary
+## methods retain priority if a class declares both a field and a method.
+type MemberInvocation* = tuple[methodCall: HirMethodCall, functionCall: HirCall]
+
+## Resolve a class/interface method or function-valued field with one receiver
+## analysis. The checked receiver is also the sole evaluation of that receiver.
+proc analyzeMemberInvocation*(expr: astExpressions.Expr, locals: LocalScope,
+    functions: FunctionSymbols, classes: NominalSymbols): MemberInvocation =
   if expr.kind != astExpressions.ekMethodCall:
-    failAt(expr.span, "expected method call")
+    failAt(expr.span, "expected member invocation")
 
   if expr.receiver.kind == astExpressions.ekIdentifier and
       not locals.contains(expr.receiver.name) and
       classes.containsClass(expr.receiver.name):
-    return analyzeStaticMethodCall(
-      expr,
-      locals,
-      functions,
-      classes
-    )
+    let owner = classes.getClass(expr.receiver.name)
+    if not owner.containsMethod(expr.methodName):
+      for field in owner.classFields:
+        if field.name == expr.methodName and field.typ.kind == etkFunction:
+          let selector = HirExpr(kind: hekClassFieldAccess, span: expr.span,
+            typ: field.typ, classFieldOwner: owner.typ, classFieldName: field.name)
+          return (nil, analyzeIndirectCall(selector, expr.methodArguments, expr.span,
+            locals, functions, classes))
+    return (analyzeStaticMethodCall(expr, locals, functions, classes), nil)
 
   let receiver = analyzeExpr(expr.receiver, locals, functions, classes)
   if receiver.typ.isOptional:
@@ -228,13 +232,7 @@ proc analyzeMethodCall*(
     )
 
   if receiver.typ.kind == etkInterface:
-    return analyzeInterfaceMethodCall(
-      expr,
-      receiver,
-      locals,
-      functions,
-      classes
-    )
+    return (analyzeInterfaceMethodCall(expr, receiver, locals, functions, classes), nil)
 
   if receiver.typ.kind != etkClass:
     failAt(
@@ -248,6 +246,17 @@ proc analyzeMethodCall*(
 
   let owner = classes.getClass(receiver.typ.className)
   if not owner.containsMethod(expr.methodName):
+    for field in owner.fields:
+      if field.name == expr.methodName and field.typ.kind == etkFunction:
+        var selector = HirExpr(kind: hekFieldAccess, span: expr.span, typ: field.typ,
+          target: receiver, sourceFieldName: field.name)
+        let path = optionalPathKey(Expr(kind: ekFieldAccess, span: expr.span,
+          target: expr.receiver, fieldName: field.name))
+        if selector.typ.isOptional and locals.isOptionalProven(path):
+          selector = HirExpr(kind: hekOptionalGet, span: expr.span,
+            typ: requiredType(selector.typ), optionalValue: selector)
+        return (nil, analyzeIndirectCall(selector, expr.methodArguments, expr.span,
+          locals, functions, classes))
     failAt(
       expr.span,
       "class '" & owner.name & "' has no method '" &
@@ -263,7 +272,7 @@ proc analyzeMethodCall*(
         target.name & "(...)"
     )
 
-  HirMethodCall(
+  result.methodCall = HirMethodCall(
     span: expr.span,
     dispatchKind: hmdClass,
     methodId: target.id,
@@ -282,6 +291,14 @@ proc analyzeMethodCall*(
     result: target.result
   )
 
+## Method-only reflection requires a genuine member method, not an indirect
+## function-valued field invocation.
+proc analyzeMethodCall*(expr: astExpressions.Expr, locals: LocalScope,
+    functions: FunctionSymbols, classes: NominalSymbols): HirMethodCall =
+  result = analyzeMemberInvocation(expr, locals, functions, classes).methodCall
+  if result.isNil:
+    failAt(expr.span, "typed callable decomposition of indirect calls is not supported yet")
+
 ## Resolves a method call used as a value and rejects zero-result methods.
 proc analyzeValueMethodCall(
   expr: astExpressions.Expr,
@@ -289,7 +306,13 @@ proc analyzeValueMethodCall(
   functions: FunctionSymbols,
   classes: NominalSymbols
 ): hirExpressions.HirExpr =
-  let call = analyzeMethodCall(expr, locals, functions, classes)
+  let invocation = analyzeMemberInvocation(expr, locals, functions, classes)
+  if not invocation.functionCall.isNil:
+    let call = invocation.functionCall
+    if call.result.kind == frNone:
+      failAt(expr.span, "function reference does not return a value")
+    return HirExpr(kind: hekCall, span: expr.span, typ: call.result.typ, call: call)
+  let call = invocation.methodCall
   if call.result.kind == frNone:
     failAt(
       expr.span,

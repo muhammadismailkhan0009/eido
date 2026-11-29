@@ -32,11 +32,11 @@ suite "CLI project integration":
 
   test "parses test targets and memory policy selection":
     let directoryTarget = parseArgs(@[
-      "test", "packages/dependency-resolution", "--memory=eido.stdlib.memory.rc"
+      "test", "packages/dependency-resolution", "--memory=shop.memory.experimental"
     ])
     check directoryTarget.command == ccTest
     check directoryTarget.testTarget == "packages/dependency-resolution"
-    check directoryTarget.memoryPolicy.moduleName == "eido.stdlib.memory.rc"
+    check directoryTarget.memoryPolicy.moduleName == "shop.memory.experimental"
 
     let manifestTarget = parseArgs(@[
       "test", "packages/dependency-resolution/module.yaml"

@@ -117,7 +117,7 @@ proc parseClass*(parser: var Parser): ClassDecl =
       invariants = parser.parseContractClauses(tkInvariant, "invariant")
     elif parser.check(tkNative):
       methods.add parser.parseNativeFunction()
-    elif parser.check(tkFunction):
+    elif parser.check(tkFunction) and not parser.checkNext(tkLParen):
       let methodDecl = parser.parseFunction()
       if methodDecl.containsDirectLayoutSelection:
         layoutConfigMethods.add methodDecl

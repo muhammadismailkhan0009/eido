@@ -233,5 +233,5 @@ proc visitExpr(
       interfaces, localDefinitions
     )
 
-  of hekInteger, hekFloating, hekBoolean, hekChar, hekString, hekNone:
+  of hekFunctionReference, hekInteger, hekFloating, hekBoolean, hekChar, hekString, hekNone:
     discard

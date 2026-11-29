@@ -136,6 +136,8 @@ proc renderStmtAt*(
     result.add renderWhile(stmt, indent, exitContext)
   of hirStatements.hskFor:
     result.add renderFor(stmt, indent, exitContext)
+  of hirStatements.hskTrap:
+    result.add pad & "raise newException(AssertionDefect, \"invalid function reference\")\n"
   of hirStatements.hskBreak, hirStatements.hskContinue:
     result.add renderLoopControl(stmt, indent)
 

@@ -7,6 +7,7 @@ type
 
   CompilationOptions* = object
     memoryPolicy*: MemoryPolicySelection
+    trustedSyntaxModules*: seq[string]
 
 const
   DefaultMemoryPolicyModule* = "eido.stdlib.memory.managed"

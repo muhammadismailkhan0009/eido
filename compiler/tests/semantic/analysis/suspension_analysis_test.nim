@@ -4,11 +4,13 @@ import semantic/effects/suspension/inference
 import hir/program
 import semantic/symbols/ids
 
+## functionId participates in suspension analysis test processing.
 proc functionId(program: HirProgram, name: string): FunctionId =
   for fn in program.functions:
     if fn.sourceName == name: return fn.functionId
   raise newException(ValueError, "missing test function " & name)
 
+## methodId participates in suspension analysis test processing.
 proc methodId(program: HirProgram, owner, name: string): MethodId =
   for cls in program.classes:
     if cls.sourceName == owner:

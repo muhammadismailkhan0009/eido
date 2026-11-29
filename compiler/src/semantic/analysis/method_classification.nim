@@ -1,6 +1,7 @@
 ## Infers whether Eido-bodied class functions are instance or static from explicit self dependency.
 ## Bodyless native class functions bypass inference and are resolved as static at signature collection.
 
+import ../../diagnostics/errors
 import ../../frontend/ast/[declarations, expressions, statements]
 import ../../types/method_kind
 
@@ -11,6 +12,11 @@ proc expressionUsesSelf(expr: Expr): bool =
     return false
 
   case expr.kind
+  of ekExtension:
+    if expr.typedExpansion.isNil: failAt(expr.span, "unexpanded syntax reached semantic analysis")
+    for i, operand in expr.extensionOperands:
+      if expr.extensionScope.isScopeValue(i) and expressionUsesSelf(operand): return true
+    false
   of ekIdentifier:
     expr.name == "self"
   of ekTypeReference:
@@ -59,6 +65,8 @@ proc blockUsesSelf(statements: seq[Stmt]): bool =
 ## Example: local initialization from `self.value()` returns true.
 proc statementUsesSelf(stmt: Stmt): bool =
   case stmt.kind
+  of skExtension:
+    failAt(stmt.span, "unexpanded statement syntax reached semantic analysis")
   of skVar:
     expressionUsesSelf(stmt.initializer)
   of skAssign:

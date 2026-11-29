@@ -12,28 +12,28 @@ import snapshot
 
 const
   CompilerApiSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/api/memory_policy/Compiler.eido"
+    "../../compile_time/api/memory_policy/Compiler.eido"
   )
   TypeInfoApiSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/api/memory_policy/TypeInfo.eido"
+    "../../compile_time/api/memory_policy/TypeInfo.eido"
   )
   FieldInfoApiSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/api/memory_policy/FieldInfo.eido"
+    "../../compile_time/api/memory_policy/FieldInfo.eido"
   )
   CallableInfoApiSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/api/memory_policy/CallableInfo.eido"
+    "../../compile_time/api/memory_policy/CallableInfo.eido"
   )
   ValueInfoApiSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/api/memory_policy/ValueInfo.eido"
+    "../../compile_time/api/memory_policy/ValueInfo.eido"
   )
   StorageInfoApiSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/api/memory_policy/StorageInfo.eido"
+    "../../compile_time/api/memory_policy/StorageInfo.eido"
   )
   MemoryPolicyApiSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/api/memory_policy/MemoryPolicy.eido"
+    "../../compile_time/api/memory_policy/MemoryPolicy.eido"
   )
   CompileTimeNativeSupportSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/native/eido_native.nim"
+    "../../compile_time/native/eido_native.nim"
   )
 
   ReservedPolicyApiEntries = [

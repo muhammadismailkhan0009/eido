@@ -1,0 +1,26 @@
+function main() returns Int {
+    var first = doubleValue [nextValue()];
+    var second = mixValues [nextValue(), nextValue()];
+    var label = Box<String> { value = "yes"; };
+    var box = Box<Int> { value = 9; };
+    var result = first + second + box.same() + Counter.count;
+    if (label.same() == "yes") {
+        set result = result + 1;
+    }
+    if (byteConstant() == 7) {
+        set result = result + 7;
+    }
+    set result = result + pureCheck(2);
+    set result = result + ignoreValue [doubleValue [nextValue()]];
+    var opened = Runtimes.create(RuntimeOptions.defaults());
+    if opened.runtime exists {
+        var runtime = opened.runtime;
+        var task = Tasks<Int>.cpu(runtime, SleepTask { value = 8; });
+        var outcome = task.join();
+        if (runtime.shutdown() != 0) { return -1; }
+        if outcome.value exists {
+            return result + outcome.value + Counter.count;
+        }
+    }
+    return -2;
+}

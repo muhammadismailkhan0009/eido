@@ -6,8 +6,10 @@ import ../../source/span
 import ../../diagnostics/errors
 import ../lexer/token
 import ../ast/expressions
+import ../ast/statements
 import ../ast/type_references as astTypeRefs
 import core
+import ../grammar/operators
 import type_references as typeRefParser
 
 ## Parses a complete currently-supported expression.
@@ -25,12 +27,9 @@ include expression/construction_expressions
 include expression/grouping_expressions
 include expression/field_access_expressions
 include expression/primary_expressions
-include expression/unary_negation
-include expression/arithmetic_operators
-include expression/comparison_operators
-include expression/boolean_operators
+include expression/productions
+include expression/precedence
 
-## Parses a complete expression from the lowest-precedence Boolean disjunction layer.
-## Example: `not age < 18 and active or admin` follows the full expression precedence chain.
+## Parse a complete expression using the registry-aware binding engine.
 proc parseExpression*(parser: var Parser): Expr =
-  parser.parseOr()
+  parser.parseBinding("", true)

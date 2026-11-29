@@ -226,5 +226,5 @@ proc visitStmt(
         interfaceMethodDefinitions, interfaces, localDefinitions
       )
 
-  of hskBreak, hskContinue:
+  of hskBreak, hskContinue, hskTrap:
     discard

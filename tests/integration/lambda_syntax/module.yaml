@@ -1,0 +1,7 @@
+module: lambda_example
+sources: [.]
+exports: [Operation, ReaderOperation]
+children:
+  lambdas:
+    path: lambdas
+syntaxImports: [lambdas]

@@ -1,9 +1,9 @@
-// SDK-internal aligned native heap backing for GC/RC; not a general Storage API.
+// SDK-internal aligned native heap backing for managed-memory policies; not a general Storage API.
 //
 // Layout and pointer alignment are calculated here, not by the Nim backend or
 // individual memory policies. One Int immediately before the aligned
 // start records the true raw base for eventual release
-// by GC/RC, whose headers retain only the logical aligned object address.
+// by memory policies, whose headers retain only the logical aligned object address.
 class AlignedHeapBacking {
     function prefixBytes() returns Int {
         return Storage<Int>.size();

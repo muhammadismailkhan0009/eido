@@ -1,4 +1,0 @@
-function main() returns Int {
-    buildAndDrop();
-    return 42;
-}

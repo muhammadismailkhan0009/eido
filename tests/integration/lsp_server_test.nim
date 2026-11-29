@@ -865,3 +865,54 @@ function main() {
 
     check decoded["id"].getInt == 7
     check decoded["method"].getStr == "shutdown"
+
+  test "explicit client trust enables extension diagnostics hover and safe formatting":
+    let root = freshLspProject("syntax")
+    defer: removeDir(root)
+    let manifest = root / "module.yaml"
+    writeFile(manifest, "module: app\nsources: [Main.eido, operations.eido]\nsyntaxImports: [eido.stdlib.syntax.pipeline]\n")
+    writeFile(root / "operations.eido", "function twice(Int value) returns Int { return value * 2; }")
+    let path = root / "Main.eido"
+    let uri = pathToFileUri(path)
+    let source = "function main() returns Int {\nreturn 3 |> twice;\n}\n"
+    writeFile(path, source)
+    var server = initLanguageServer()
+    discard server.handleMessage(%*{"jsonrpc": "2.0", "id": 1, "method": "initialize",
+      "params": {"rootUri": pathToFileUri(root), "initializationOptions": {
+        "trustedSyntaxModules": ["eido.stdlib.syntax.pipeline"]}}})
+    let opened = server.handleMessage(%*{"jsonrpc": "2.0", "method": "textDocument/didOpen",
+      "params": {"textDocument": {"uri": uri, "version": 1, "text": source}}})
+    let diagnostics = diagnosticsFor(opened, uri)
+    require not diagnostics.isNil
+    check diagnostics["params"]["diagnostics"].len == 0
+    let hover = server.handleMessage(%*{"jsonrpc": "2.0", "id": 2, "method": "textDocument/hover",
+      "params": {"textDocument": {"uri": uri}, "position": {"line": 1, "character": 12}}})
+    check hover[0]["result"].kind != JNull
+    let tokens = server.handleMessage(%*{"jsonrpc": "2.0", "id": 3, "method": "textDocument/semanticTokens/full",
+      "params": {"textDocument": {"uri": uri}}})
+    check tokens[0]["result"]["data"].len > 0
+    let format = server.handleMessage(%*{"jsonrpc": "2.0", "id": 4, "method": "textDocument/formatting",
+      "params": {"textDocument": {"uri": uri}}})
+    check format[0]["result"][0]["newText"].getStr == "function main() returns Int {\n    return 3 |> twice;\n}\n"
+    let changed = server.handleMessage(%*{"jsonrpc": "2.0", "method": "textDocument/didChange",
+      "params": {"textDocument": {"uri": uri, "version": 2}, "contentChanges": [
+        {"text": source.replace("twice", "missing")}]}})
+    check diagnosticsFor(changed, uri)["params"]["diagnostics"].len == 1
+
+  test "manifest alone cannot authorize native syntax in the editor":
+    let root = freshLspProject("untrusted_syntax")
+    defer: removeDir(root)
+    writeFile(root / "module.yaml", "module: app\nsources: [Main.eido]\nsyntaxImports: [eido.stdlib.syntax.pipeline]\n")
+    let path = root / "Main.eido"
+    let source = "function main() returns Int { return 1; }"
+    writeFile(path, source)
+    var server = initLanguageServer()
+    discard server.handleMessage(%*{"jsonrpc": "2.0", "id": 1, "method": "initialize",
+      "params": {"rootUri": pathToFileUri(root)}})
+    let opened = server.handleMessage(%*{"jsonrpc": "2.0", "method": "textDocument/didOpen",
+      "params": {"textDocument": {"uri": pathToFileUri(path), "version": 1, "text": source}}})
+    var denied = false
+    for message in opened:
+      if message.hasKey("method") and message["method"].getStr == "window/showMessage":
+        if "explicit trust" in message["params"]["message"].getStr: denied = true
+    check denied

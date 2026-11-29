@@ -1,0 +1,13 @@
+// Trusted build-machine-only worker protocol. A request must finish once.
+class MacroHost {
+    native function next() returns Bool;
+    native function registration() returns Bool;
+    native function expanding(String identity) returns Bool;
+    // Report a domain-specific diagnostic and terminate this failed request.
+    native function reject(String message);
+    native function finishRegistration();
+    native function finishExpansion(Int expression);
+    native function finishStatementExpansion(Int statement);
+    native function finishTypeExpansion(Int type);
+    native function finishDeclarationExpansion(Int declaration);
+}

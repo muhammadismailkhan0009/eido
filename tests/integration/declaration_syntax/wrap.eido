@@ -1,0 +1,3 @@
+define wrap(Int x) returns Box<Int>? {
+    return Box<Int> { value = x; };
+}

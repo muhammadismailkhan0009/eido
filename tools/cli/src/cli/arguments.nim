@@ -26,6 +26,7 @@ type
     applicationArgs*: seq[string]
     memoryPolicy*: MemoryPolicySelection
     documentStdlib*: bool
+    trustedSyntaxModules*: seq[string]
 
 const
   MemoryOptionPrefix = "--memory="
@@ -34,11 +35,11 @@ const
 proc usage*(): string =
   "Eido compiler and project tool\n\n" &
   "Usage:\n" &
-  "  eido build [module.yaml] [--memory=gc|manual|none|<policy-module>] [-o <output>]\n" &
-  "  eido check [module.yaml]\n" &
+  "  eido build [module.yaml] [--memory=gc|manual|none|<policy-module>] [--trust-syntax=<module>] [-o <output>]\n" &
+  "  eido check [module.yaml] [--trust-syntax=<module>]\n" &
   "  eido doc [module.yaml] [-o <directory>]\n" &
   "  eido doc --stdlib [-o <directory>]\n" &
-  "  eido run [module.yaml] [--memory=gc|manual|none|<policy-module>] [-- <application args...>]\n" &
+  "  eido run [module.yaml] [--memory=gc|manual|none|<policy-module>] [--trust-syntax=<module>] [-- <application args...>]\n" &
   "  eido test [project-directory|module.yaml] [--memory=gc|manual|none|<policy-module>]\n" &
   "  eido clean [module.yaml]\n" &
   "  eido compile <source.eido>... [--memory=gc|manual|none|<policy-module>] -o <output>\n" &
@@ -68,6 +69,15 @@ proc parseMemoryOption(arg: string, options: var CliOptions): bool =
     else: selectMemoryPolicy(name)
   true
 
+## Explicitly authorize one named native syntax provider for this invocation.
+proc parseSyntaxTrust(arg: string, options: var CliOptions): bool =
+  const prefix = "--trust-syntax="
+  if not arg.startsWith(prefix): return false
+  let name = arg[prefix.len .. ^1]
+  if name.len == 0: raise newException(ValueError, usage())
+  if name notin options.trustedSyntaxModules: options.trustedSyntaxModules.add name
+  true
+
 ## Parses an optional explicit manifest at the current argument index.
 proc parseOptionalManifest(
   args: seq[string],
@@ -87,7 +97,7 @@ proc parseBuild(args: seq[string]): CliOptions =
   parseOptionalManifest(args, index, result)
 
   while index < args.len:
-    if parseMemoryOption(args[index], result):
+    if parseMemoryOption(args[index], result) or parseSyntaxTrust(args[index], result):
       inc index
       continue
     if args[index] == "-o" and index + 1 < args.len:
@@ -104,6 +114,8 @@ proc parseManifestOnly(args: seq[string], command: CliCommand): CliOptions =
   result.memoryPolicy = DefaultMemoryPolicy
   var index = 1
   parseOptionalManifest(args, index, result)
+  while command == ccCheck and index < args.len and parseSyntaxTrust(args[index], result):
+    inc index
   if index != args.len:
     raise newException(ValueError, usage())
 
@@ -137,7 +149,7 @@ proc parseRun(args: seq[string]): CliOptions =
   parseOptionalManifest(args, index, result)
 
   while index < args.len and args[index] != "--":
-    if parseMemoryOption(args[index], result):
+    if parseMemoryOption(args[index], result) or parseSyntaxTrust(args[index], result):
       inc index
       continue
     raise newException(ValueError, usage())

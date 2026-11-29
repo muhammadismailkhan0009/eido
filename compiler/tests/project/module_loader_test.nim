@@ -53,7 +53,7 @@ suite "Module project loading":
     let project = loadModuleProject(root / "module.yaml", ptExecutable)
 
     check project.rootModule == "shop"
-    check project.modules.len == 14
+    check project.modules.len == 18
     check project.modules[0].canonicalName == "shop"
     check project.modules[1].canonicalName == "shop.payments"
 
@@ -70,7 +70,8 @@ suite "Module project loading":
       BuiltinTextModuleName,
       BuiltinRuntimeModuleName,
       "eido.stdlib.network",
-      "eido.stdlib.concurrency"
+      "eido.stdlib.concurrency",
+      "eido.stdlib.syntax"
     ]
     check project.modules[2].exports == @[
       "process.Process",
@@ -135,8 +136,7 @@ suite "Module project loading":
     check project.modules[7].canonicalName == BuiltinMemoryModuleName
     check project.modules[7].sourcePaths.len == 0
     check project.modules[7].children == @[
-      BuiltinManagedGcModuleName,
-      BuiltinRcModuleName
+      BuiltinManagedGcModuleName
     ]
     check project.modules[8].canonicalName == BuiltinManagedGcModuleName
     check project.modules[8].sourcePaths == @[
@@ -153,27 +153,14 @@ suite "Module project loading":
     check project.modules[8].policySources[0].entry == "policy.eido"
     check project.modules[8].policySources[0].path == BuiltinManagedPolicySourcePath
     check "MemoryPolicy.objectAcquire" in project.modules[8].policySources[0].text
-    check project.modules[9].canonicalName == BuiltinRcModuleName
-    check project.modules[9].sourcePaths == @[
-      BuiltinRcValueRegistrySourcePath,
-      BuiltinRcTypeRegistrySourcePath,
-      BuiltinRcIdentityIndexSourcePath,
-      BuiltinRcRuntimeSourcePath,
-      BuiltinRcPolicyRuntimeSourcePath
-    ]
+    check project.modules[9].canonicalName == BuiltinTextModuleName
+    check project.modules[9].sourcePaths == @[BuiltinStringRuntimeSourcePath]
     check project.modules[9].exports.len == 0
-    check project.modules[9].policySources.len == 1
-    check project.modules[9].policySources[0].entry == "policy.eido"
-    check project.modules[9].policySources[0].path == BuiltinRcPolicySourcePath
-    check "MemoryPolicy.objectAcquire" in project.modules[9].policySources[0].text
-    check project.modules[10].canonicalName == BuiltinTextModuleName
-    check project.modules[10].sourcePaths == @[BuiltinStringRuntimeSourcePath]
+    check project.modules[10].canonicalName == BuiltinRuntimeModuleName
+    check project.modules[10].sourcePaths == @[BuiltinCopyRuntimeSourcePath]
     check project.modules[10].exports.len == 0
-    check project.modules[11].canonicalName == BuiltinRuntimeModuleName
-    check project.modules[11].sourcePaths == @[BuiltinCopyRuntimeSourcePath]
-    check project.modules[11].exports.len == 0
 
-    check project.modules[12].canonicalName == "eido.stdlib.network"
+    check project.modules[11].canonicalName == "eido.stdlib.network"
     let networkPaths = @[
       "eido://stdlib/network/address/SocketAddress.eido",
       "eido://stdlib/network/providers/os/tcp/NativeSockets.eido",
@@ -191,16 +178,16 @@ suite "Module project loading":
       "eido://stdlib/network/tcp/results/TcpConnectionResult.eido",
       "eido://stdlib/network/tcp/results/TcpListenerResult.eido",
       "eido://stdlib/network/tcp/results/TransferResult.eido"]
-    check project.modules[12].sourcePaths == networkPaths
-    check project.modules[12].exports == @["NetworkStatus", "Tcp", "TcpConnection", "TcpListener"]
-    check project.modules[12].allowsExternalImplementation == @["TcpConnection", "TcpListener"]
+    check project.modules[11].sourcePaths == networkPaths
+    check project.modules[11].exports == @["NetworkStatus", "Tcp", "TcpConnection", "TcpListener"]
+    check project.modules[11].allowsExternalImplementation == @["TcpConnection", "TcpListener"]
     check project.modules[2].allowsExternalImplementation.len == 0
-    check BuiltinStorageModuleName in project.modules[12].dependencies
+    check BuiltinStorageModuleName in project.modules[11].dependencies
     check BuiltinStdlibModuleName in project.modules[0].dependencies
-    check project.modules[13].canonicalName == "eido.stdlib.concurrency"
-    check project.modules[13].exports == @["AtomicInt", "AtomicInts", "AtomicBool", "AtomicBools", "TaskStatus", "ExecutionRuntime", "TaskResults", "Task", "Actions", "TaskBody", "TaskScope", "ExecutionPolicy", "Execution", "ActionBody", "Scopes", "Tasks", "ScopeBody", "Runtimes", "Mutex", "Mutexes", "Semaphore", "Semaphores", "Event", "Events", "Latch", "Latches", "Barrier", "Barriers", "Channel", "Channels", "Mapper", "Combiner", "Maps", "Combinations"]
-    check BuiltinStorageModuleName in project.modules[13].dependencies
-    check project.modules[13].sourcePaths == @[
+    check project.modules[12].canonicalName == "eido.stdlib.concurrency"
+    check project.modules[12].exports == @["AtomicInt", "AtomicInts", "AtomicBool", "AtomicBools", "TaskStatus", "ExecutionRuntime", "TaskResults", "Task", "Actions", "TaskBody", "TaskScope", "ExecutionPolicy", "Execution", "ActionBody", "Scopes", "Tasks", "ScopeBody", "Runtimes", "Mutex", "Mutexes", "Semaphore", "Semaphores", "Event", "Events", "Latch", "Latches", "Barrier", "Barriers", "Channel", "Channels", "Mapper", "Combiner", "Maps", "Combinations"]
+    check BuiltinStorageModuleName in project.modules[12].dependencies
+    check project.modules[12].sourcePaths == @[
       "eido://stdlib/concurrency/TaskStatus.eido",
       "eido://stdlib/concurrency/api/ActionBody.eido",
       "eido://stdlib/concurrency/api/Actions.eido",
@@ -285,7 +272,7 @@ suite "Module project loading":
       "eido://stdlib/concurrency/synchronization/Semaphores.eido",
       "eido://stdlib/concurrency/synchronization/SyncWait.eido",
       "eido://stdlib/concurrency/task/TaskTransitions.eido"]
-    check project.sources.len == 124
+    check project.sources.len == 119
     check project.sources[0].moduleName == "shop"
     check project.sources[1].moduleName == "shop.payments"
     check project.sources[2].moduleName == BuiltinProcessModuleName
@@ -296,25 +283,23 @@ suite "Module project loading":
       check project.sources[index].moduleName == BuiltinCollectionsModuleName
     for index in 10 .. 16:
       check project.sources[index].moduleName == BuiltinManagedGcModuleName
-    for index in 17 .. 21:
-      check project.sources[index].moduleName == BuiltinRcModuleName
-    check project.sources[22].moduleName == BuiltinTextModuleName
-    check project.sources[23].moduleName == BuiltinRuntimeModuleName
+    check project.sources[17].moduleName == BuiltinTextModuleName
+    check project.sources[18].moduleName == BuiltinRuntimeModuleName
     for index in 0 .. 9:
       check project.sources[index].origin == soOrdinary
       check project.sources[index].runtimeCapability == lrcNone
-    for index in 10 .. 21:
+    for index in 10 .. 16:
       check project.sources[index].origin == soMemoryPolicyRuntime
       check project.sources[index].runtimeCapability == lrcNone
-    check project.sources[22].origin == soLanguageRuntime
-    check project.sources[22].runtimeCapability == lrcString
-    check project.sources[23].origin == soLanguageRuntime
-    check project.sources[23].runtimeCapability == lrcClassCopy
-    for index in 24 .. 39:
+    check project.sources[17].origin == soLanguageRuntime
+    check project.sources[17].runtimeCapability == lrcString
+    check project.sources[18].origin == soLanguageRuntime
+    check project.sources[18].runtimeCapability == lrcClassCopy
+    for index in 19 .. 34:
       check project.sources[index].moduleName == "eido.stdlib.network"
       check project.sources[index].origin == soOrdinary
       check project.sources[index].runtimeCapability == lrcNone
-    for index in 40 ..< project.sources.len:
+    for index in 35 ..< project.sources.len:
       check project.sources[index].moduleName == "eido.stdlib.concurrency"
       check project.sources[index].origin == soOrdinary
       check project.sources[index].runtimeCapability == lrcNone

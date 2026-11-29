@@ -3,19 +3,19 @@ import std/[os, strutils, macros, sets]
 import ../project/modules/[manifest_parser, model, source_directories]
 
 type
-  EmbeddedSource* = tuple[entry, path, text: string, policy: bool]
+  EmbeddedSource* = tuple[entry, path, text: string, policy, syntax: bool]
   EmbeddedModule* = tuple[path, text: string, sources: seq[EmbeddedSource]]
 
 ## Embeds exactly the source set discovered by the ordinary filesystem loader.
 ## The installed compiler never consults the checkout at runtime.
 macro embedStdlibTree(): untyped =
-  let root = currentSourcePath().parentDir / "../../../stdlib"
+  let root = discoveryPath(currentSourcePath().parentDir / "../../../stdlib")
   let catalog = newNimNode(nnkBracket)
   var manifests = initHashSet[string]()
 
   ## Recursively embeds each declared manifest and its expanded source set.
   proc visit(directory: string) =
-    let manifestFile = directory / "module.yaml"
+    let manifestFile = discoveryPath(directory / "module.yaml")
     if manifestFile in manifests:
       raise newException(ValueError, "duplicate embedded module manifest: " & manifestFile)
     manifests.incl manifestFile
@@ -23,25 +23,31 @@ macro embedStdlibTree(): untyped =
     let sourceNodes = newNimNode(nnkBracket)
 
     ## Embeds one payload and retains its exact manifest entry/role.
-    proc addSource(path, entry: string, policy: bool) =
+    proc addSource(path, entry: string, policy: bool, syntax = false) =
       let virtualPath = "eido://stdlib/" & relativePath(path, root).replace('\\', '/')
       sourceNodes.add newTree(nnkTupleConstr, newLit(entry), newLit(virtualPath),
-        newCall("staticRead", newLit(path)), newLit(policy))
+        newCall("staticRead", newLit(path)), newLit(policy), newLit(syntax))
 
     for path in discoverModuleSources(directory, manifestFile, manifest):
       addSource(path, relativePath(path, directory).replace('\\', '/'), false)
     for entry in manifest.policySources:
-      let path = normalizedPath(absolutePath(directory / entry, directory))
+      let path = discoveryPath(absolutePath(directory / entry, directory))
       if not fileExists(path) or path.splitFile.ext != ".eido":
         raise newException(ValueError, "invalid embedded policy source: " & path)
       addSource(path, entry, true)
+
+    for entry in manifest.syntaxSources:
+      let path = discoveryPath(absolutePath(directory / entry, directory))
+      if not fileExists(path) or path.splitFile.ext != ".eido":
+        raise newException(ValueError, "invalid embedded syntax source: " & path)
+      addSource(path, entry, false, true)
 
     let virtualManifest = "<eido-sdk>/stdlib/" & relativePath(manifestFile, root).replace('\\', '/')
     catalog.add newTree(nnkTupleConstr, newLit(virtualManifest),
       newCall("staticRead", newLit(manifestFile)),
       newTree(nnkPrefix, ident"@", sourceNodes))
     for child in manifest.children:
-      visit(normalizedPath(absolutePath(directory / child.path, directory)))
+      visit(discoveryPath(absolutePath(directory / child.path, directory)))
 
   visit(root)
   result = newTree(nnkPrefix, ident"@", catalog)

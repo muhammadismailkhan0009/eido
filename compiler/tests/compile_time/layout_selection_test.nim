@@ -209,7 +209,7 @@ suite "Compile-time layout policy selection":
         check layout.layoutName == "StatusFirst<Byte>"
     check runNativeFeatureSource(source, "layout_generic_override") == "1"
 
-  test "RC counts moved child reference fields and honors object alignment":
+  test "GC traces moved child reference fields and honors object alignment":
     let source = """
       class Child { Int value; }
       class Parent { Child child; Int number; }
@@ -232,12 +232,12 @@ suite "Compile-time layout policy selection":
         return parent.child.value + parent.number;
       }
     """
-    let outPath = getTempDir() / ("eido_selected_layout_rc_" & $getCurrentProcessId())
+    let outPath = getTempDir() / ("eido_selected_layout_gc_" & $getCurrentProcessId())
     defer:
       if fileExists(outPath): removeFile(outPath)
     let generated = compileProjectToNim(
       fixtureProject(source),
-      CompilationOptions(memoryPolicy: selectMemoryPolicy("eido.stdlib.memory.rc"))
+      CompilationOptions(memoryPolicy: DefaultMemoryPolicy)
     )
     check "_alignment = int64(64)" in generated
     nimCompiler.compileWithNim(generated, outPath)

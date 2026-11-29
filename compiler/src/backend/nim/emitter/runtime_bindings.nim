@@ -265,7 +265,7 @@ proc eidoWorldResume(paused: bool) =
 
 proc eidoWorldBoundary() =
   # A CPS block can have unpublished intermediate slot writes; the generated
-  # runner prevents safepoints until it synchronizes all frame roots.
+  # runner prevents policy callbacks until it publishes all frame bindings.
   if eidoWorldUnsafeDepth != 0 or nativeSchedulerLockHeld() or
       eidoWorldTemporaryDepth != 0 or eidoWorldPaused:
     return
@@ -473,7 +473,7 @@ proc eidoWorldResume(paused: bool) =
     eidoWorldResumeLocked()
 
 proc eidoWorldBoundarySlow() =
-  # Ordinary safepoints only read the policy's atomic request flag.
+  # Ordinary boundaries only read the policy's atomic request flag.
   if eidoWorldUnsafeDepth != 0 or nativeSchedulerLockHeld() or
       eidoWorldTemporaryDepth != 0 or eidoWorldPaused or not $REQUEST(): return
   acquire(eidoPolicyLock)

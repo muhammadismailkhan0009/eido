@@ -1,0 +1,625 @@
+{
+  "commit": "5f654062532d2caadb0e0da2d79cffbcdaea01aa",
+  "cpu": 0,
+  "platform": "Linux-6.17.0-23-generic-x86_64-with-glibc2.40",
+  "nim_version": "Nim Compiler Version 2.2.10 [Linux: amd64]",
+  "repeats": 3,
+  "layout_bytes": {
+    "default": 32,
+    "compact": 24,
+    "wide": 64
+  },
+  "audit": {
+    "generated_nim_sha256": {
+      "storage-none": "404d003ddb8e11288861061a830dbe6e735dac523851f533d9f654448ae32edd",
+      "layout-default": "ceb4a684499131bdb7977afae304f47c75094fedb5d9b17272d79c9a88daa4a3",
+      "layout-compact": "9175c37981e8bb15c11cac9b51deb46ab9931bbdda8316cdd38f11fb329088f2",
+      "layout-wide": "42422a69a78f5441d7047c9ba4bcc4b000c550d843632bc723c57d0e796c8541"
+    },
+    "binary_sha256": {
+      "storage-none": "1db5d476595c87a8889fe69237697b36692cafef0d499d93874e8d99054c9392",
+      "layout-default": "bc52e0a15ca5856e81aa6077b7e86614549952a9d2b516db37929e548b9de3b9",
+      "layout-compact": "361a3fe36434a35039fe12e1d215998af33fad62ff021a6f241dd410e2a57768",
+      "layout-wide": "80d78059e74f00cb6b1916bb34d64cca70db3d7cfb6d870c925fef850f4b91e5",
+      "native-storage": "4fbcef5ad0b9b6dba8a366cae3f0a1b4cd4d28c595c68db9d9095c519d3938d2",
+      "native-layout": "ee7d2963cc643549758d2e57b71ae0ce6691678f95ce47f279f67cef707cda17"
+    },
+    "native_sdk_sha256": "e82f2852ac41902d5920e3cd17dbf1c423ee32f383ec3c1f6321c9036e535e88",
+    "storage_native_calls": {
+      "none": {
+        "scan": [],
+        "typed": [
+          "eido_method363_generic6569646F2E7374646C69622E73746F726167652E53746F726167653C496E743E_allocate__storage95none95generated_u63.part.0",
+          "eido_method373_generic6569646F2E7374646C69622E73746F726167652E53746F726167653C496E743E_release__storage95none95generated_u92"
+        ],
+        "rawView": [
+          "eidoStorageAllocateRaw__OOZOOZOOZOOZOOZOOZOOZOcacheZeidoZnativeZnim4545758185368366460258Zeido95storage_u55",
+          "eido_method365_generic6569646F2E7374646C69622E73746F726167652E53746F726167653C496E743E_view__storage95none95generated_u69",
+          "eidoStorageRelease__storage95none95generated_u408"
+        ],
+        "churn": [
+          "eido_method363_generic6569646F2E7374646C69622E73746F726167652E53746F726167653C496E743E_allocate__storage95none95generated_u63.part.0",
+          "eido_method373_generic6569646F2E7374646C69622E73746F726167652E53746F726167653C496E743E_release__storage95none95generated_u92"
+        ],
+        "reuse": [
+          "eido_method363_generic6569646F2E7374646C69622E73746F726167652E53746F726167653C496E743E_allocate__storage95none95generated_u63.part.0",
+          "eido_method373_generic6569646F2E7374646C69622E73746F726167652E53746F726167653C496E743E_release__storage95none95generated_u92"
+        ],
+        "placement": [
+          "eidoStorageAllocateRaw__OOZOOZOOZOOZOOZOOZOOZOcacheZeidoZnativeZnim4545758185368366460258Zeido95storage_u55",
+          "eidoStorageAddress__storage95none95generated_u286",
+          "eido_method364_generic6569646F2E7374646C69622E73746F726167652E53746F726167653C496E743E_reserveAt__storage95none95generated_u65",
+          "eido_method373_generic6569646F2E7374646C69622E73746F726167652E53746F726167653C496E743E_release__storage95none95generated_u92",
+          "eidoStorageRelease__storage95none95generated_u408"
+        ]
+      }
+    },
+    "results": {
+      "storage-none/typed": {
+        "typed_alloc": 1,
+        "typed_release": 1,
+        "typed_view": 0,
+        "typed_reserve": 0,
+        "typed_read": 24000000,
+        "typed_write": 2000000,
+        "raw_alloc": 1,
+        "native_free": 1,
+        "native_reserve": 0,
+        "native_rebase": 1,
+        "native_int_read": 24000000,
+        "native_int_write": 2000000,
+        "row_construct": 0,
+        "row_read": 0,
+        "get_value": 0,
+        "get_other": 0,
+        "policy_acquire": 0
+      },
+      "storage-none/raw": {
+        "typed_alloc": 0,
+        "typed_release": 0,
+        "typed_view": 1,
+        "typed_reserve": 0,
+        "typed_read": 24000000,
+        "typed_write": 2000000,
+        "raw_alloc": 1,
+        "native_free": 1,
+        "native_reserve": 0,
+        "native_rebase": 0,
+        "native_int_read": 24000000,
+        "native_int_write": 2000000,
+        "row_construct": 0,
+        "row_read": 0,
+        "get_value": 0,
+        "get_other": 0,
+        "policy_acquire": 0
+      },
+      "storage-none/churn": {
+        "typed_alloc": 1000000,
+        "typed_release": 1000000,
+        "typed_view": 0,
+        "typed_reserve": 0,
+        "typed_read": 1000000,
+        "typed_write": 1000000,
+        "raw_alloc": 1000000,
+        "native_free": 1000000,
+        "native_reserve": 0,
+        "native_rebase": 1000000,
+        "native_int_read": 1000000,
+        "native_int_write": 1000000,
+        "row_construct": 0,
+        "row_read": 0,
+        "get_value": 0,
+        "get_other": 0,
+        "policy_acquire": 0
+      },
+      "storage-none/reuse": {
+        "typed_alloc": 1,
+        "typed_release": 1,
+        "typed_view": 0,
+        "typed_reserve": 0,
+        "typed_read": 1000000,
+        "typed_write": 1000000,
+        "raw_alloc": 1,
+        "native_free": 1,
+        "native_reserve": 0,
+        "native_rebase": 1,
+        "native_int_read": 1000000,
+        "native_int_write": 1000000,
+        "row_construct": 0,
+        "row_read": 0,
+        "get_value": 0,
+        "get_other": 0,
+        "policy_acquire": 0
+      },
+      "storage-none/placement": {
+        "typed_alloc": 0,
+        "typed_release": 1000000,
+        "typed_view": 0,
+        "typed_reserve": 1000000,
+        "typed_read": 1000000,
+        "typed_write": 1000000,
+        "raw_alloc": 1,
+        "native_free": 1,
+        "native_reserve": 1000000,
+        "native_rebase": 0,
+        "native_int_read": 1000000,
+        "native_int_write": 1000000,
+        "row_construct": 0,
+        "row_read": 0,
+        "get_value": 0,
+        "get_other": 0,
+        "policy_acquire": 0
+      },
+      "layout-default": {
+        "oracle": {
+          "stride": 32,
+          "alignment": 8,
+          "offsets": {
+            "flag": 0,
+            "value": 8,
+            "category": 16,
+            "other": 24
+          },
+          "raw_round_trip": true,
+          "standalone_allocation_rejected": true,
+          "lifecycle_hooks": 0,
+          "native_scan_probe": [
+            "WRITE 2000000 32 0",
+            "WRITE 2000000 32 1",
+            "SCAN 2000000 32 0 0",
+            "ADDRESS 0",
+            "ROW 1 1 2 2",
+            "ROW 1 2 2 3"
+          ]
+        },
+        "counts": {
+          "typed_alloc": 0,
+          "typed_release": 0,
+          "typed_view": 0,
+          "typed_reserve": 0,
+          "typed_read": 0,
+          "typed_write": 0,
+          "raw_alloc": 1,
+          "native_free": 1,
+          "native_reserve": 0,
+          "native_rebase": 1,
+          "native_int_read": 0,
+          "native_int_write": 0,
+          "row_construct": 2000000,
+          "row_read": 24000000,
+          "get_value": 24000000,
+          "get_other": 24000000,
+          "policy_acquire": 0
+        }
+      },
+      "layout-compact": {
+        "oracle": {
+          "stride": 24,
+          "alignment": 8,
+          "offsets": {
+            "flag": 16,
+            "value": 0,
+            "category": 17,
+            "other": 8
+          },
+          "raw_round_trip": true,
+          "standalone_allocation_rejected": true,
+          "lifecycle_hooks": 0,
+          "native_scan_probe": [
+            "WRITE 2000000 24 0",
+            "WRITE 2000000 24 1",
+            "SCAN 2000000 24 0 0",
+            "ADDRESS 0",
+            "ROW 1 1 2 2",
+            "ROW 1 2 2 3"
+          ]
+        },
+        "counts": {
+          "typed_alloc": 0,
+          "typed_release": 0,
+          "typed_view": 0,
+          "typed_reserve": 0,
+          "typed_read": 0,
+          "typed_write": 0,
+          "raw_alloc": 1,
+          "native_free": 1,
+          "native_reserve": 0,
+          "native_rebase": 1,
+          "native_int_read": 0,
+          "native_int_write": 0,
+          "row_construct": 2000000,
+          "row_read": 24000000,
+          "get_value": 24000000,
+          "get_other": 24000000,
+          "policy_acquire": 0
+        }
+      },
+      "layout-wide": {
+        "oracle": {
+          "stride": 64,
+          "alignment": 64,
+          "offsets": {
+            "flag": 16,
+            "value": 0,
+            "category": 17,
+            "other": 8
+          },
+          "raw_round_trip": true,
+          "standalone_allocation_rejected": true,
+          "lifecycle_hooks": 0,
+          "native_scan_probe": [
+            "WRITE 2000000 64 0",
+            "WRITE 2000000 64 1",
+            "SCAN 2000000 64 0 0",
+            "ADDRESS 0",
+            "ROW 1 1 2 2",
+            "ROW 1 2 2 3"
+          ]
+        },
+        "counts": {
+          "typed_alloc": 0,
+          "typed_release": 0,
+          "typed_view": 0,
+          "typed_reserve": 0,
+          "typed_read": 0,
+          "typed_write": 0,
+          "raw_alloc": 1,
+          "native_free": 1,
+          "native_reserve": 0,
+          "native_rebase": 1,
+          "native_int_read": 0,
+          "native_int_write": 0,
+          "row_construct": 2000000,
+          "row_read": 24000000,
+          "get_value": 24000000,
+          "get_other": 24000000,
+          "policy_acquire": 0
+        }
+      }
+    }
+  },
+  "summary": {
+    "eido/typed": {
+      "median_ms": 52.641036,
+      "min_ms": 52.540704,
+      "max_ms": 54.904869,
+      "median_rss_kib": 16932
+    },
+    "eido/raw": {
+      "median_ms": 69.506956,
+      "min_ms": 58.273982,
+      "max_ms": 74.480211,
+      "median_rss_kib": 16800
+    },
+    "eido/churn": {
+      "median_ms": 116.888596,
+      "min_ms": 96.615196,
+      "max_ms": 152.594799,
+      "median_rss_kib": 1240
+    },
+    "eido/reuse": {
+      "median_ms": 5.215878,
+      "min_ms": 4.914336,
+      "max_ms": 5.563324,
+      "median_rss_kib": 1196
+    },
+    "eido/placement": {
+      "median_ms": 70.346594,
+      "min_ms": 59.061561,
+      "max_ms": 77.197155,
+      "median_rss_kib": 1196
+    },
+    "nim/array": {
+      "median_ms": 47.862782,
+      "min_ms": 47.542078,
+      "max_ms": 60.70183,
+      "median_rss_kib": 16784
+    },
+    "nim/sdk": {
+      "median_ms": 75.918397,
+      "min_ms": 74.51068,
+      "max_ms": 96.045276,
+      "median_rss_kib": 16792
+    },
+    "nim/churn": {
+      "median_ms": 19.099336,
+      "min_ms": 16.805762,
+      "max_ms": 23.699918,
+      "median_rss_kib": 1176
+    },
+    "nim/sdk-churn": {
+      "median_ms": 40.592223,
+      "min_ms": 32.174369,
+      "max_ms": 48.527576,
+      "median_rss_kib": 1236
+    },
+    "nim/sdk-reuse": {
+      "median_ms": 5.476416,
+      "min_ms": 3.620942,
+      "max_ms": 5.485986,
+      "median_rss_kib": 1224
+    },
+    "nim/sdk-placement": {
+      "median_ms": 38.465246,
+      "min_ms": 24.67024,
+      "max_ms": 46.344069,
+      "median_rss_kib": 1224
+    },
+    "layout/eido/default": {
+      "median_ms": 142.98646,
+      "min_ms": 130.07726,
+      "max_ms": 174.265628,
+      "median_rss_kib": 63796
+    },
+    "layout/nim/default": {
+      "median_ms": 122.165092,
+      "min_ms": 119.089521,
+      "max_ms": 125.058198,
+      "median_rss_kib": 63684
+    },
+    "layout/eido/compact": {
+      "median_ms": 121.116486,
+      "min_ms": 98.622412,
+      "max_ms": 138.989203,
+      "median_rss_kib": 48160
+    },
+    "layout/nim/compact": {
+      "median_ms": 106.220398,
+      "min_ms": 92.5734,
+      "max_ms": 108.880708,
+      "median_rss_kib": 48064
+    },
+    "layout/eido/wide": {
+      "median_ms": 268.648104,
+      "min_ms": 243.852387,
+      "max_ms": 339.002561,
+      "median_rss_kib": 126248
+    },
+    "layout/nim/wide": {
+      "median_ms": 202.180653,
+      "min_ms": 194.549595,
+      "max_ms": 210.825791,
+      "median_rss_kib": 126240
+    }
+  },
+  "samples": {
+    "eido/typed": [
+      {
+        "ms": 54.904869,
+        "rss_kib": 16932
+      },
+      {
+        "ms": 52.641036,
+        "rss_kib": 16808
+      },
+      {
+        "ms": 52.540704,
+        "rss_kib": 16952
+      }
+    ],
+    "eido/raw": [
+      {
+        "ms": 69.506956,
+        "rss_kib": 16800
+      },
+      {
+        "ms": 74.480211,
+        "rss_kib": 16800
+      },
+      {
+        "ms": 58.273982,
+        "rss_kib": 16908
+      }
+    ],
+    "eido/churn": [
+      {
+        "ms": 152.594799,
+        "rss_kib": 1328
+      },
+      {
+        "ms": 116.888596,
+        "rss_kib": 1184
+      },
+      {
+        "ms": 96.615196,
+        "rss_kib": 1240
+      }
+    ],
+    "eido/reuse": [
+      {
+        "ms": 5.215878,
+        "rss_kib": 1184
+      },
+      {
+        "ms": 4.914336,
+        "rss_kib": 1328
+      },
+      {
+        "ms": 5.563324,
+        "rss_kib": 1196
+      }
+    ],
+    "eido/placement": [
+      {
+        "ms": 70.346594,
+        "rss_kib": 1312
+      },
+      {
+        "ms": 77.197155,
+        "rss_kib": 1188
+      },
+      {
+        "ms": 59.061561,
+        "rss_kib": 1196
+      }
+    ],
+    "nim/array": [
+      {
+        "ms": 47.542078,
+        "rss_kib": 16784
+      },
+      {
+        "ms": 47.862782,
+        "rss_kib": 16800
+      },
+      {
+        "ms": 60.70183,
+        "rss_kib": 16784
+      }
+    ],
+    "nim/sdk": [
+      {
+        "ms": 75.918397,
+        "rss_kib": 16812
+      },
+      {
+        "ms": 74.51068,
+        "rss_kib": 16792
+      },
+      {
+        "ms": 96.045276,
+        "rss_kib": 16792
+      }
+    ],
+    "nim/churn": [
+      {
+        "ms": 23.699918,
+        "rss_kib": 1176
+      },
+      {
+        "ms": 19.099336,
+        "rss_kib": 1168
+      },
+      {
+        "ms": 16.805762,
+        "rss_kib": 1184
+      }
+    ],
+    "nim/sdk-churn": [
+      {
+        "ms": 48.527576,
+        "rss_kib": 1236
+      },
+      {
+        "ms": 32.174369,
+        "rss_kib": 1264
+      },
+      {
+        "ms": 40.592223,
+        "rss_kib": 1184
+      }
+    ],
+    "nim/sdk-reuse": [
+      {
+        "ms": 5.485986,
+        "rss_kib": 1320
+      },
+      {
+        "ms": 5.476416,
+        "rss_kib": 1224
+      },
+      {
+        "ms": 3.620942,
+        "rss_kib": 1176
+      }
+    ],
+    "nim/sdk-placement": [
+      {
+        "ms": 46.344069,
+        "rss_kib": 1224
+      },
+      {
+        "ms": 38.465246,
+        "rss_kib": 1276
+      },
+      {
+        "ms": 24.67024,
+        "rss_kib": 1168
+      }
+    ],
+    "layout/eido/default": [
+      {
+        "ms": 174.265628,
+        "rss_kib": 63660
+      },
+      {
+        "ms": 130.07726,
+        "rss_kib": 63796
+      },
+      {
+        "ms": 142.98646,
+        "rss_kib": 63804
+      }
+    ],
+    "layout/nim/default": [
+      {
+        "ms": 125.058198,
+        "rss_kib": 63684
+      },
+      {
+        "ms": 119.089521,
+        "rss_kib": 63684
+      },
+      {
+        "ms": 122.165092,
+        "rss_kib": 63632
+      }
+    ],
+    "layout/eido/compact": [
+      {
+        "ms": 138.989203,
+        "rss_kib": 48160
+      },
+      {
+        "ms": 98.622412,
+        "rss_kib": 48160
+      },
+      {
+        "ms": 121.116486,
+        "rss_kib": 48160
+      }
+    ],
+    "layout/nim/compact": [
+      {
+        "ms": 108.880708,
+        "rss_kib": 48068
+      },
+      {
+        "ms": 106.220398,
+        "rss_kib": 47988
+      },
+      {
+        "ms": 92.5734,
+        "rss_kib": 48064
+      }
+    ],
+    "layout/eido/wide": [
+      {
+        "ms": 339.002561,
+        "rss_kib": 126248
+      },
+      {
+        "ms": 243.852387,
+        "rss_kib": 126244
+      },
+      {
+        "ms": 268.648104,
+        "rss_kib": 126248
+      }
+    ],
+    "layout/nim/wide": [
+      {
+        "ms": 210.825791,
+        "rss_kib": 126240
+      },
+      {
+        "ms": 202.180653,
+        "rss_kib": 126212
+      },
+      {
+        "ms": 194.549595,
+        "rss_kib": 126240
+      }
+    ]
+  }
+}

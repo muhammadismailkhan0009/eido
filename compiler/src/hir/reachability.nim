@@ -49,6 +49,8 @@ proc markType(reach: var Reachability, typ: EidoType) =
   case typ.kind
   of etkClass: reach.markClass(typ.className)
   of etkInterface: reach.markInterface(typ.interfaceName)
+  of etkFunction:
+    for child in typ.callableTypes: reach.markType(child)
   else: discard
 
 ## Marks a callable result representation when present.
@@ -101,6 +103,7 @@ proc scanExpr(reach: var Reachability, expr: HirExpr) =
   of hekBinary:
     reach.scanExpr(expr.left)
     reach.scanExpr(expr.right)
+  of hekFunctionReference: reach.markFunction(expr.referencedFunctionId)
   of hekInteger, hekFloating, hekBoolean, hekChar, hekString, hekNone, hekLocal:
     discard
 
@@ -139,7 +142,7 @@ proc scanStmt(reach: var Reachability, stmt: HirStmt) =
     reach.scanExpr(stmt.forCondition)
     reach.scanStmt(stmt.forUpdate)
     for child in stmt.forBody: reach.scanStmt(child)
-  of hskBreak, hskContinue:
+  of hskBreak, hskContinue, hskTrap:
     discard
 
 ## Includes callable signature, contract and body dependencies.
@@ -186,12 +189,12 @@ proc reachableProgram*(source: HirProgram, preserveUser = false,
   var interfaces = initTable[string, int]()
   for i, decl in source.classes:
     classes[decl.sourceName] = i
-    if (preserveUser and not decl.span.embeddedSdk) or
-        decl.span.isHiddenRuntime or requiresEagerRoot(decl):
+    if not decl.compilerPrivate and ((preserveUser and not decl.span.embeddedSdk) or
+        decl.span.isHiddenRuntime or requiresEagerRoot(decl)):
       reach.markClass(decl.sourceName)
   for i, fn in source.functions:
     functions[fn.functionId.value] = i
-    if (preserveUser and not fn.span.embeddedSdk) or fn.span.isHiddenRuntime:
+    if not fn.compilerPrivate and ((preserveUser and not fn.span.embeddedSdk) or fn.span.isHiddenRuntime):
       reach.markFunction(fn.functionId)
   reach.markFunction(source.mainFunctionId)
   for name in requiredClasses: reach.markClass(name)

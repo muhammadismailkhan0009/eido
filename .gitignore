@@ -40,3 +40,5 @@ Thumbs.db
 
 # Generated integration fixture builds
 /tests/integration/**/build/
+# CocoIndex Code (ccc)
+/.cocoindex_code/

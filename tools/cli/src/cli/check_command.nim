@@ -16,5 +16,5 @@ proc checkFiles*(sourcePaths: seq[string]): ProjectCheckResult =
   checkProject(initProject(ptExecutable, sources))
 
 ## Checks a normal Eido project from its mandatory module.yaml without backend emission.
-proc checkModuleFile*(manifestPath: string): ProjectCheckResult =
-  checkProject(loadModuleProject(manifestPath, ptExecutable))
+proc checkModuleFile*(manifestPath: string, trustedSyntaxModules: seq[string] = @[]): ProjectCheckResult =
+  checkProject(loadModuleProject(manifestPath, ptExecutable), trustedSyntaxModules)

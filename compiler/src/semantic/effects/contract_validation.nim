@@ -82,7 +82,7 @@ proc validateContractExpr(
     validateContractExpr(expr.left, summary)
     validateContractExpr(expr.right, summary)
 
-  of hekClassFieldAccess, hekLocal, hekInteger, hekFloating, hekBoolean,
+  of hekClassFieldAccess, hekLocal, hekFunctionReference, hekInteger, hekFloating, hekBoolean,
       hekChar, hekString, hekNone:
     discard
 

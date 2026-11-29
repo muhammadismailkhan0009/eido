@@ -175,7 +175,7 @@ when that local is reused. This is not yet a complete lifetime/alias checker.
 `Alignment.alignUp(address, alignment)`, `padding(address, alignment)`,
 `alignDown(address, alignment)`, and `isAligned(address, alignment)` perform
 only arithmetic/validation. `padding` and `isAligned` do not need to form an out-of-range aligned address; `alignUp` checks that the rounded result fits `Int`. `Alignment` never allocates or references Storage.
-GC/RC use a separate SDK-internal `AlignedHeapBacking` helper to retain
+GC uses a separate SDK-internal `AlignedHeapBacking` helper to retain
 the original heap base in a single Int-sized preheader immediately before
 the aligned region. Release no longer needs a saved allocation size. Typed
 reservation validates requested alignment in Eido; both private reservation
@@ -226,7 +226,7 @@ As with other raw memory, **only read class slots after initialization**;
 uninitialized slots have no safe class value or runtime initialization trap.
 
 **Policy boundary:** Explicit Storage regions are not implicitly owned or
-traced by the selected GC/RC policy. The standard policies only reclaim
+traced by the selected memory policy. The standard GC only reclaims
 objects that they themselves allocate. References to manually allocated
 Storage objects are not GC roots, and references *inside* an inline payload
 do not automatically protect other managed allocations. A memory policy

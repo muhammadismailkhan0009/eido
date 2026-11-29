@@ -69,6 +69,8 @@ proc analyzeStmt*(
   loopDepth: int = 0
 ): hirStatements.HirStmt =
   case stmt.kind
+  of skExtension:
+    failAt(stmt.span, "unexpanded statement syntax reached semantic analysis")
   of astStatements.skVar:
     if locals.contains(stmt.name):
       let existing = locals.get(stmt.name)
@@ -112,7 +114,7 @@ proc analyzeStmt*(
         "existing class local binding requires explicit copy or ref"
       )
 
-    if initializer.typ.kind != etkClass and
+    if initializer.typ.kind notin {etkClass, etkFunction} and
         stmt.initializer.kind == astExpressions.ekIdentifier:
       failAt(
         stmt.initializer.span,
@@ -316,12 +318,10 @@ proc analyzeStmt*(
         call: analyzeCall(stmt.call, locals, functions, classes)
       )
     of astExpressions.ekMethodCall:
-      let methodCall = analyzeMethodCall(
-        stmt.call,
-        locals,
-        functions,
-        classes
-      )
+      let invocation = analyzeMemberInvocation(stmt.call, locals, functions, classes)
+      if not invocation.functionCall.isNil:
+        return HirStmt(kind: hskCall, span: stmt.span, call: invocation.functionCall)
+      let methodCall = invocation.methodCall
       if stmt.call.receiver.kind == astExpressions.ekIdentifier and
           isConcreteStorageTypeName(stmt.call.receiver.name) and
           stmt.call.methodName == "release" and

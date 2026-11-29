@@ -1,0 +1,7 @@
+module: adapter_example
+sources: [Main.eido, Operation.eido, Effect.eido, Counter.eido, operations.eido]
+exports: [Operation, Effect]
+children:
+  adapter:
+    path: adapter
+syntaxImports: [adapter]

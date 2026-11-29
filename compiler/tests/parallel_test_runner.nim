@@ -102,6 +102,24 @@ proc runTests() =
       prefix & compilerPath & lspPath & " " & quoteShell(integrationRoot / "lsp_server_test.nim")
     integrationCommands["Integration::TCP networking"] =
       prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "tcp_networking_test.nim")
+    integrationCommands["Integration::Library-defined syntax"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "syntax_extensions_test.nim")
+    integrationCommands["Integration::Embedded syntax providers"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "sdk_syntax_test.nim")
+    integrationCommands["Integration::Definition-site quotation"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "quotation_syntax_test.nim")
+    integrationCommands["Integration::Scoped lambda syntax"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "lambda_syntax_test.nim")
+    integrationCommands["Integration::First-class function references"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "function_references_test.nim")
+    integrationCommands["Integration::Typed private adapters"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "private_adapters_test.nim")
+    integrationCommands["Integration::Typed private helpers"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "private_helpers_test.nim")
+    integrationCommands["Integration::Declaration syntax expansion"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "declaration_syntax_test.nim")
+    integrationCommands["Integration::Typed syntax expansion"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "typed_syntax_test.nim")
     integrationCommands["Integration::Concurrency atomics"] =
       prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "concurrency_atomics_test.nim")
     integrationCommands["Integration::Concurrency workers"] =

@@ -69,3 +69,17 @@ git diff --check
 ## Scope
 
 Before introducing a large new language concept, check the implemented feature docs and current v0 decisions. Eido intentionally defers some familiar features when the semantic model is not yet justified by real usage.
+
+## Native portability smoke tests
+
+Run `python3 tools/ci/native_smoke.py` on a machine with Nim and a native C
+toolchain. The script builds the CLI and runs six checksum-checked Eido
+applications with the default collector, covering atomics, tasks, synchronization,
+TCP, the embedded syntax SDK and function references. It uses isolated temporary
+output paths and explicit executable suffixes; it does not depend on Linux-only
+test helpers. Use `--cli /path/to/eido` to reuse a freshly built compiler.
+
+The Native smoke GitHub Actions workflow runs this same script on Linux,
+Windows and macOS for pull requests and manual dispatch. A successful
+cross-target Nim type-check is not a substitute for native execution. The smoke
+matrix complements, rather than replaces, `nimble test` on a supported host.

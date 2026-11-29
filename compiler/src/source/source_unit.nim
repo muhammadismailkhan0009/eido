@@ -46,3 +46,6 @@ proc initSourceUnit*(
 ## Extracts the integer value of a source identity.
 ## Example: SourceId(3) has value 3.
 proc value*(id: SourceId): int = int(id)
+
+## Source identities compare by their project-local integer value.
+proc `==`*(left, right: SourceId): bool {.borrow.}

@@ -253,3 +253,12 @@ suite "Compiler-standard Eido memory metadata":
     check "Compiler_typeCount" notin generated
     check "MemoryMetadataBuilder" notin generated
     check "EIDO_CT" notin generated
+
+  test "removed bundled policy is rejected rather than silently falling back":
+    check DefaultMemoryPolicy.moduleName == "eido.stdlib.memory.managed"
+    try:
+      discard compileProjectToNim(fixtureProject("function main() returns Int { return 1; }"),
+        CompilationOptions(memoryPolicy: selectMemoryPolicy("eido.stdlib.memory.rc")))
+      check false
+    except ValueError as error:
+      check "unknown memory policy module" in error.msg

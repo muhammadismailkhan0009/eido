@@ -1,0 +1,7 @@
+module: syntax
+sources: []
+children:
+  lambda: { path: lambda }
+  pipeline: { path: pipeline }
+  concurrency: { path: concurrency }
+  types: { path: types }

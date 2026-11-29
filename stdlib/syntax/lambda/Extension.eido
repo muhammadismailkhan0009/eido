@@ -1,0 +1,22 @@
+// A lexical expression scope, not a compiler-specific lambda grammar.
+function main() {
+    while (MacroHost.next()) {
+        if (MacroHost.registration()) {
+            var binding = Grammar.sequence(Grammar.identifier("binding"),
+                Grammar.sequence(Grammar.literal("="), Grammar.expression("value")));
+            var captures = Grammar.sequence(Grammar.literal("["),
+                Grammar.sequence(Grammar.optional(Grammar.separated(binding, Grammar.literal(","))),
+                    Grammar.literal("]")));
+            var parameters = Grammar.sequence(Grammar.literal("("),
+                Grammar.sequence(Grammar.optional(Grammar.separated(
+                    Grammar.identifier("parameter"), Grammar.literal(","))), Grammar.literal(")")));
+            var body = Grammar.sequence(Grammar.literal("=>"), Grammar.expression("body"));
+            var form = Grammar.sequence(Grammar.literal("lambda"),
+                Grammar.sequence(Grammar.optional(captures), Grammar.sequence(parameters, body)));
+            Grammar.scopedProduction("lambda", form, "parameter", "binding", "value", "body");
+            MacroHost.finishRegistration();
+        } else {
+            MacroHost.finishExpansion(Syntax.scopedAdapter());
+        }
+    }
+}

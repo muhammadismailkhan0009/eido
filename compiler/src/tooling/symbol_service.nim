@@ -1,3 +1,4 @@
+import ../frontend/grammar/operators
 ## Builds protocol-neutral semantic symbol facts from checked HIR and compiler tokens.
 ## LSP/editor adapters consume these facts for highlighting, navigation, and later rename/reference features.
 

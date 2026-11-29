@@ -59,7 +59,7 @@ proc isIdentityType(typ: EidoType): bool =
     not isConcreteStorageTypeName(typ.className)
   of etkInterface:
     true
-  of etkPrimitive, etkString:
+  of etkPrimitive, etkString, etkFunction:
     false
 
 ## Returns a dense invocation-local type handle, adding the semantic type when necessary.

@@ -1,0 +1,3 @@
+function square(Int value) returns Int {
+    return value * value;
+}

@@ -1,0 +1,66 @@
+function makeOperation(Int offset) returns Operation {
+    return addAdapter [offset];
+}
+function nextValue() returns Int {
+    return Counter.next();
+}
+function makeTask(Int value, Int other) returns TaskResult<Int> {
+    if (Execution.sleep(2) != 0) {
+        return TaskResults<Int>.cancelled();
+    }
+    return TaskResults<Int>.success(value * 10 + other + 5);
+}
+function useOperation(Operation operation) returns Int {
+    return operation.apply(10) + operation.apply(20);
+}
+
+function readCounter(Counter counter) returns Int {
+    return counter.value;
+}
+function runCounter(Counter counter) returns TaskResult<Int> {
+    if (Execution.sleep(2) != 0) {
+        return TaskResults<Int>.cancelled();
+    }
+    return TaskResults<Int>.success(counter.value);
+}
+function captureCounter(Counter counter) returns Operation {
+    return taskAdapter [readCounter(counter), ref counter];
+}
+function copyCounter(Counter counter) returns Operation {
+    return taskAdapter [readCounter(counter), copy counter];
+}
+
+function zeroTask() returns TaskResult<Int> {
+    return TaskResults<Int>.success(7);
+}
+function byteValue(Byte value) returns Int {
+    return 1;
+}
+function subtract(Int first, Int second) returns Int {
+    return first - second;
+}
+
+function recordValue(Int value) {
+    Counter.record(value);
+}
+function performEffect(Effect action) returns Int {
+    action.run();
+    action.run();
+    return Counter.count;
+}
+
+// Invoke the contract-bearing operation only at arguments permitted by
+// the mixed-capture and Byte fixtures' generated results.
+function useZeroOperation(Operation operation) returns Int {
+    return operation.apply(0) + operation.apply(0);
+}
+
+function calculate(Int a, Int b) returns Int {
+    return a * 10 + b;
+}
+function slowCalculate(Int value) returns Int {
+    if (Execution.sleep(2) != 0) {
+        return -1;
+    }
+    return value + 5;
+}

@@ -11,11 +11,13 @@ import type_emitter
 const WorkerOwner = "eido.stdlib.concurrency.NativeWorkers"
 const WorkerContract = "eido.stdlib.concurrency.WorkerEntry"
 
+## hasWorkerBridge participates in worker bridge emitter processing.
 proc hasWorkerBridge*(program: HirProgram): bool =
   for owner in program.classes:
     if owner.sourceName == WorkerOwner:
       return true
 
+## renderWorkerBridge participates in worker bridge emitter processing.
 proc renderWorkerBridge*(program: HirProgram, bindings: RuntimeBindings,
                          plan: CompileTimeInstrumentationPlan): string =
   for owner in program.classes:

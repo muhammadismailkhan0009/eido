@@ -40,40 +40,40 @@ type
 
 const
   MemoryMetadataManifestSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/phases/memory_metadata/module.yaml"
+    "../../compile_time/phases/memory_metadata/module.yaml"
   )
   CompilerPhaseSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/api/memory_policy/Compiler.eido"
+    "../../compile_time/api/memory_policy/Compiler.eido"
   )
   TypeInfoPhaseSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/api/memory_policy/TypeInfo.eido"
+    "../../compile_time/api/memory_policy/TypeInfo.eido"
   )
   CallableInfoPhaseSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/api/memory_policy/CallableInfo.eido"
+    "../../compile_time/api/memory_policy/CallableInfo.eido"
   )
   ValueInfoPhaseSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/api/memory_policy/ValueInfo.eido"
+    "../../compile_time/api/memory_policy/ValueInfo.eido"
   )
   FieldInfoPhaseSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/api/memory_policy/FieldInfo.eido"
+    "../../compile_time/api/memory_policy/FieldInfo.eido"
   )
   StorageInfoPhaseSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/api/memory_policy/StorageInfo.eido"
+    "../../compile_time/api/memory_policy/StorageInfo.eido"
   )
   LayoutRuntimePhaseSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/phases/memory_metadata/LayoutRuntime.eido"
+    "../../compile_time/phases/memory_metadata/LayoutRuntime.eido"
   )
   LayoutPhaseSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/phases/memory_metadata/Layout.eido"
+    "../../compile_time/phases/memory_metadata/Layout.eido"
   )
   MemoryMetadataPhaseSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/phases/memory_metadata/MemoryMetadata.eido"
+    "../../compile_time/phases/memory_metadata/MemoryMetadata.eido"
   )
   MemoryMetadataBuilderSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/phases/memory_metadata/MemoryMetadataBuilder.eido"
+    "../../compile_time/phases/memory_metadata/MemoryMetadataBuilder.eido"
   )
   CompileTimeNativeSupportSource = staticRead(
-    currentSourcePath().parentDir / "../../compile_time/native/eido_native.nim"
+    "../../compile_time/native/eido_native.nim"
   )
 
 ## Returns the mutable raw metadata slot for one private type handle.

@@ -41,6 +41,9 @@ proc storageLayoutOf*(typ: EidoType): StorageLayout =
     of ptChar:
       if optional: optionalLayout(uint16) else: requiredLayout(uint16)
 
+  of etkFunction:
+    if optional: optionalLayout(int64) else: requiredLayout(int64)
+
   of etkString:
     if optional: optionalLayout(int64) else: requiredLayout(int64)
 

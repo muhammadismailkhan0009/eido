@@ -1,6 +1,6 @@
 # Eido layouts: definitions, selection, and physical memory
 
-Status: **implemented (compile-time layout selection plus native Storage/GC/RC
+Status: **implemented (compile-time layout selection plus native Storage/GC
 integration)**. Selection is a compiler-time intrinsic, not an ordinary runtime
 method or a per-instance setting.
 
@@ -115,11 +115,11 @@ Eido class + named layouts
         |-> generated typed field-offset reads/writes
         |-> constructors and copy/ref implementation
         |-> Storage<T> physical slot size, stride and alignment
-        |-> GC/RC object size, alignment and identity-bearing field offsets
+        |-> GC object size, alignment and identity-bearing field offsets
     -> runtime memory
 ```
 
-Storage owns or borrows raw memory regions; GC/RC own managed objects.
+Storage owns or borrows raw memory regions; GC owns managed objects.
 These are separate ownership paths. Both consume the **same active
 representation**. There is no runtime layout lookup or hidden field
 reordering.
@@ -136,7 +136,7 @@ chosen aligned address **inside an existing region**. It allocates no native
 memory and does not free the region backing upon release. The caller/pool
 controls reuse; the compiler detects simple provable fixed Byte overlaps.
 
-`Alignment` is pure arithmetic, with no Storage dependency. GC and RC use an
+`Alignment` is pure arithmetic, with no Storage dependency. GC uses an
 SDK-internal `AlignedHeapBacking` library helper, which builds on raw Storage,
 uses `Alignment` for padding, and records the native heap origin in one Int-sized
 preheader when only a managed object address survives; the embedded SDK uses
@@ -146,12 +146,12 @@ compiler allocation primitive or a public memory-allocation API.
 **Dependency direction:**
 
 ```text
-GC / RC --> AlignedHeapBacking --> Storage<Byte> --> native raw allocator
+GC --> AlignedHeapBacking --> Storage<Byte> --> native raw allocator
                   |                    |
                   +----> Alignment <---+-- Storage<T> typed allocate()
 ```
 
-No base Storage operation depends on GC or RC. Layout selection remains a
+No base Storage operation depends on GC. Layout selection remains a
 compile-time concern, independent of native allocation and explicit placement.
 Empty classes still have a minimum byte size, rounded to selected alignment.
 
@@ -167,4 +167,4 @@ Empty classes still have a minimum byte size, rounded to selected alignment.
   incompatible layouts cannot be exchanged as though their ABIs matched.
 - `Storage.define()` and `Memory.manage()` are not introduced here.
 
-Existing **public** Storage and GC/RC policy APIs are unchanged.
+Existing **public** Storage and memory-policy APIs are unchanged.

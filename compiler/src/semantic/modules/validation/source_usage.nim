@@ -89,7 +89,23 @@ proc validateExpr(
     return
 
   case source.kind
-  of ekInteger, ekFloat, ekBoolean, ekChar, ekString, ekNone, ekIdentifier:
+  of ekExtension:
+    if source.typedExpansion.isNil: failAt(source.span, "unexpanded syntax reached semantic analysis")
+    var bodyLocals = locals
+    if source.extensionScope.enabled:
+      for name in source.extensionScope.parameters: bodyLocals.incl name
+      for name in source.extensionScope.captureNames: bodyLocals.incl name
+    for i, operand in source.extensionOperands:
+      if source.extensionScope.enabled and not source.extensionScope.isScopeValue(i) and
+          i != source.extensionScope.bodyIndex: continue
+      let scope = if source.extensionScope.enabled and i == source.extensionScope.bodyIndex:
+        bodyLocals else: locals
+      validateExpr(operand, currentModule, scope, typeParameters, classes, interfaces,
+        functions, modules, publicSurfaces, adoptedSurfaces, providedSurfaces)
+  of ekIdentifier:
+    if source.name notin locals and source.name in functions and functions[source.name].moduleName != currentModule:
+      failAt(source.span, "top-level function is internal to its module")
+  of ekInteger, ekFloat, ekBoolean, ekChar, ekString, ekNone:
     discard
 
   of ekTypeReference:
@@ -119,7 +135,11 @@ proc validateExpr(
       )
 
   of ekCall:
-    if source.callee in functions and functions[source.callee].moduleName != currentModule:
+    if source.definitionModule.len > 0:
+      if currentModule notin modules or source.definitionModule notin modules[currentModule].syntaxImports or
+          source.callee notin functions or functions[source.callee].moduleName != source.definitionModule:
+        failAt(source.span, "invalid definition-site function binding")
+    elif source.callee notin locals and source.callee in functions and functions[source.callee].moduleName != currentModule:
       failAt(
         source.span,
         "top-level function '" & source.callee &
@@ -224,6 +244,8 @@ proc validateStmtBlock(
 
   for statement in statements:
     case statement.kind
+    of skExtension:
+      failAt(statement.span, "unexpanded statement syntax reached semantic analysis")
     of skVar:
       validateExpr(
         statement.initializer, currentModule, locals, typeParameters,

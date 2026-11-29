@@ -84,6 +84,7 @@ type
     bodySource*: string
 
   HirClass* = object
+    compilerPrivate*: bool
     span*: SourceSpan
     sourceName*: string
     typ*: EidoType
@@ -95,6 +96,7 @@ type
     methods*: seq[HirMethod]
 
   HirFunction* = object
+    compilerPrivate*: bool
     span*: SourceSpan
     functionId*: FunctionId
     sourceName*: string

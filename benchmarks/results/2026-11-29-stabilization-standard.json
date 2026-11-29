@@ -1,0 +1,288 @@
+{
+  "head": "5f654062532d2caadb0e0da2d79cffbcdaea01aa",
+  "dirty": true,
+  "cpu": 0,
+  "cpu_model": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+  "gcc": "gcc (Ubuntu 14.2.0-4ubuntu2) 14.2.0",
+  "nim": "Nim Compiler Version 2.2.10 [Linux: amd64]",
+  "repeats": 3,
+  "stream_N": 8000000,
+  "stream_iterations": 10,
+  "upstream": {
+    "https://www.cs.virginia.edu/stream/FTP/Code/stream.c": "a52bae5e175bea3f7832112af9c085adab47117f7d2ce219165379849231692b",
+    "https://raw.githubusercontent.com/daanx/mimalloc-bench/acb85084d5a0f071ca6424aaaa06c5b663957e0e/bench/malloc-large/malloc-large.cpp": "5781d6954184198277fc70ca476dd1b8e69082be89a9712acb2d0d2b2a31b27e"
+  },
+  "binary_sha256": {
+    "stream-eido": "4b542799ba3cf68a4fd63f9cc0e0bcff78ddc04509a3c8e4bf567405f9ccb222",
+    "malloc-cpp": "ff25051b3afc200fccd4b8e6a8fbe4292e8fd9dd08dd39ef8e6243b926182e12",
+    "malloc-eido": "6967385d8b6db52f79d5c402e8f485ac551f08680ee83457ae767303baeb40aa",
+    "stream-c": "19a1102a85e3716030dc80f4b6a739ad2b3b0609fd9dbacf83ed133de19037ca"
+  },
+  "trace_sha256": "f1f5d02da466b4e30ff7285e2bb8b8d91196b03486c0d66263bd3388c007319d",
+  "audit": {
+    "malloc_allocations": 2000,
+    "malloc_frees": 2000,
+    "peak_requested_live_bytes": 416442509,
+    "exact_trace_and_replacement_order": true,
+    "timed_binary_evidence": {
+      "stream": {
+        "binary_sha256": "4b542799ba3cf68a4fd63f9cc0e0bcff78ddc04509a3c8e4bf567405f9ccb222",
+        "generated_sha256": "5b23da111ceedb0ddd1937181aefef0e37a128e643e80dc945ed5cfebdbcad52"
+      },
+      "malloc": {
+        "binary_sha256": "6967385d8b6db52f79d5c402e8f485ac551f08680ee83457ae767303baeb40aa",
+        "generated_sha256": "aecb72bbbe54b72b648ce6f3857d58a9d3cb4ccbda920775cadd587adf82ce90"
+      }
+    },
+    "note": "Allocation audit is a separate binary, excluded from timings; STREAM validates every array element on each run."
+  },
+  "summary": {
+    "stream-c": {
+      "median_rss_KiB": 188732,
+      "median_best_MBps": {
+        "Copy": 22491.5,
+        "Scale": 14447.2,
+        "Add": 15585.6,
+        "Triad": 15426.7
+      }
+    },
+    "stream-eido": {
+      "median_rss_KiB": 188704,
+      "median_best_MBps": {
+        "Copy": 3903.8232153656922,
+        "Scale": 3346.9462527759715,
+        "Add": 3576.6518403270848,
+        "Triad": 3752.458153251173
+      }
+    },
+    "malloc-cpp": {
+      "median_rss_KiB": 533456,
+      "median_wall_ms": 3530.095358
+    },
+    "malloc-eido": {
+      "median_rss_KiB": 618292,
+      "median_wall_ms": 2561.963721,
+      "median_allocation_ms": 2479.585384
+    }
+  },
+  "samples": {
+    "stream-c": [
+      {
+        "best_MBps": {
+          "Copy": 22491.5,
+          "Scale": 14447.2,
+          "Add": 15585.6,
+          "Triad": 15426.7
+        },
+        "reference_output": "-------------------------------------------------------------\nSTREAM version $Revision: 5.10 $\n-------------------------------------------------------------\nThis system uses 8 bytes per array element.\n-------------------------------------------------------------\nArray size = 8000000 (elements), Offset = 0 (elements)\nMemory per array = 61.0 MiB (= 0.1 GiB).\nTotal memory required = 183.1 MiB (= 0.2 GiB).\nEach kernel will be executed 10 times.\n The *best* time for each kernel (excluding the first iteration)\n will be used to compute the reported bandwidth.\n-------------------------------------------------------------\nYour clock granularity/precision appears to be 1 microseconds.\nEach test below will take on the order of 7826 microseconds.\n   (= 7826 clock ticks)\nIncrease the size of the arrays if this shows that\nyou are not getting at least 20 clock ticks per test.\n-------------------------------------------------------------\nWARNING -- The above is only a rough guideline.\nFor best results, please be sure you know the\nprecision of your system timer.\n-------------------------------------------------------------\nFunction    Best Rate MB/s  Avg time     Min time     Max time\nCopy:           22491.5     0.005974     0.005691     0.006466\nScale:          14447.2     0.011975     0.008860     0.014550\nAdd:            15585.6     0.014416     0.012319     0.016514\nTriad:          15426.7     0.014769     0.012446     0.016758\n-------------------------------------------------------------\nSolution Validates: avg error less than 1.000000e-13 on all three arrays\n-------------------------------------------------------------\n",
+        "rss_KiB": 188688
+      },
+      {
+        "best_MBps": {
+          "Copy": 21805.4,
+          "Scale": 12620.7,
+          "Add": 12591.2,
+          "Triad": 12255.8
+        },
+        "reference_output": "-------------------------------------------------------------\nSTREAM version $Revision: 5.10 $\n-------------------------------------------------------------\nThis system uses 8 bytes per array element.\n-------------------------------------------------------------\nArray size = 8000000 (elements), Offset = 0 (elements)\nMemory per array = 61.0 MiB (= 0.1 GiB).\nTotal memory required = 183.1 MiB (= 0.2 GiB).\nEach kernel will be executed 10 times.\n The *best* time for each kernel (excluding the first iteration)\n will be used to compute the reported bandwidth.\n-------------------------------------------------------------\nYour clock granularity/precision appears to be 1 microseconds.\nEach test below will take on the order of 6888 microseconds.\n   (= 6888 clock ticks)\nIncrease the size of the arrays if this shows that\nyou are not getting at least 20 clock ticks per test.\n-------------------------------------------------------------\nWARNING -- The above is only a rough guideline.\nFor best results, please be sure you know the\nprecision of your system timer.\n-------------------------------------------------------------\nFunction    Best Rate MB/s  Avg time     Min time     Max time\nCopy:           21805.4     0.006858     0.005870     0.012234\nScale:          12620.7     0.013038     0.010142     0.013869\nAdd:            12591.2     0.016014     0.015249     0.016500\nTriad:          12255.8     0.016096     0.015666     0.016929\n-------------------------------------------------------------\nSolution Validates: avg error less than 1.000000e-13 on all three arrays\n-------------------------------------------------------------\n",
+        "rss_KiB": 188732
+      },
+      {
+        "best_MBps": {
+          "Copy": 28642.3,
+          "Scale": 16320.7,
+          "Add": 18319.1,
+          "Triad": 18932.8
+        },
+        "reference_output": "-------------------------------------------------------------\nSTREAM version $Revision: 5.10 $\n-------------------------------------------------------------\nThis system uses 8 bytes per array element.\n-------------------------------------------------------------\nArray size = 8000000 (elements), Offset = 0 (elements)\nMemory per array = 61.0 MiB (= 0.1 GiB).\nTotal memory required = 183.1 MiB (= 0.2 GiB).\nEach kernel will be executed 10 times.\n The *best* time for each kernel (excluding the first iteration)\n will be used to compute the reported bandwidth.\n-------------------------------------------------------------\nYour clock granularity/precision appears to be 1 microseconds.\nEach test below will take on the order of 6678 microseconds.\n   (= 6678 clock ticks)\nIncrease the size of the arrays if this shows that\nyou are not getting at least 20 clock ticks per test.\n-------------------------------------------------------------\nWARNING -- The above is only a rough guideline.\nFor best results, please be sure you know the\nprecision of your system timer.\n-------------------------------------------------------------\nFunction    Best Rate MB/s  Avg time     Min time     Max time\nCopy:           28642.3     0.005136     0.004469     0.006211\nScale:          16320.7     0.010760     0.007843     0.017526\nAdd:            18319.1     0.012607     0.010481     0.016452\nTriad:          18932.8     0.012708     0.010141     0.020631\n-------------------------------------------------------------\nSolution Validates: avg error less than 1.000000e-13 on all three arrays\n-------------------------------------------------------------\n",
+        "rss_KiB": 188764
+      }
+    ],
+    "stream-eido": [
+      {
+        "best_MBps": {
+          "Copy": 3578.363647850997,
+          "Scale": 3245.638875613324,
+          "Add": 3530.374700364044,
+          "Triad": 3383.540492362239
+        },
+        "kernel_ns": [
+          37411306,
+          40773610,
+          56095210,
+          60603799,
+          36842519,
+          41041460,
+          56879577,
+          64077634,
+          40851510,
+          42705457,
+          56596376,
+          60470365,
+          37348083,
+          40948418,
+          105402287,
+          106338995,
+          59296995,
+          77402144,
+          104975125,
+          170616597,
+          81640293,
+          75575103,
+          110655825,
+          91264784,
+          62154474,
+          63740919,
+          54385162,
+          56745294,
+          35770540,
+          39437536,
+          58078168,
+          61088683,
+          38250879,
+          40394671,
+          57351489,
+          60335292,
+          37647477,
+          43055189,
+          58682610,
+          60796756
+        ],
+        "rss_KiB": 188704
+      },
+      {
+        "best_MBps": {
+          "Copy": 3903.8232153656922,
+          "Scale": 3346.9462527759715,
+          "Add": 3576.6518403270848,
+          "Triad": 3752.458153251173
+        },
+        "kernel_ns": [
+          68203619,
+          122872842,
+          210550312,
+          150342794,
+          109976060,
+          119011710,
+          191339586,
+          161876041,
+          76856459,
+          95806189,
+          112752339,
+          118003016,
+          70455928,
+          44060504,
+          54849482,
+          56266523,
+          32788370,
+          53853752,
+          75624386,
+          58589457,
+          34275159,
+          39725509,
+          55387232,
+          57362802,
+          33954646,
+          38243817,
+          53681490,
+          56838729,
+          34876069,
+          40660403,
+          55279195,
+          56628543,
+          36717218,
+          39832754,
+          61843547,
+          57481487,
+          36241078,
+          40970792,
+          59487399,
+          51166460
+        ],
+        "rss_KiB": 188704
+      },
+      {
+        "best_MBps": {
+          "Copy": 5087.920862478905,
+          "Scale": 4729.358401199011,
+          "Add": 5161.504275257861,
+          "Triad": 4753.68426004386
+        },
+        "kernel_ns": [
+          25594740,
+          31972846,
+          38877261,
+          40134233,
+          25851892,
+          37050694,
+          47146080,
+          45858065,
+          25726898,
+          27157748,
+          37198458,
+          52736824,
+          45312415,
+          32628890,
+          38371411,
+          41435222,
+          25978412,
+          28116206,
+          39305317,
+          44855764,
+          25644464,
+          29035647,
+          38770778,
+          43420191,
+          25157624,
+          42007593,
+          60316756,
+          65510448,
+          40720352,
+          43445986,
+          48815165,
+          43875272,
+          27740765,
+          27064982,
+          37858575,
+          40389725,
+          29083273,
+          34170878,
+          52193263,
+          56705657
+        ],
+        "rss_KiB": 188688
+      }
+    ],
+    "malloc-cpp": [
+      {
+        "wall_ms": 3530.095358,
+        "rss_KiB": 533524
+      },
+      {
+        "wall_ms": 3461.756338,
+        "rss_KiB": 533448
+      },
+      {
+        "wall_ms": 7144.123369,
+        "rss_KiB": 533456
+      }
+    ],
+    "malloc-eido": [
+      {
+        "wall_ms": 3028.874739,
+        "rss_KiB": 618292,
+        "allocation_ms": 2866.643671
+      },
+      {
+        "wall_ms": 2561.963721,
+        "rss_KiB": 618296,
+        "allocation_ms": 2389.230076
+      },
+      {
+        "wall_ms": 2547.447314,
+        "rss_KiB": 618292,
+        "allocation_ms": 2479.585384
+      }
+    ]
+  }
+}

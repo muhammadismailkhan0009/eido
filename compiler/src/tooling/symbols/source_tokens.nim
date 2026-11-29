@@ -40,7 +40,7 @@ proc containsOffset(sourceSpan: SourceSpan, sourcePath: string, offset: int): bo
 proc buildTokenRegistry(project: EidoProject): TokenRegistry =
   result = initTable[int, seq[Token]]()
   for source in project.sources:
-    result[source.id.value] = lexAll(source)
+    result[source.id.value] = lexAll(source, ExtraOperatorChars)
 
 ## Finds one identifier token inside an enclosing compiler span.
 proc findNameToken(

@@ -13,6 +13,8 @@ proc renderRequiredType(typ: EidoType): string =
     className(typ.className)
   of etkInterface:
     interfaceName(typ.interfaceName)
+  of etkFunction:
+    "int64"
   of etkString:
     "int64"
   of etkPrimitive:

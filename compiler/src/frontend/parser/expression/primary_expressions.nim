@@ -52,7 +52,8 @@ proc parsePrimaryAtom(parser: var Parser): Expr =
             span: qualifiedType.span,
             referencedTypeRef: qualifiedType
           )
-      except ValueError:
+      except CompilerError as error:
+        if error.diagnostic.code == GrammarErrorCode: raise
         discard
 
     let token = parser.advance()

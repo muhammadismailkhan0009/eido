@@ -25,6 +25,8 @@ type
     provides*: seq[ModuleProvideManifest]
     adopts*: seq[string]
     policySources*: seq[string]
+    syntaxSources*: seq[string]
+    syntaxImports*: seq[string]
 
   ModuleProvision* = object
     contract*: string
@@ -44,3 +46,5 @@ type
     provides*: seq[ModuleProvision]
     adopts*: seq[string]
     policySources*: seq[ModulePolicySource]
+    syntaxSources*: seq[ModulePolicySource]
+    syntaxImports*: seq[string]

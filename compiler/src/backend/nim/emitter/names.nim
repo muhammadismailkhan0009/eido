@@ -67,7 +67,7 @@ proc methodName*(
 
 ## Builds a collision-safe Nim local name from semantic identity.
 proc localName*(id: LocalId, sourceName: string): string =
-  "eido_local_" & $id.value & "_" & sourceName
+  "eido_local_" & $id.value & "_" & nominalName(sourceName)
 
 ## Builds the generated Nim name for one nominal Eido class.
 proc className*(sourceName: string): string =

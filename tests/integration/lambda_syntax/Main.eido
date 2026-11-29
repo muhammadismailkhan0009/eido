@@ -1,0 +1,27 @@
+function main() returns Int {
+    var operation = make(5);
+    var result = operation.apply(2) + operation.apply(3);
+    var counter = Counter { value = 4; };
+    var a = shared(counter);
+    var b = detached(counter);
+    counter.update(9);
+    set result = result + a.apply(0) + b.apply(0);
+    var callback = withCallback(doubled);
+    set result = result + callback.apply(6);
+    set result = result + apply(lambda (x) => x * x, 3);
+    set result = result + applyReader(lambda (c) => c.value + 1, counter);
+    set result = result + useOperation(lambda [a = Counter.next(), b = Counter.next()] (x) => a * 10 + b + x);
+    invokeVoid(lambda (x) => effect(x), 3);
+    set result = result + shadow(4) + shadowCapture(2).apply(3);
+    var opened = Runtimes.create(RuntimeOptions.defaults());
+    if opened.runtime exists {
+        var runtime = opened.runtime;
+        var task = Tasks<Int>.cpu(runtime, lambda [x = 8] () => makeTask(x));
+        var outcome = task.join();
+        if (runtime.shutdown() != 0) { return -1; }
+        if outcome.value exists {
+            return result + outcome.value + Counter.count;
+        }
+    }
+    return -2;
+}

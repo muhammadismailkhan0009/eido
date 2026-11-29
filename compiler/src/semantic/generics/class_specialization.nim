@@ -45,9 +45,7 @@ proc concreteName(baseName: string, arguments: seq[TypeRef]): string =
   for index, argument in arguments:
     if index > 0:
       result.add ","
-    result.add argument.name
-    if argument.isOptional:
-      result.add "?"
+    result.add typeRefKey(argument)
   result.add ">"
 
 ## Queues one concrete generic class exactly once.
@@ -74,11 +72,21 @@ proc specializeTypeRef(
   source: TypeRef,
   bindings: Table[string, TypeRef]
 ): TypeRef =
+  if source.isFunctionTypeRef:
+    result = source
+    result.arguments = @[]
+    for child in source.arguments: result.arguments.add specializeTypeRef(context, child, bindings)
+    return
   if source.name in bindings:
     if source.arguments.len != 0:
       failAt(source.span, "generic type parameter '" & source.name &
         "' cannot receive type arguments")
     let bound = bindings[source.name]
+    if bound.isFunctionTypeRef:
+      result = bound
+      result.span = source.span
+      result.isOptional = source.isOptional or bound.isOptional
+      return
     return flatTypeRef(
       source,
       bound.name,
@@ -95,6 +103,8 @@ proc specializeTypeRef(
     if source.arguments.len != 1:
       failAt(source.span, "Storage expects exactly one type argument")
     let elementType = specializeTypeRef(context, source.arguments[0], bindings)
+    if elementType.isFunctionTypeRef:
+      failAt(elementType.span, "function references cannot be stored in raw Storage")
     # Concrete generic class applications are queued earlier during recursive
     # type specialization; interface applications and Storage descriptors are
     # not identity-bearing class element representations.
@@ -216,6 +226,14 @@ proc specializeExpr(
     return nil
 
   case source.kind
+  of ekExtension:
+    if source.typedExpansion.isNil: failAt(source.span, "unexpanded syntax reached semantic analysis")
+    var operands: seq[Expr]
+    for operand in source.extensionOperands:
+      operands.add specializeExpr(context, operand, bindings)
+    return Expr(kind: ekExtension, span: source.span, extensionIdentity: source.extensionIdentity,
+      extensionOperands: operands, extensionCaptures: source.extensionCaptures,
+      typedExpansion: source.typedExpansion, extensionScope: source.extensionScope)
   of ekInteger, ekFloat, ekBoolean, ekChar, ekString, ekNone, ekIdentifier:
     return source
 
@@ -233,6 +251,7 @@ proc specializeExpr(
       kind: ekCall,
       span: source.span,
       callee: source.callee,
+      definitionModule: source.definitionModule,
       arguments: arguments
     )
 
@@ -306,6 +325,8 @@ proc specializeStmt(
   bindings: Table[string, TypeRef]
 ): Stmt =
   case source.kind
+  of skExtension:
+    failAt(source.span, "unexpanded statement syntax reached semantic analysis")
   of skVar:
     Stmt(
       kind: skVar,
@@ -537,6 +558,9 @@ proc validateTypeRef(
   source: TypeRef,
   typeParameters: HashSet[string]
 ) =
+  if source.isFunctionTypeRef:
+    for child in source.arguments: validateTypeRef(context, child, typeParameters)
+    return
   if source.name in typeParameters:
     if source.arguments.len != 0:
       failAt(source.span, "generic type parameter '" & source.name &
@@ -610,6 +634,10 @@ proc validateExprTypeRefs(
     return
 
   case source.kind
+  of ekExtension:
+    if source.typedExpansion.isNil: failAt(source.span, "unexpanded syntax reached semantic analysis")
+    for operand in source.extensionOperands:
+      validateExprTypeRefs(context, operand, typeParameters)
   of ekInteger, ekFloat, ekBoolean, ekChar, ekString, ekNone, ekIdentifier:
     discard
   of ekTypeReference:
@@ -643,6 +671,8 @@ proc validateStmtTypeRefs(
   typeParameters: HashSet[string]
 ) =
   case source.kind
+  of skExtension:
+    failAt(source.span, "unexpanded statement syntax reached semantic analysis")
   of skVar:
     validateExprTypeRefs(context, source.initializer, typeParameters)
   of skAssign:

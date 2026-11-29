@@ -43,12 +43,53 @@ type
     ekFieldAccess,
     ekMethodCall,
     ekUnary,
-    ekBinary
+    ekBinary,
+    ekExtension
 
   ConstructionField* = object
     span*: SourceSpan
     name*: string
     value*: Expr
+
+  ## Read-only semantic facts about an already checked capture. No HIR or
+  ## compiler-owned mutable symbols cross the frontend/worker boundary.
+  TypedFieldFact* = object
+    name*: string
+    typeName*: string
+
+  TypedOperandFact* = object
+    typeName*: string
+    typeKind*: string
+    optional*: bool
+    callableName*: string
+    callableKind*: string
+    ownerType*: string
+    parameterTypes*: seq[string]
+    argumentCaptures*: seq[int]
+    returnType*: string
+    native*: bool
+    bindingKind*: string
+    fields*: seq[TypedFieldFact]
+
+  ## A library-declared lexical scope; binding names are source captures,
+  ## not generated textual substitutions. Indices refer to extensionOperands.
+  ScopedExpression* = object
+    enabled*: bool
+    parameters*: seq[string]
+    captureNames*: seq[string]
+    valueIndices*: seq[int]
+    bodyIndex*: int
+
+  TypedExpansionResult* = object
+    expression*: Expr
+    privateHelper*: bool
+    privateAdapter*: bool
+    scopedAdapter*: bool
+    adapterKey*: string
+    parameterCaptures*: seq[int]
+
+  TypedExpansion* = proc(operands: seq[Expr], captures: seq[string],
+    facts: seq[TypedOperandFact], expectedType: string, span: SourceSpan): TypedExpansionResult {.closure.}
 
   Expr* = ref object
     span*: SourceSpan
@@ -71,6 +112,7 @@ type
       referencedTypeRef*: TypeRef
     of ekCall:
       callee*: string
+      definitionModule*: string
       arguments*: seq[Expr]
     of ekConstruct:
       constructionTypeRef*: TypeRef
@@ -92,3 +134,26 @@ type
       op*: BinaryOp
       left*: Expr
       right*: Expr
+    of ekExtension:
+      extensionIdentity*: string
+      extensionOperands*: seq[Expr]
+      extensionCaptures*: seq[string]
+      typedExpansion*: TypedExpansion
+      extensionScope*: ScopedExpression
+
+
+## Private parameter identities are compiler-controlled, not source spellings.
+proc helperParameterName*(captureIndex: int): string =
+  "@helper_parameter_" & $captureIndex
+
+## Opaque identity for an argument of the expected interface method.
+proc adapterArgumentName*(index: int): string =
+  "@adapter_argument_" & $index
+
+
+## Reserved, unspellable marker for the adapter's declared result class.
+const AdapterResultTypeName* = "@adapter_result"
+
+## Reports whether an operand is evaluated in the enclosing lexical scope.
+proc isScopeValue*(scope: ScopedExpression, index: int): bool =
+  not scope.enabled or index in scope.valueIndices

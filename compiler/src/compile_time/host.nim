@@ -2,9 +2,10 @@
 ## A phase is ordinary Eido source compiled to a cached build-machine executable.
 ## Its private native module receives a per-invocation semantic snapshot.
 
-import std/[hashes, os, osproc, sets, strutils]
+import std/[hashes, os, osproc, sets, strutils, sha1, times]
 import ../backend/nim/emitter/program_emitter
 import ../backend/nim/toolchain/compiler as nimCompiler
+import ../backend/nim/toolchain/native_support
 import ../frontend/parser/project_parser
 import ../project/model as projectModel
 import ../project/modules/[manifest_parser]
@@ -47,7 +48,8 @@ proc lowerPhaseModuleToNim(
       manifest.dependencies.len > 0 or
       manifest.provides.len > 0 or
       manifest.exports.len > 0 or
-      manifest.allowsExternalImplementation.len > 0:
+      manifest.allowsExternalImplementation.len > 0 or
+      manifest.syntaxSources.len > 0 or manifest.syntaxImports.len > 0:
     raise newException(
       ValueError,
       "compiler-standard Eido phase modules must remain private and self-contained"
@@ -179,7 +181,8 @@ proc materializePhaseExecutable(
   phaseName,
   manifestSource,
   nativeSupport: string,
-  phaseSources: seq[CompileTimePhaseSource]
+  phaseSources: seq[CompileTimePhaseSource],
+  generatedNim: string = ""
 ): string =
   let root = compileTimeCacheRoot()
   let fingerprint = phaseFingerprint(
@@ -199,18 +202,18 @@ proc materializePhaseExecutable(
     writeFile(temporarySupport, nativeSupport)
     moveFile(temporarySupport, supportPath)
 
-  let executablePath = phaseDirectory / (phaseName & "-phase")
+  let executablePath = phaseDirectory / (phaseName & "-phase" & ExeExt)
   if fileExists(executablePath):
     return executablePath
 
   # Multiple compiler processes may populate one cache entry concurrently.
   # Each builds a process-local artifact and atomically renames the final binary.
   let suffix = $getCurrentProcessId()
-  let temporaryExecutable = executablePath & "." & suffix
+  let temporaryExecutable = phaseDirectory / (phaseName & "-phase." & suffix & ExeExt)
   let generatedSource = phaseDirectory / (phaseName & "_phase_" & suffix & ".nim")
 
   nimCompiler.compileWithNim(
-    lowerPhaseModuleToNim(phaseName, manifestSource, phaseSources),
+    (if generatedNim.len > 0: generatedNim else: lowerPhaseModuleToNim(phaseName, manifestSource, phaseSources)),
     temporaryExecutable,
     generatedSource,
     additionalImportPaths = @[supportDirectory]
@@ -271,3 +274,37 @@ proc runCompileTimeEidoPhase*(
     )
 
   lines
+
+
+## Fingerprint the toolchain and actual native support used by workers.
+## Generated Nim is the compiler-output identity, so identical worker code
+## can be shared by CLI, editor, and test executables without stale code reuse.
+proc workerToolchainIdentity(): string =
+  let nim = findExe(getEnv("NIM", "nim"))
+  if nim.len == 0: raise newException(OSError, "Nim compiler not found")
+  var data = nim & $getFileSize(nim) & $getLastModificationTime(nim) & hostOS & hostCPU
+  let cc = findExe(getEnv("CC", "gcc"))
+  if cc.len > 0:
+    data.add cc & $getFileSize(cc) & $getLastModificationTime(cc)
+  data.add getCurrentDir()
+  for name in ["PATH", "HOME", "CC", "CFLAGS", "CPPFLAGS", "LDFLAGS", "NIMFLAGS",
+      "NIMBLE_DIR", "XDG_CONFIG_HOME", "LIBRARY_PATH", "CPATH", "C_INCLUDE_PATH",
+      "GCC_EXEC_PREFIX", "COMPILER_PATH", "EIDO_NATIVE_NIM_PATH"]:
+    data.add "\n" & name & "=" & getEnv(name)
+  for path in [getConfigDir() / "nim" / "nim.cfg", getHomeDir() / ".nim.cfg",
+      "/etc/nim/nim.cfg", getCurrentDir() / "nim.cfg", getCurrentDir() / "config.nims"]:
+    if fileExists(path): data.add "\n" & path & "\n" & readFile(path)
+  let support = nativeSupportPath()
+  for name in ["eido_native.nim", "eido_storage.nim", "eido_native_sockets.nim", "eido_native_concurrency.nim"]:
+    let path = support / name
+    if fileExists(path): data.add "\n" & name & "\n" & readFile(path)
+  $secureHash(data)
+
+## Materialize a caller-authorized private worker. Reuse only when its actual
+## lowered program, bridge and known toolchain configuration are identical.
+proc prepareCompileTimeWorker*(manifestSource, nativeSupport: string,
+    phaseSources: seq[CompileTimePhaseSource]): string =
+  let generated = lowerPhaseModuleToNim("syntax_worker", manifestSource, phaseSources)
+  let identity = $secureHash(workerToolchainIdentity() & "\n" & generated & "\n" & nativeSupport)
+  materializePhaseExecutable("syntax_" & identity, manifestSource, nativeSupport, phaseSources,
+    generatedNim = generated)

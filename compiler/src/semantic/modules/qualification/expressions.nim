@@ -16,7 +16,27 @@ proc qualifyExpr(
     return
 
   case source.kind
-  of ekInteger, ekFloat, ekBoolean, ekChar, ekString, ekNone, ekIdentifier:
+  of ekExtension:
+    if source.typedExpansion.isNil: failAt(source.span, "unexpanded syntax reached semantic analysis")
+    var bodyLocals = locals
+    if source.extensionScope.enabled:
+      for name in source.extensionScope.parameters: bodyLocals.incl name
+      for name in source.extensionScope.captureNames: bodyLocals.incl name
+    for i, operand in source.extensionOperands:
+      if source.extensionScope.enabled and not source.extensionScope.isScopeValue(i) and
+          i != source.extensionScope.bodyIndex: continue
+      let scope = if source.extensionScope.enabled and i == source.extensionScope.bodyIndex:
+        bodyLocals else: locals
+      qualifyExpr(operand, currentModule, scope, typeParameters,
+        modules, classes, interfaces, functions, publicSurfaces, adoptedSurfaces,
+        providedSurfaces, imports, rootModule)
+  of ekIdentifier:
+    if source.name notin locals:
+      let key = declarationKey(currentModule, source.name)
+      if key in functions:
+        requireDirectoryAccess(modules, currentModule, key, functions[key].span, source.span)
+        source.name = key
+  of ekInteger, ekFloat, ekBoolean, ekChar, ekString, ekNone:
     discard
 
   of ekTypeReference:
@@ -32,7 +52,20 @@ proc qualifyExpr(
 
   of ekCall:
     let localFunction = declarationKey(currentModule, source.callee)
-    if localFunction in functions:
+    if source.definitionModule.len > 0:
+      let provider = source.definitionModule
+      if currentModule notin modules or provider notin modules[currentModule].syntaxImports or provider notin modules:
+        failAt(source.span, "definition-site function requires an activated syntax provider")
+      let key = declarationKey(provider, declarationLocalName(source.callee))
+      if key notin functions or functions[key].moduleName != provider:
+        failAt(source.span, "unknown definition-site function '" & key & "'")
+      # The provider's root is the definition context for registration recipes.
+      # The caller's arguments are still qualified in the caller's scope.
+      var definition = source.span
+      definition.sourcePath = modules[provider].manifestPath
+      requireDirectoryAccess(modules, provider, key, functions[key].span, definition)
+      source.callee = key
+    elif source.callee notin locals and localFunction in functions:
       requireDirectoryAccess(modules, currentModule, localFunction, functions[localFunction].span, source.span)
       source.callee = localFunction
     for argument in source.arguments:

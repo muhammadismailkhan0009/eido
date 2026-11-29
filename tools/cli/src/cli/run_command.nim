@@ -12,14 +12,16 @@ proc runModuleProject*(
   manifestPath: string,
   applicationArgs: seq[string],
   layout: ProjectLayout,
-  memoryPolicy: MemoryPolicySelection = DefaultMemoryPolicy
+  memoryPolicy: MemoryPolicySelection = DefaultMemoryPolicy,
+  trustedSyntaxModules: seq[string] = @[]
 ): int =
   layout.prepareProjectLayout()
   buildModuleFile(
     manifestPath,
     layout.executablePath,
     layout.generatedSourcePath,
-    memoryPolicy
+    memoryPolicy,
+    trustedSyntaxModules
   )
 
   let process = startProcess(

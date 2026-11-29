@@ -21,15 +21,20 @@ type
     facts*: Table[CallableKey, CallFacts]
     implementations*: Table[InterfaceCallKey, seq[CallableKey]]
 
+## functionKey participates in call graph processing.
 proc functionKey*(id: FunctionId): CallableKey = (ckFunction, id.value)
+## methodKey participates in call graph processing.
 proc methodKey*(id: MethodId): CallableKey = (ckMethod, id.value)
 
+## scanExpr participates in call graph processing.
 proc scanExpr(facts: var CallFacts, expr: HirExpr)
 
+## scanCall participates in call graph processing.
 proc scanCall(facts: var CallFacts, call: HirCall) =
   facts.callees.incl functionKey(call.functionId)
   for argument in call.arguments: facts.scanExpr(argument)
 
+## scanMethod participates in call graph processing.
 proc scanMethod(facts: var CallFacts, call: HirMethodCall) =
   if call.dispatchKind == hmdInterface:
     facts.dynamicCalls.incl (call.ownerType.interfaceName, call.methodName)
@@ -38,6 +43,7 @@ proc scanMethod(facts: var CallFacts, call: HirMethodCall) =
   if call.kind == mkInstance: facts.scanExpr(call.receiver)
   for argument in call.arguments: facts.scanExpr(argument)
 
+## scanExpr participates in call graph processing.
 proc scanExpr(facts: var CallFacts, expr: HirExpr) =
   if expr.isNil: return
   case expr.kind
@@ -53,9 +59,10 @@ proc scanExpr(facts: var CallFacts, expr: HirExpr) =
   of hekBinary:
     facts.scanExpr(expr.left)
     facts.scanExpr(expr.right)
-  of hekInteger, hekFloating, hekBoolean, hekChar, hekString, hekNone,
+  of hekFunctionReference, hekInteger, hekFloating, hekBoolean, hekChar, hekString, hekNone,
      hekLocal, hekClassFieldAccess: discard
 
+## scanStmt participates in call graph processing.
 proc scanStmt(facts: var CallFacts, stmt: HirStmt) =
   if stmt.isNil: return
   case stmt.kind
@@ -81,13 +88,15 @@ proc scanStmt(facts: var CallFacts, stmt: HirStmt) =
     facts.scanExpr(stmt.forCondition)
     facts.scanStmt(stmt.forUpdate)
     for child in stmt.forBody: facts.scanStmt(child)
-  of hskBreak, hskContinue: discard
+  of hskBreak, hskContinue, hskTrap: discard
 
+## collectFacts participates in call graph processing.
 proc collectFacts(body: seq[HirStmt], requires, ensures: seq[HirExpr]): CallFacts =
   for stmt in body: result.scanStmt(stmt)
   for clause in requires: result.scanExpr(clause)
   for clause in ensures: result.scanExpr(clause)
 
+## includeAncestors participates in call graph processing.
 proc includeAncestors(known: Table[string, HirInterface],
                       names: var HashSet[string], name: string) =
   if name in names: return
@@ -96,6 +105,7 @@ proc includeAncestors(known: Table[string, HirInterface],
     for parent in known[name].extends:
       includeAncestors(known, names, parent)
 
+## buildCallGraph participates in call graph processing.
 proc buildCallGraph*(program: HirProgram): CallGraph =
   var known = initTable[string, HirInterface]()
   for contract in program.interfaces:

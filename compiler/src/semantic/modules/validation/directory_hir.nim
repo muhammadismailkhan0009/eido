@@ -48,6 +48,9 @@ proc checkDirectoryTarget(context: DirectoryUseContext, name: string, span: Sour
 ## and member owners are checked independently.
 proc checkDirectoryType(context: DirectoryUseContext, typ: EidoType, span: SourceSpan,
     inferred = false) =
+  if typ.kind == etkFunction:
+    for child in typ.callableTypes: context.checkDirectoryType(child, span, inferred)
+    return
   let name = case typ.kind
     of etkClass: typ.className
     of etkInterface: typ.interfaceName
@@ -85,6 +88,8 @@ proc checkDirectoryExpr(context: DirectoryUseContext, expr: HirExpr) =
   case expr.kind
   of hekOptionalSome, hekOptionalGet:
     context.checkDirectoryExpr(expr.optionalValue)
+  of hekFunctionReference:
+    context.checkDirectoryTarget(expr.referencedFunctionName, context.functions, expr.span)
   of hekCall: context.checkDirectoryCall(expr.call)
   of hekConstruct:
     context.checkDirectoryTarget(expr.constructedTypeName, expr.span)
@@ -138,20 +143,37 @@ proc checkDirectoryStmt(context: var DirectoryUseContext, stmt: HirStmt) =
     for child in stmt.forBody: context.checkDirectoryStmt(child)
   else: discard
 
+## Build the same directory authorization environment for reflection and
+## final HIR validation. The source AST is already module-qualified.
+proc directoryUseContext(source: Program, project: projectModel.EidoProject): DirectoryUseContext =
+  for spec in project.modules:
+    result.modules[spec.canonicalName] = spec
+  for unit in project.sources:
+    result.sourceModules[unit.path] = unit.moduleName
+  for decl in source.classes: result.targets[decl.name] = decl.span
+  for decl in source.interfaces: result.targets[decl.name] = decl.span
+  for decl in source.layouts: result.layouts[decl.name] = decl.span
+  for decl in source.functions: result.functions[decl.name] = decl.span
+
+## Validate even discarded typed captures before the worker observes them.
+## This reuses ordinary inferred-type/member-owner directory rules.
+proc typedCaptureValidator*(source: Program,
+    project: projectModel.EidoProject): TypedCaptureValidator =
+  if project.modules.len == 0: return nil
+  var context = directoryUseContext(source, project)
+  result = proc(use: TypedCaptureUse, owner: string) =
+    context.setDirectoryTemplate(owner)
+    if not use.value.isNil: context.checkDirectoryExpr(use.value)
+    if not use.call.isNil: context.checkDirectoryCall(use.call)
+    if not use.methodCall.isNil: context.checkDirectoryMethod(use.methodCall)
+    if use.hasType: context.checkDirectoryType(use.typ, use.span, inferred = true)
+
 ## Checks inferred uses after normal semantic analysis, including generic
 ## instantiations and compile-time layout selection references.
 proc validateResolvedDirectoryUses*(source: Program, program: hirProgram.HirProgram,
     project: projectModel.EidoProject) =
   if project.modules.len == 0: return
-  var context: DirectoryUseContext
-  for spec in project.modules:
-    context.modules[spec.canonicalName] = spec
-  for unit in project.sources:
-    context.sourceModules[unit.path] = unit.moduleName
-  for decl in source.classes: context.targets[decl.name] = decl.span
-  for decl in source.interfaces: context.targets[decl.name] = decl.span
-  for decl in source.layouts: context.layouts[decl.name] = decl.span
-  for decl in source.functions: context.functions[decl.name] = decl.span
+  var context = directoryUseContext(source, project)
 
   for decl in program.interfaces:
     context.setDirectoryTemplate(decl.sourceName)

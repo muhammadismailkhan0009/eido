@@ -1,0 +1,6 @@
+class Box<T> {
+    T value;
+    function tag() returns Int {
+        return typeTag [self.value];
+    }
+}

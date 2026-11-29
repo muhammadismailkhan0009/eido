@@ -16,6 +16,8 @@ proc qualifyStatements(
 
   for statement in statements:
     case statement.kind
+    of skExtension:
+      failAt(statement.span, "unexpanded statement syntax reached semantic analysis")
     of skVar:
       qualifyExpr(
         statement.initializer, currentModule, locals, typeParameters,

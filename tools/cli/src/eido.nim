@@ -30,7 +30,8 @@ when isMainModule:
         buildModuleFile(
           manifestPath,
           options.outputPath,
-          memoryPolicy = options.memoryPolicy
+          memoryPolicy = options.memoryPolicy,
+          trustedSyntaxModules = options.trustedSyntaxModules
         )
         echo "Built " & options.outputPath
       else:
@@ -39,13 +40,14 @@ when isMainModule:
           manifestPath,
           layout.executablePath,
           layout.generatedSourcePath,
-          options.memoryPolicy
+          options.memoryPolicy,
+          options.trustedSyntaxModules
         )
         echo "Built " & layout.executablePath
 
     of ccCheck:
       let manifestPath = resolvedManifest(options)
-      let checkResult = checkModuleFile(manifestPath)
+      let checkResult = checkModuleFile(manifestPath, options.trustedSyntaxModules)
       for diagnostic in checkResult.diagnostics:
         stderr.writeLine(formatDiagnostic(diagnostic))
 
@@ -80,7 +82,8 @@ when isMainModule:
         manifestPath,
         options.applicationArgs,
         layout,
-        options.memoryPolicy
+        options.memoryPolicy,
+        options.trustedSyntaxModules
       )
       if exitCode != 0:
         quit(exitCode)

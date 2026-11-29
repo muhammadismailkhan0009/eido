@@ -22,8 +22,13 @@
     "languages": [
       {
         "id": "eido",
-        "aliases": ["Eido", "eido"],
-        "extensions": [".eido"],
+        "aliases": [
+          "Eido",
+          "eido"
+        ],
+        "extensions": [
+          ".eido"
+        ],
         "configuration": "./language-configuration.json"
       }
     ],
@@ -65,11 +70,25 @@
           "type": "string",
           "default": ".eido/bin/app",
           "description": "Workspace-relative native executable output path."
+        },
+        "eido.syntax.trustedModules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "machine",
+          "description": "User-authorized native syntax provider names. Native code runs on your machine; only trust reviewed providers. Restart the language server after changes."
         }
       }
     }
   },
   "dependencies": {
     "vscode-languageclient": "^10.1.2"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
   }
 }

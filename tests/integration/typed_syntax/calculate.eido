@@ -1,0 +1,12 @@
+function calculate(Int value) returns Int {
+    return value * 2;
+}
+function contextual() returns Byte {
+    return contextValue [1];
+}
+function optionalValue() returns Int? {
+    return 1;
+}
+function parameterTag(Int value) returns Int {
+    return bindingTag [value];
+}

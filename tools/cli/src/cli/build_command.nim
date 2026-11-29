@@ -30,12 +30,13 @@ proc buildModuleFile*(
   manifestPath,
   outputPath: string,
   generatedSourcePath: string = "",
-  memoryPolicy: MemoryPolicySelection = DefaultMemoryPolicy
+  memoryPolicy: MemoryPolicySelection = DefaultMemoryPolicy,
+  trustedSyntaxModules: seq[string] = @[]
 ) =
   let project = loadModuleProject(manifestPath, ptExecutable)
   let nimSource = compileProject(
     project,
-    CompilationOptions(memoryPolicy: memoryPolicy)
+    CompilationOptions(memoryPolicy: memoryPolicy, trustedSyntaxModules: trustedSyntaxModules)
   )
   nimCompiler.compileWithNim(nimSource, outputPath, generatedSourcePath)
 

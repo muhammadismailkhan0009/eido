@@ -12,18 +12,23 @@ type
     suspendable: HashSet[CallableKey]
     dynamicSuspendable: HashSet[InterfaceCallKey]
 
+## maySuspend participates in inference processing.
 proc maySuspend*(summary: SuspensionSummary, key: CallableKey): bool =
   key in summary.suspendable
 
+## maySuspend participates in inference processing.
 proc maySuspend*(summary: SuspensionSummary, id: FunctionId): bool =
   summary.maySuspend(functionKey(id))
 
+## maySuspend participates in inference processing.
 proc maySuspend*(summary: SuspensionSummary, id: MethodId): bool =
   summary.maySuspend(methodKey(id))
 
+## mayDispatchSuspend participates in inference processing.
 proc mayDispatchSuspend*(summary: SuspensionSummary, owner, name: string): bool =
   (owner, name) in summary.dynamicSuspendable
 
+## inferSuspension participates in inference processing.
 proc inferSuspension*(program: HirProgram,
                       seeds: openArray[CallableKey],
                       openWorld = false): SuspensionSummary =
