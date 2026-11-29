@@ -1,0 +1,13 @@
+class TcpCloseScope implements ScopeBody<Int> {
+ TcpListener listener;
+ function run(TaskScope scope) returns TaskResult<Int> {
+  var a = Tasks<Int>.start(scope, TcpAcceptClosed { listener = self.listener; }, TaskOptions.defaults());
+  var b = Tasks<Int>.start(scope, TcpCloser { listener = self.listener; }, TaskOptions.defaults());
+  if a.task exists { if b.task exists {
+   if (a.task.waitFor(6000) == 0 and b.task.waitFor(6000) == 0) {
+    if (a.task.result().status == 0 and b.task.result().status == 0) { return TaskResults<Int>.success(1); }
+   }
+  } }
+  return TaskResults<Int>.failed(28);
+ }
+}

@@ -102,6 +102,20 @@ proc runTests() =
       prefix & compilerPath & lspPath & " " & quoteShell(integrationRoot / "lsp_server_test.nim")
     integrationCommands["Integration::TCP networking"] =
       prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "tcp_networking_test.nim")
+    integrationCommands["Integration::Concurrency atomics"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "concurrency_atomics_test.nim")
+    integrationCommands["Integration::Concurrency workers"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "concurrency_workers_test.nim")
+    integrationCommands["Integration::Concurrency tasks"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "concurrency_tasks_test.nim")
+    integrationCommands["Integration::Concurrency sync"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "concurrency_sync_test.nim")
+    integrationCommands["Integration::Concurrent memory"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "concurrency_memory_test.nim")
+    integrationCommands["Integration::Concurrency TCP"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "concurrency_tcp_test.nim")
+    integrationCommands["Integration::Native concurrency"] =
+      prefix & " --threads:on --path:" & quoteShell(projectRoot / "stdlib/native/nim") & " " & quoteShell(integrationRoot / "concurrency_atomics/native_test.nim")
   let filter = getEnv("EIDO_TEST_FILTER")
   if filter.len > 0:
     var matching: seq[string]

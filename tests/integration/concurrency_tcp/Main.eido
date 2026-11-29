@@ -1,0 +1,24 @@
+function main() returns Int {
+ var options = RuntimeOptions.defaults();
+ options.setComputeWorkers(1); options.setIoWorkers(0); options.setBlockingWorkers(1); options.setMaxDedicatedThreads(0);
+ var opened = Runtimes.create(options);
+ if opened.runtime exists {
+  var listenOptions = TcpListenOptions.defaults();
+  listenOptions.setAcceptTimeout(5000);
+  listenOptions.connectionOptions.setReadTimeout(5000);
+  var listening = Tcp.listen(SocketAddress { host = "127.0.0.1"; port = 0; }, listenOptions);
+  if listening.listener exists {
+   var listener = listening.listener;
+   var address = listener.localAddress();
+   var result = Scopes<Int>.run(opened.runtime, TcpPairScope { listener = listener; port = address.port; }, ScopeOptions.defaults());
+   var closed = Scopes<Int>.run(opened.runtime, TcpCloseScope { listener = listener; }, ScopeOptions.defaults());
+   listener.close();
+   var stopped = opened.runtime.shutdown();
+   if (stopped != 0) { return 1; }
+   if (result.status != 0) { return 2; }
+   if (closed.status != 0) { return 3; }
+   return 0;
+  }
+ }
+ return 4;
+}

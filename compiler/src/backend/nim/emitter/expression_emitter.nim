@@ -1,10 +1,14 @@
 ## Renders resolved HIR expressions and calls as Nim source.
 ## Example: Eido Int literal `2147483648` becomes `int64(2147483648)`.
 
+import std/strutils
 import ../../../hir/expressions as hirExpressions
 import ../../../types/[function_result, model, method_kind, storage]
 import names
 import type_emitter
+
+# Code generation is scoped per emitNim invocation.
+var explicitCallRoots* {.threadvar.}: bool
 
 ## Reports whether one identity-bearing expression is not already held in a source local.
 ## Such values participate in a generic temporary-expression lifetime region.
@@ -32,6 +36,20 @@ proc renderNativeArgument(expr: hirExpressions.HirExpr): string =
   else:
     rendered
 
+## A temporary identity argument must remain a root throughout the call,
+## not suppress collection for the entire duration of a blocking caller.
+proc renderRootedArgument(expr: hirExpressions.HirExpr, code: string, count: var int): string =
+  if expr.isIdentityTemporary:
+    inc count
+    if explicitCallRoots:
+      return "eidoMemoryRootArgument(eidoCallRoots, eidoCallRootCount, " & code & ")"
+  code
+
+proc protectCall(code: string, count: int): string =
+  if count == 0: code
+  elif explicitCallRoots: "eidoMemoryRootedCall(" & $count & ", " & code & ")"
+  else: protectIdentityTemporaries(code, true)
+
 ## Copies one foreign native String result immediately into Eido-owned storage.
 proc wrapNativeResult(rendered: string, callableResult: FunctionResult): string =
   if callableResult.kind == frSingle and callableResult.typ.kind == etkString:
@@ -55,18 +73,14 @@ proc renderCall*(call: hirExpressions.HirCall): string =
       functionName(call.functionId, call.functionName)
 
   var rendered = renderedName & "("
-  var protect = false
+  var rootCount = 0
   for index, argument in call.arguments:
     if index > 0:
       rendered.add ", "
-    if call.isNative:
-      rendered.add renderNativeArgument(argument)
-    else:
-      rendered.add renderExpr(argument)
-    if argument.isIdentityTemporary:
-      protect = true
+    let code = if call.isNative: renderNativeArgument(argument) else: renderExpr(argument)
+    rendered.add renderRootedArgument(argument, code, rootCount)
   rendered.add ")"
-  rendered = protectIdentityTemporaries(rendered, protect)
+  rendered = protectCall(rendered, rootCount)
   result = if call.isNative: wrapNativeResult(rendered, call.result) else: rendered
 
 ## Renders a typed integral literal with its Nim representation.

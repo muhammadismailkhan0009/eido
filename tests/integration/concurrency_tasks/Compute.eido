@@ -1,0 +1,10 @@
+class Compute implements TaskBody<Int> {
+ AtomicInt arrived; AtomicBool released;
+ function run() returns TaskResult<Int> {
+  self.arrived.fetchAdd(1);
+  while (not self.released.load()) { Execution.yield(); }
+  var total = 0; var index = 0;
+  while (index < 1000) { set total = total + index; set index = index + 1; }
+  return TaskResults<Int>.success(total);
+ }
+}

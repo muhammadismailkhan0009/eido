@@ -1,0 +1,6 @@
+class Combinations<A, B, R> {
+ function combine(TaskScope scope, Task<A> first, Task<B> second, Combiner<A, B, R> combiner, TaskOptions options) returns TaskStartResult<R> {
+  var body = CombineTask<A, B, R> { first = first; second = second; combiner = combiner; };
+  return TaskSubmission<R>.start(scope, body, options, first.id(), second.id());
+ }
+}

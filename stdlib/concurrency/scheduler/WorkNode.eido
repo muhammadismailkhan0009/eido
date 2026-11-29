@@ -1,0 +1,6 @@
+class WorkNode {
+ function absent() returns WorkNode? { return none; }
+
+ WorkItem item; Int policy; WorkNode? next;
+ function putNext(WorkNode? value) { set self.next = ref value; }
+}

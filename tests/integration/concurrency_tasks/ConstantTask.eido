@@ -1,0 +1,4 @@
+class ConstantTask implements TaskBody<Int> {
+ Int value;
+ function run() returns TaskResult<Int> { return TaskResults<Int>.success(self.value); }
+}

@@ -1,0 +1,8 @@
+interface Semaphore {
+    function acquire(Int permits) returns Int;
+    function acquireFor(Int permits, Int timeoutMs) returns Int;
+    function tryAcquire(Int permits) returns Bool;
+    function release(Int permits) returns Int;
+    function available() returns Int;
+    function close() returns Int;
+}

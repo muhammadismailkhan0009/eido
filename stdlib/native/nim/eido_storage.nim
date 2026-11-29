@@ -73,7 +73,7 @@ proc eidoStorageAllocateRaw*(
     return
 
   let byteCount = int(allocations * bytesPerAllocation)
-  result.data = cast[ptr UncheckedArray[int8]](alloc0(byteCount))
+  result.data = cast[ptr UncheckedArray[int8]](allocShared0(byteCount))
   if result.data.isNil:
     raise newException(OutOfMemDefect, "Eido raw storage allocation failed")
 
@@ -183,7 +183,7 @@ proc eidoStorageAlignment*[T](): int64 =
 ## Single physical native deallocation operation.
 proc releaseNativeBacking(base: pointer) =
   if not base.isNil:
-    dealloc(base)
+    deallocShared(base)
 
 ## Trusted SDK-only release of an original native allocation base.
 ## This never constructs an owning or readable descriptor from an address.

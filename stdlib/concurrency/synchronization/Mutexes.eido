@@ -1,0 +1,5 @@
+class Mutexes {
+    function create() returns Mutex {
+        return LogicalMutex { owner = 0; closed = false; };
+    }
+}

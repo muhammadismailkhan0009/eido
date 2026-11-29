@@ -1,0 +1,1 @@
+class TaskStartResult<T> { Int status; Task<T>? task; }

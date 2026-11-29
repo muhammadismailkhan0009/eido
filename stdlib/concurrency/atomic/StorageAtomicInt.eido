@@ -1,0 +1,59 @@
+import eido.stdlib.storage.Storage;
+import eido.stdlib.storage.Alignment;
+
+class StorageAtomicInt implements AtomicInt {
+    Storage<Byte> backing;
+    Int address;
+
+    function create(Int initial) returns AtomicInt {
+        var cell = StorageAtomicInt {
+            backing = Storage<Byte>.allocateRaw(1, NativeAtomics.intSize() + NativeAtomics.intAlignment() - 1);
+            address = 0;
+        };
+        cell.initialize(initial);
+        return cell;
+    }
+
+    function initialize(Int initial) {
+        require { self.address == 0; }
+        set self.address = Alignment.alignUp(Storage<Byte>.address(self.backing), NativeAtomics.intAlignment());
+        NativeAtomics.intStore(self.address, initial);
+    }
+
+    function load() returns Int {
+        require { self.address != 0; }
+        return NativeAtomics.intLoad(self.address);
+    }
+
+    function store(Int value) {
+        require { self.address != 0; }
+        NativeAtomics.intStore(self.address, value);
+    }
+
+    function exchange(Int value) returns Int {
+        require { self.address != 0; }
+        return NativeAtomics.intExchange(self.address, value);
+    }
+
+    function compareExchange(Int expected, Int desired) returns Bool {
+        require { self.address != 0; }
+        return NativeAtomics.intCompareExchange(self.address, expected, desired);
+    }
+
+    function fetchAdd(Int amount) returns Int {
+        require { self.address != 0; }
+        return NativeAtomics.intFetchAdd(self.address, amount);
+    }
+
+    function fetchSubtract(Int amount) returns Int {
+        require { self.address != 0; }
+        return NativeAtomics.intFetchSubtract(self.address, amount);
+    }
+
+    function close() {
+        if (self.address != 0) {
+            set self.address = 0;
+            Storage<Byte>.release(self.backing);
+        }
+    }
+}

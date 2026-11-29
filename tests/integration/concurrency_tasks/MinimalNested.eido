@@ -1,0 +1,7 @@
+class MinimalNested implements TaskBody<Int> {
+ ExecutionRuntime runtime;
+ function run() returns TaskResult<Int> {
+  var child = Tasks<Int>.cpu(self.runtime, MinimalSleep { milliseconds = 10; value = 42; });
+  return child.join();
+ }
+}

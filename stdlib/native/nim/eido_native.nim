@@ -4,6 +4,9 @@
 import std/[os, syncio]
 import eido_native_sockets
 export eido_native_sockets
+when not defined(nimscript):
+  import eido_native_concurrency
+  export eido_native_concurrency
 
 ## Returns the number of user command-line arguments for Process.argumentCount().
 proc eido_native_method_Process_argumentCount*(): int64 =

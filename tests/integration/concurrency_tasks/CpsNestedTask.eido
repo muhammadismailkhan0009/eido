@@ -1,0 +1,6 @@
+class CpsNestedTask implements TaskBody<Int> {
+ ExecutionRuntime runtime; Int count;
+ function run() returns TaskResult<Int> {
+  return Scopes<Int>.run(self.runtime, CpsNestedScope { count = self.count; }, ScopeOptions.defaults());
+ }
+}

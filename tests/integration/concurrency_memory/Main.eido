@@ -1,0 +1,26 @@
+function main() returns Int {
+ var options = RuntimeOptions.defaults();
+ options.setComputeWorkers(2); options.setIoWorkers(0); options.setBlockingWorkers(0); options.setMaxDedicatedThreads(0);
+ var opened = Runtimes.create(options);
+ if opened.runtime exists {
+  var runtime = opened.runtime;
+  var baseline = heapCount();
+  var peak = baseline + 0; var i = 0;
+  while (i < 16) {
+   var status = churn(runtime);
+   if (status != 0) { runtime.shutdown(); return 1; }
+   Execution.sleep(5);
+   var live = heapCount();
+   if (live > peak) { set peak = live; }
+   set i = i + 1;
+  }
+  var finalCount = heapCount();
+  var stopped = runtime.shutdown();
+  if (stopped != 0) { return 2; }
+  // The fixture produces thousands of objects. If collection is deferred
+  // until shutdown, the live count cannot satisfy this bound.
+  if (finalCount > baseline + 1500) { return 3; }
+  return 0;
+ }
+ return 4;
+}

@@ -1,0 +1,20 @@
+class TcpClientTask implements TaskBody<Int> {
+ Int port;
+ function run() returns TaskResult<Int> {
+  var options = TcpClientOptions.defaults();
+  options.setConnectTimeout(5000);
+  options.connectionOptions.setReadTimeout(5000);
+  var connected = Tcp.connect(SocketAddress { host = "127.0.0.1"; port = self.port; }, options);
+  if connected.connection exists {
+   var c = connected.connection;
+   var buf = Storage<Byte>.allocate(1);
+   Storage<Byte>.write(buf, 0, 71);
+   var written = c.writeAll(buf);
+   var read = c.readExactly(buf);
+   var value = Storage<Byte>.read(buf, 0);
+   c.close(); Storage<Byte>.release(buf);
+   if (written.status == 0 and read.status == 0 and value == 71) { return TaskResults<Int>.success(71); }
+  }
+  return TaskResults<Int>.failed(22);
+ }
+}

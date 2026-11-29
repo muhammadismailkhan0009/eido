@@ -11,6 +11,7 @@ children:
   text: { path: text }
   runtime: { path: runtime }
   network: { path: network }
+  concurrency: { path: concurrency }
 
 dependencies: []
 
@@ -25,6 +26,40 @@ exports:
   - network.Tcp
   - network.TcpConnection
   - network.TcpListener
+  - concurrency.AtomicInt
+  - concurrency.AtomicInts
+  - concurrency.AtomicBool
+  - concurrency.AtomicBools
+  - concurrency.TaskStatus
+  - concurrency.ExecutionRuntime
+  - concurrency.TaskResults
+  - concurrency.Task
+  - concurrency.Actions
+  - concurrency.TaskBody
+  - concurrency.TaskScope
+  - concurrency.ExecutionPolicy
+  - concurrency.Execution
+  - concurrency.ActionBody
+  - concurrency.Scopes
+  - concurrency.Tasks
+  - concurrency.ScopeBody
+  - concurrency.Runtimes
+  - concurrency.Mutex
+  - concurrency.Mutexes
+  - concurrency.Semaphore
+  - concurrency.Semaphores
+  - concurrency.Event
+  - concurrency.Events
+  - concurrency.Latch
+  - concurrency.Latches
+  - concurrency.Barrier
+  - concurrency.Barriers
+  - concurrency.Channel
+  - concurrency.Channels
+  - concurrency.Mapper
+  - concurrency.Combiner
+  - concurrency.Maps
+  - concurrency.Combinations
 
 provides: {}
 adopts: []

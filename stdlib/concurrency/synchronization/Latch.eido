@@ -1,0 +1,6 @@
+interface Latch {
+    function wait() returns Int;
+    function waitFor(Int timeoutMs) returns Int;
+    function countDown(); function remaining() returns Int;
+    function close() returns Int;
+}

@@ -1,0 +1,10 @@
+class CancelInnerScope implements ScopeBody<Int> {
+ TaskScope outer;
+ function run(TaskScope scope) returns TaskResult<Int> {
+  self.outer.cancel();
+  if (scope.isCancellationRequested() and Execution.checkpoint() == TaskStatus.cancelled()) {
+   return TaskResults<Int>.cancelled();
+  }
+  return TaskResults<Int>.failed(24);
+ }
+}

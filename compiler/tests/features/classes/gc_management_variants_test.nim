@@ -78,3 +78,35 @@ suite "Managed GC execution":
     """, "managed_gc_zero_field")
 
     check output == "7"
+
+
+  test "deep live graph survives repeated collections and region reuse":
+    let output = runFeatureSource("""
+      class Node { Node? next; Int value; }
+      function main() returns Int {
+        var head = Node { next = none; value = 0; };
+        var i = 1;
+        while (i < 10000) {
+          set head = Node { next = ref head; value = i; };
+          set i = i + 1;
+        }
+        set i = 0;
+        while (i < 5000) {
+          var garbage = Node { next = none; value = i; };
+          set i = i + 1;
+        }
+        var node = ref head.next;
+        var count = 1;
+        var present = true;
+        while (present) {
+          set present = false;
+          if node exists {
+            set present = true;
+            set count = count + 1;
+            set node = ref node.next;
+          }
+        }
+        return count;
+      }
+    """, "managed_gc_deep_graph")
+    check output == "10000"

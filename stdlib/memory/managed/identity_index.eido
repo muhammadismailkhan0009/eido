@@ -8,7 +8,8 @@ class ManagedIdentityIndex {
 
     function hash(Int identity, Int count) returns Int {
         var shifted = identity / Storage<Int>.alignment();
-        return shifted - (shifted / count) * count;
+        var mixed = shifted + shifted / 4096 + shifted / 65536;
+        return mixed - (mixed / count) * count;
     }
     function next(Int slot, Int count) returns Int {
         var following = slot + 1;
@@ -80,6 +81,10 @@ class ManagedIdentityIndex {
             set slot = ManagedIdentityIndex.next(slot, ManagedIdentityIndex.capacity);
             set probes = probes + 1;
         }
+    }
+    function reset() {
+        NativeMemoryLocal.zeroBytes(Storage<Int>.address(ManagedIdentityIndex.keys), ManagedIdentityIndex.capacity * 8);
+        set ManagedIdentityIndex.used = 0;
     }
     function shutdown() {
         Storage<Int>.release(ManagedIdentityIndex.keys);

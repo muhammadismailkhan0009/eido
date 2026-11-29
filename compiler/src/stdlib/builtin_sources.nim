@@ -183,6 +183,9 @@ const
   BuiltinSocketSupportSource* = staticRead(
     currentSourcePath().parentDir / "../../../stdlib/native/nim/eido_native_sockets.nim"
   )
+  BuiltinConcurrencySupportSource* = staticRead(
+    currentSourcePath().parentDir / "../../../stdlib/native/nim/eido_native_concurrency.nim"
+  )
   BuiltinStorageSupportSource* = staticRead(
     currentSourcePath().parentDir / "../../../stdlib/native/nim/eido_storage.nim"
   )

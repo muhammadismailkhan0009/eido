@@ -1,0 +1,3 @@
+interface ScopeBody<T> {
+    function run(TaskScope scope) returns TaskResult<T>;
+}

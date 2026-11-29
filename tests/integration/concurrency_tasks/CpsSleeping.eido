@@ -1,0 +1,8 @@
+class CpsSleeping implements TaskBody<Int> {
+ Int value;
+ function run() returns TaskResult<Int> {
+  var result = cpsRecursive(self.value, 20);
+  if (result < 0) { return TaskResults<Int>.cancelled(); }
+  return TaskResults<Int>.success(result);
+ }
+}

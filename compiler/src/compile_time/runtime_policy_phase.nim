@@ -77,6 +77,12 @@ proc setBinding(
   of "invariantLeave": plan.invariantLeave.assignBinding(eventName, handler)
   of "invariantClear": plan.invariantClear.assignBinding(eventName, handler)
   of "programExit": plan.programExit.assignBinding(eventName, handler)
+  of "contextEnter": plan.contextEnter.assignBinding(eventName, handler)
+  of "contextLeave": plan.contextLeave.assignBinding(eventName, handler)
+  of "contextSuspend": plan.contextSuspend.assignBinding(eventName, handler)
+  of "contextResume": plan.contextResume.assignBinding(eventName, handler)
+  of "collectionRequested": plan.collectionRequested.assignBinding(eventName, handler)
+  of "bindingAddressEnter": plan.bindingAddressEnter.assignBinding(eventName, handler)
   else:
     raise newException(
       ValueError,
@@ -85,15 +91,35 @@ proc setBinding(
 
 ## Parses one memory-policy phase output into generic event-to-handler bindings.
 proc parseBindings(lines: seq[string]): CompileTimeInstrumentationPlan =
+  var seenCapability = false
+  var seenParallel = false
   for line in lines:
     if line.len == 0:
       continue
-    if not line.startsWith("EIDO_BIND|"):
-      raise newException(ValueError, "unexpected memory-policy phase output: " & line)
     let parts = line.split('|')
     if parts.len != 3:
       raise newException(ValueError, "invalid memory-policy binding record")
-    result.setBinding(parts[1], parts[2])
+    if parts[0] == "EIDO_BIND":
+      result.setBinding(parts[1], parts[2])
+    elif parts[0] == "EIDO_CAPABILITY" and parts[1] == "concurrentExecution":
+      if seenCapability or parts[2] notin ["true", "false"]:
+        raise newException(ValueError, "invalid or duplicate concurrentExecution capability")
+      seenCapability = true
+      result.concurrentExecution = parts[2] == "true"
+    elif parts[0] == "EIDO_CAPABILITY" and parts[1] == "parallelBindings":
+      if seenParallel or parts[2] notin ["true", "false"]:
+        raise newException(ValueError, "invalid or duplicate parallelBindings capability")
+      seenParallel = true
+      result.parallelBindings = parts[2] == "true"
+    else:
+      raise newException(ValueError, "unexpected memory-policy phase output: " & line)
+  if result.concurrentExecution:
+    result.requireConcurrentExecution()
+  if result.parallelBindings and (not result.supportsManagedConcurrentExecution or
+      result.collectionRequested.len == 0 or result.statementBoundary.len == 0):
+    raise newException(ValueError, "parallelBindings requires managed context hooks and collection request/boundary handlers")
+  if result.bindingAddressEnter.len > 0 and result.bindingLeave.len == 0:
+    raise newException(ValueError, "bindingAddressEnter requires bindingLeave")
 
 ## Builds the self-contained compile-time module used to execute one selected policy.
 proc policyPhaseSources(

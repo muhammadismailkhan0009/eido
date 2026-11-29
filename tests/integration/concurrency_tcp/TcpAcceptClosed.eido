@@ -1,0 +1,9 @@
+class TcpAcceptClosed implements TaskBody<Int> {
+ TcpListener listener;
+ function run() returns TaskResult<Int> {
+  var result = self.listener.accept();
+  if (result.status == NetworkStatus.closed()) { return TaskResults<Int>.success(1); }
+  if result.connection exists { result.connection.close(); }
+  return TaskResults<Int>.failed(27);
+ }
+}

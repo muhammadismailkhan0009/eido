@@ -1,0 +1,53 @@
+class ScopeState implements TaskScope {
+ function absent() returns ScopeState? { return none; }
+
+ Int identity; Int owner; RuntimeState runtime; Int active; Int limit;
+ Bool cancelled; Bool closing; Bool failed; Int failure; ScopeState? parent; WorkItem? parentTask;
+ TaskDependency? tasks;
+ function id() returns Int { return self.identity; }
+ function activeTasks() returns Int {
+  NativeScheduler.acquire(); var count = self.active; NativeScheduler.release(); return count;
+ }
+ function cancellation() returns Bool {
+  if (self.cancelled) { return true; }
+  var parentItem = self.parentTask;
+  if parentItem exists { if (parentItem.isCancellationRequested()) { return true; } }
+  var ancestor = ref self.parent;
+  if ancestor exists { return ancestor.cancellation(); }
+  return false;
+ }
+ function isCancellationRequested() returns Bool {
+  NativeScheduler.acquire(); var value = self.cancellation(); NativeScheduler.release(); return value;
+ }
+ function cancel() { NativeScheduler.acquire(); self.putCancelled(true); NativeScheduler.release(); }
+ function putClosing(Bool value) { set self.closing = value; }
+ function putCancelled(Bool value) { set self.cancelled = value; NativeScheduler.notifyChange(); }
+ function putFailure(Int value) { set self.failure = value; set self.failed = true; }
+ // All dependency records are scope-local and accessed with the scheduler lock.
+ function findTask(Int taskId) returns TaskDependency? {
+  var node = ref self.tasks;
+  while (true) {
+   var present = false;
+   if node exists { set present = true;
+    if (node.identity == taskId) { return TaskValues<TaskDependency>.present(node); }
+    set node = ref node.next;
+   }
+   if (not present) { break; }
+  }
+  return none;
+ }
+ function addTask(TaskDependency record) { set self.tasks = ref record; }
+ function clearTasks() {
+  var node = ref self.tasks;
+  while (true) {
+   var present = false;
+   if node exists {
+    set present = true;
+    var next = ref node.next; node.detach(); set node = ref next;
+   }
+   if (not present) { break; }
+  }
+  set self.tasks = none;
+ }
+ function putActive(Int value) { set self.active = value; }
+}

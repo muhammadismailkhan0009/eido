@@ -1,0 +1,11 @@
+class BenchProducer implements TaskBody<Int> {
+ Channel<Int> channel;
+ function run() returns TaskResult<Int> {
+  var i = 0;
+  while (i < 128) {
+   if (self.channel.send(i) != 0) { return TaskResults<Int>.failed(5); }
+   set i = i + 1;
+  }
+  return TaskResults<Int>.success(i);
+ }
+}

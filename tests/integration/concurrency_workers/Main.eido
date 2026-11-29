@@ -1,0 +1,30 @@
+import eido.stdlib.concurrency.NativeWorkers;
+import eido.stdlib.concurrency.WorkerEntry;
+
+function main() returns Int {
+    var arrived = AtomicInts.create(0);
+    var counter = AtomicInts.create(0);
+    var firstBacking = Storage<Byte>.allocateRaw(1, NativeWorkers.size() + NativeWorkers.alignment());
+    var secondBacking = Storage<Byte>.allocateRaw(1, NativeWorkers.size() + NativeWorkers.alignment());
+    var first = Alignment.alignUp(Storage<Byte>.address(firstBacking), NativeWorkers.alignment());
+    var second = Alignment.alignUp(Storage<Byte>.address(secondBacking), NativeWorkers.alignment());
+    NativeWorkers.initialize(first);
+    NativeWorkers.initialize(second);
+    var firstBody = ParallelBody { arrived = arrived; counter = counter; parkAddress = first; };
+    var secondBody = ParallelBody { arrived = arrived; counter = counter; parkAddress = second; };
+    if (not NativeWorkers.start(first, firstBody)) { return 1; }
+    if (not NativeWorkers.start(second, secondBody)) { return 2; }
+    while (arrived.load() < 2) {}
+    NativeWorkers.notify(first);
+    NativeWorkers.notify(second);
+    if (NativeWorkers.join(first) != 499500) { return 3; }
+    if (NativeWorkers.join(second) != 499500) { return 4; }
+    if (counter.load() != 2000) { return 5; }
+    NativeWorkers.destroy(first);
+    NativeWorkers.destroy(second);
+    Storage<Byte>.release(firstBacking);
+    Storage<Byte>.release(secondBacking);
+    arrived.close();
+    counter.close();
+    return 0;
+}

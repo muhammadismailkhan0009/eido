@@ -1,0 +1,24 @@
+import eido.stdlib.concurrency.NativeWorkers;
+import eido.stdlib.concurrency.WorkerEntry;
+
+class ParallelBody implements WorkerEntry {
+    AtomicInt arrived;
+    AtomicInt counter;
+    Int parkAddress;
+    function run() returns Int {
+        self.arrived.fetchAdd(1);
+        // Both workers must reach this point before the controller releases
+        // either. Serial execution cannot complete this fixture.
+        NativeWorkers.park(self.parkAddress);
+        var index = 0;
+        var total = 0;
+        while (index < 1000) {
+            var payload = Payload { value = index; text = "worker" + " value"; };
+            var cloned = copy payload;
+            set total = total + cloned.value;
+            self.counter.fetchAdd(1);
+            set index = index + 1;
+        }
+        return total;
+    }
+}

@@ -1,0 +1,56 @@
+class LogicalMutex implements Mutex {
+    Int owner;
+    Bool closed;
+
+    function attempt(Int context) returns Int {
+        NativeScheduler.acquire();
+        var status = -6;
+        if (self.closed) { set status = -5; }
+        else if (self.owner == context) { set status = -7; }
+        else if (self.owner == 0) {
+            set self.owner = context;
+            set status = 0;
+        }
+        NativeScheduler.release();
+        return status;
+    }
+
+    function tryLock() returns Bool {
+        return self.attempt(Execution.currentId()) == 0;
+    }
+    function lock() returns Int { return self.waitForLock(-1); }
+    function lockFor(Int timeoutMs) returns Int {
+        if (timeoutMs < 0) { return -7; }
+        return self.waitForLock(timeoutMs);
+    }
+    function waitForLock(Int timeoutMs) returns Int {
+        var started = SyncWait.now();
+        var context = Execution.currentId();
+        while (true) {
+            var change = NativeScheduler.generation();
+            if (Execution.isCancellationRequested()) { return -2; }
+            var status = self.attempt(context);
+            if (status != -6) { return status; }
+            set status = SyncWait.retry(started, timeoutMs, change);
+            if (status != 0) { return status; }
+        }
+        return -7;
+    }
+    function unlockOwner(Int context) {
+        require { self.owner == context; self.owner != 0; }
+        set self.owner = 0; NativeScheduler.notifyChange();
+    }
+    function unlock() {
+        var context = Execution.currentId();
+        NativeScheduler.acquire();
+        self.unlockOwner(context);
+        NativeScheduler.release();
+    }
+    function close() returns Int {
+        NativeScheduler.acquire();
+        if (self.owner != 0) { NativeScheduler.release(); return -10; }
+        set self.closed = true; NativeScheduler.notifyChange();
+        NativeScheduler.release();
+        return 0;
+    }
+}

@@ -1,0 +1,5 @@
+interface ExecutionRuntime {
+    function workerCount() returns Int;
+    function activeTasks() returns Int;
+    function shutdown() returns Int;
+}

@@ -1,0 +1,6 @@
+class Events {
+    function create(Bool initiallySignalled) returns Event {
+
+        return ManualEvent { signalled = initiallySignalled; generation = 0; closed = false; };
+    }
+}

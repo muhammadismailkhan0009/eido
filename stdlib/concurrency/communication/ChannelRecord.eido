@@ -1,0 +1,35 @@
+class ChannelRecord<T> implements ChannelEntry<T> {
+    Int ticketNumber;
+    Int statusCode;
+    TaskResult<T>? payload;
+    ChannelEntry<T>? following;
+
+    function ticket() returns Int { return self.ticketNumber; }
+    function outcome() returns Int { return self.statusCode; }
+    function next() returns ChannelEntry<T>? { return self.following; }
+    function link(ChannelEntry<T>? successor) { set self.following = successor; }
+    function deliver(TaskResult<T> result) {
+        set self.payload = ref result;
+        set self.statusCode = 0;
+    }
+    function finish(Int status) {
+        set self.statusCode = status;
+        if (status != 0) { set self.payload = none; }
+    }
+    function message() returns TaskResult<T> {
+        if self.payload exists {
+            if self.payload.value exists {
+                return TaskResults<T>.success(self.payload.value);
+            }
+        }
+        return TaskResults<T>.failed(self.statusCode);
+    }
+    function snapshot() returns ReceiveResult<T> {
+        if self.payload exists {
+            if self.payload.value exists {
+                return ReceiveResult<T> { status = self.statusCode; value = TaskValues<T>.present(self.payload.value); };
+            }
+        }
+        return ReceiveResult<T> { status = self.statusCode; value = none; };
+    }
+}

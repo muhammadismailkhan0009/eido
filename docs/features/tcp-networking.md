@@ -1,9 +1,9 @@
 # TCP networking
 
-The initial provider uses Linux sockets for TCP/IP and ordinary Eido code for
-resource orchestration, options, validation and complete-transfer loops. No
-default arguments, field defaults, overloads, scheduler, exceptions or protocol
-implementation were added. The unused experimental frame APIs have been removed.
+The hosted provider uses OS TCP/IP through Nim's native networking bindings
+and ordinary Eido code for orchestration, options, validation and complete
+transfers. Compute and I/O tasks can suspend through the concurrency compiler
+bridge; ordinary callers retain a synchronous ABI. No new syntax is required.
 
 ## Public API
 
@@ -133,12 +133,13 @@ methods return detached snapshots and remain useful after close.
 
 ## Status values
 
-These are portable status values, not native errno values. The unused frame-only values -2 and -4 are retired; the retained status numbers are unchanged.
+These are portable status values, not native errno values. Existing status numbers are unchanged; -2 now means cancellation and -18 means busy. The unused frame-only value -4 remains retired.
 
 | Value | NetworkStatus method |
 | --- | --- |
 | 0 | success |
 | -1 | wouldBlock |
+| -2 | cancelled |
 | -3 | closed |
 | -5 | invalidBuffer |
 | -6 | invalidAddress |
@@ -153,10 +154,27 @@ These are portable status values, not native errno values. The unused frame-only
 | -15 | endOfStream |
 | -16 | ioError |
 | -17 | unsupported |
+| -18 | busy |
 
-The initial synchronous provider delegates socket creation, resolution, connect, bind, listen, accept, options, send, receive and close to Nim standard net/nativesockets APIs. Existing Nim POSIX bindings provide poll and half-close, with monotonic deadlines, interrupted-operation retries and SIGPIPE suppression. No embedded C implementation or native socket registry is needed. Linux is the supported provider; non-Linux acquisition reports
-unsupported. Address resolution and native sockaddr/error handling are platform
-operations, not Eido compiler semantics.
+The provider delegates socket operations to Nim net/nativesockets and existing
+platform bindings. Linux, Windows and macOS paths have passed Nim target
+semantic checks; only Linux has been executed. Address resolution and native
+sockaddr/error handling remain platform operations.
+
+A connection permits one active reader and one active writer, and a listener
+permits one active accept. Competing same-direction operations return busy.
+A close marks the handle closed, wakes waiters and defers native descriptor
+release until active leases end, preventing descriptor-reuse races. Callers
+must keep borrowed Storage live until the transfer returns.
+
+Compute/I/O task reads, writes and accepts use immediate nonblocking attempts
+and park on readiness, cancellation, or deadline. A separate runtime supervisor
+observes registered sockets without occupying compute/I/O workers. Connect and
+listen submit primitive native jobs to the configured blocking-worker pool;
+without a blocking worker they return unsupported. Cancellation during an
+OS resolution/connect job is cooperative: the continuation awaits the job's
+completion and closes any acquired descriptor before returning cancelled.
+Ordinary calls use the direct native ABI.
 
 ## Testing and limitations
 
@@ -167,6 +185,9 @@ write backpressure, options snapshots, rejection of strided buffers, half-close,
 invalid options/address, address-in-use and refusal, idempotent closure and
 descriptor counts after repeated acquisition/close.
 
-Single-threaded use only. UDP, readiness APIs, thread safety, automatic resource
-cleanup, TLS, common file/stream helpers and Eido-managed protocols are later
-increments. No connection throughput claims have been benchmarked.
+The concurrent TCP fixture exercises single-worker loopback echo, concurrent
+CPU work and closure during suspended accept under both standard memory
+policies. UDP, public readiness APIs, automatic resource cleanup, TLS, common
+file/stream helpers and Eido-managed protocols are later increments. The
+initial reactor scans registered sockets; it is not yet a batched scalable
+selector implementation. No connection throughput claim is made.

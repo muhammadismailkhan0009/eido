@@ -1,0 +1,7 @@
+class MinimalSleep implements TaskBody<Int> {
+ Int milliseconds; Int value;
+ function run() returns TaskResult<Int> {
+  if (Execution.sleep(self.milliseconds) != 0) { return TaskResults<Int>.cancelled(); }
+  return TaskResults<Int>.success(self.value);
+ }
+}

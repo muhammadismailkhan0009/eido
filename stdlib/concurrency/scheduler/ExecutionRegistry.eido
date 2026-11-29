@@ -1,0 +1,18 @@
+class ExecutionRegistry {
+ ExecutionLink? ExecutionRegistry.head = none;
+ function find(Int identity) returns ExecutionLink? {
+  var node = ref ExecutionRegistry.head;
+  while (true) { var present3 = false; if node exists { set present3 = true; if (node.identity == identity) { return TaskValues<ExecutionLink>.present(node); } set node = ref node.next; } if (not present3) { break; } }
+  return none;
+ }
+ function remove(Int identity) {
+  var node = ref ExecutionRegistry.head; var previous = ExecutionLink.absent();
+  while (true) { var present2 = false; if node exists { set present2 = true;
+   if (node.identity == identity) {
+    var present1 = false; if previous exists { set present1 = true; previous.putNext(node.next); } if (not present1) { set ExecutionRegistry.head = ref node.next; }
+    return;
+   }
+   set previous = ref node; set node = ref node.next;
+  } if (not present2) { break; } }
+ }
+}

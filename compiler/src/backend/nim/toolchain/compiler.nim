@@ -26,7 +26,7 @@ proc compileWithNim*(
       writeGeneratedNim(outputPath, nimSource)
 
   let nimCompiler = getEnv("NIM", "nim")
-  var compilerArgs = @["c", "-d:release"]
+  var compilerArgs = @["c", "-d:release", "--threads:on"]
   if memoryMode.len > 0:
     compilerArgs.add "--mm:" & memoryMode
   compilerArgs.add "--path:" & nativeSupportPath()

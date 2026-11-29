@@ -1,0 +1,4 @@
+class ZeroFailureTask implements TaskBody<Int> {
+ Int code;
+ function run() returns TaskResult<Int> { return TaskResults<Int>.failed(self.code); }
+}

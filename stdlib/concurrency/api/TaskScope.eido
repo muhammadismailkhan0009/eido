@@ -1,0 +1,6 @@
+interface TaskScope {
+    function id() returns Int;
+    function activeTasks() returns Int;
+    function isCancellationRequested() returns Bool;
+    function cancel();
+}

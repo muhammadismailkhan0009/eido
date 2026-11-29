@@ -1,0 +1,29 @@
+function main() returns Int {
+    var control = Storage<Int>.allocate(TaskTransitions.slots());
+    TaskTransitions.initialize(control);
+    if (not TaskTransitions.claim(control)) { return 1; }
+    if (TaskTransitions.claim(control)) { return 2; }
+    var first = TaskTransitions.beginWait(control);
+    if (first != 1) { return 3; }
+    // Notification between registration and parking.
+    if (TaskTransitions.wake(control, first, 0) != TaskTransitions.deferred()) { return 4; }
+    if (TaskTransitions.claim(control)) { return 5; }
+    if (TaskTransitions.wake(control, first, -3) != TaskTransitions.ignored()) { return 6; }
+    if (TaskTransitions.commitWait(control) != TaskTransitions.enqueue()) { return 7; }
+    if (TaskTransitions.commitWait(control) != TaskTransitions.ignored()) { return 8; }
+    if (not TaskTransitions.claim(control)) { return 9; }
+    if (TaskTransitions.outcome(control) != 0) { return 10; }
+    var second = TaskTransitions.beginWait(control);
+    if (second != 2) { return 11; }
+    if (TaskTransitions.commitWait(control) != TaskTransitions.deferred()) { return 12; }
+    if (TaskTransitions.wake(control, first, -3) != TaskTransitions.ignored()) { return 13; }
+    if (TaskTransitions.requestCancellation(control) != TaskTransitions.enqueue()) { return 14; }
+    if (TaskTransitions.wake(control, second, 0) != TaskTransitions.ignored()) { return 15; }
+    if (not TaskTransitions.claim(control)) { return 16; }
+    if (TaskTransitions.outcome(control) != -2) { return 17; }
+    if (TaskTransitions.beginWait(control) != -2) { return 18; }
+    if (not TaskTransitions.complete(control, -2)) { return 19; }
+    if (TaskTransitions.claim(control)) { return 20; }
+    Storage<Int>.release(control);
+    return 0;
+}

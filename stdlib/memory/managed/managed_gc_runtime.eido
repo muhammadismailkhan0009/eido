@@ -1,8 +1,31 @@
 // SDK default managed-memory runtime policy written in Eido over Storage.
 class ManagedGcRuntime {
-    Int ManagedGcRuntime.heapHead = 0;
-    Int ManagedGcRuntime.collectionThreshold = 64;
-    Int ManagedGcRuntime.temporaryDepth = 0;
+    // Active mutator count. The generic compiler coordinator calls collection
+    // only after every registered execution context has quiesced.
+    Int ManagedGcRuntime.concurrentContexts = 0;
+    Int ManagedGcRuntime.registeredContexts = 0;
+    function contextEnter(Int contextId) {
+        set ManagedGcRuntime.concurrentContexts = ManagedGcRuntime.concurrentContexts + 1;
+        set ManagedGcRuntime.registeredContexts = ManagedGcRuntime.registeredContexts + 1;
+    }
+    function contextLeave(Int contextId) {
+        require { ManagedGcRuntime.concurrentContexts > 0; }
+        set ManagedGcRuntime.concurrentContexts = ManagedGcRuntime.concurrentContexts - 1;
+        set ManagedGcRuntime.registeredContexts = ManagedGcRuntime.registeredContexts - 1;
+        MemoryValueRegistry.returnLocal();
+        ManagedHeapAllocator.returnLocal();
+    }
+    function contextSuspend(Int contextId) {
+        require { ManagedGcRuntime.concurrentContexts > 0; }
+        set ManagedGcRuntime.concurrentContexts = ManagedGcRuntime.concurrentContexts - 1;
+    }
+    function contextResume(Int contextId) {
+        set ManagedGcRuntime.concurrentContexts = ManagedGcRuntime.concurrentContexts + 1;
+    }
+
+    Storage<Int> ManagedGcRuntime.work = Storage<Int>.allocate(64);
+    Int ManagedGcRuntime.workCapacity = 64;
+    Int ManagedGcRuntime.workCount = 0;
 
     function headerAlignment() returns Int {
         var alignment = Storage<Int>.alignment();
@@ -12,21 +35,9 @@ class ManagedGcRuntime {
         return alignment;
     }
 
-    function nextOffset() returns Int { return 0; }
-    function markedOffset() returns Int {
-        return Alignment.alignUp(Storage<Int>.size(), Storage<Bool>.alignment());
-    }
-    function invariantDepthOffset() returns Int {
-        return Alignment.alignUp(
-            ManagedGcRuntime.markedOffset() + Storage<Bool>.size(),
-            Storage<Int>.alignment()
-        );
-    }
-    function payloadOffsetFieldOffset() returns Int {
-        return ManagedGcRuntime.invariantDepthOffset() + Storage<Int>.size();
-    }
+    function markedOffset() returns Int { return 0; }
     function payloadSizeOffset() returns Int {
-        return ManagedGcRuntime.payloadOffsetFieldOffset() + Storage<Int>.size();
+        return Alignment.alignUp(Storage<Bool>.size(), Storage<Int>.alignment());
     }
     function totalSizeOffset() returns Int {
         return ManagedGcRuntime.payloadSizeOffset() + Storage<Int>.size();
@@ -86,14 +97,8 @@ class ManagedGcRuntime {
         Int typeId
     ) returns Int {
         var allocation = Storage<Byte>.address(backing);
-        var nextSlot = Storage<Int>.viewAt(backing, ManagedGcRuntime.nextOffset());
-        Storage<Int>.write(nextSlot, 0, ManagedGcRuntime.heapHead);
         var markedSlot = Storage<Bool>.viewAt(backing, ManagedGcRuntime.markedOffset());
         Storage<Bool>.write(markedSlot, 0, false);
-        var invariantSlot = Storage<Int>.viewAt(backing, ManagedGcRuntime.invariantDepthOffset());
-        Storage<Int>.write(invariantSlot, 0, 0);
-        var payloadOffsetSlot = Storage<Int>.viewAt(backing, ManagedGcRuntime.payloadOffsetFieldOffset());
-        Storage<Int>.write(payloadOffsetSlot, 0, payloadOffset);
         var payloadSizeSlot = Storage<Int>.viewAt(backing, ManagedGcRuntime.payloadSizeOffset());
         Storage<Int>.write(payloadSizeSlot, 0, payloadSize);
         var totalSizeSlot = Storage<Int>.viewAt(backing, ManagedGcRuntime.totalSizeOffset());
@@ -125,116 +130,126 @@ class ManagedGcRuntime {
             backing, payloadOffset, payloadSize, totalSize, typeId
         );
         var identity = allocation + payloadOffset;
-        set ManagedGcRuntime.heapHead = identity;
-        ManagedIdentityIndex.add(identity);
+        ManagedHeapAllocator.publish(allocation, identity);
         return identity;
     }
 
-    function next(Int allocation) returns Int { return ManagedGcRuntime.readInt(allocation, ManagedGcRuntime.nextOffset()); }
-    function setNext(Int allocation, Int nextAllocation) { ManagedGcRuntime.writeInt(allocation, ManagedGcRuntime.nextOffset(), nextAllocation); }
     function marked(Int allocation) returns Bool { return ManagedGcRuntime.readBool(allocation, ManagedGcRuntime.markedOffset()); }
     function setMarked(Int allocation, Bool value) { ManagedGcRuntime.writeBool(allocation, ManagedGcRuntime.markedOffset(), value); }
     function payloadSize(Int allocation) returns Int { return ManagedGcRuntime.readInt(allocation, ManagedGcRuntime.payloadSizeOffset()); }
     function typeId(Int allocation) returns Int { return ManagedGcRuntime.readInt(allocation, ManagedGcRuntime.typeIdOffset()); }
 
+    // Worklist tracing is iterative and does not consume native stack depth.
     function mark(Int allocation) {
         if (allocation == 0 or not ManagedIdentityIndex.contains(allocation)) { return; }
         if (ManagedGcRuntime.marked(allocation)) { return; }
         ManagedGcRuntime.setMarked(allocation, true);
-
-        var typeId = ManagedGcRuntime.typeId(allocation);
-        var count = MemoryTypeRegistry.fieldCount(typeId);
-        if (count == 0) { return; }
-        var payload = Storage<Byte>.borrowAddress(
-            allocation,
-            1,
-            ManagedGcRuntime.payloadSize(allocation)
-        );
-        var index = 0;
-        while (index < count) {
-            if (MemoryTypeRegistry.fieldContainsIdentity(typeId, index)) {
-                var offset = MemoryTypeRegistry.fieldOffset(typeId, index);
-                var slot = Storage<Int>.viewAt(payload, offset);
-                ManagedGcRuntime.mark(Storage<Int>.read(slot, 0));
+        if (ManagedGcRuntime.workCount == ManagedGcRuntime.workCapacity) {
+            var size = ManagedGcRuntime.workCapacity * 2;
+            var replacement = Storage<Int>.allocate(size);
+            var index = 0;
+            while (index < ManagedGcRuntime.workCount) {
+                Storage<Int>.write(replacement, index, Storage<Int>.read(ManagedGcRuntime.work, index));
+                set index = index + 1;
             }
-            set index = index + 1;
+            Storage<Int>.release(ManagedGcRuntime.work);
+            set ManagedGcRuntime.work = replacement;
+            set ManagedGcRuntime.workCapacity = size;
         }
+        Storage<Int>.write(ManagedGcRuntime.work, ManagedGcRuntime.workCount, allocation);
+        set ManagedGcRuntime.workCount = ManagedGcRuntime.workCount + 1;
     }
 
     function markRoots() {
-        var index = 0;
-        var limit = MemoryValueRegistry.highWaterMark();
-        while (index < limit) {
-            if (MemoryValueRegistry.isActive(index)) {
-                ManagedGcRuntime.mark(MemoryValueRegistry.valueAt(index));
+        var chunk = MemoryValueRegistry.firstChunk();
+        while (chunk != 0) {
+            var index = 0;
+            while (index < 256) {
+                ManagedGcRuntime.mark(MemoryValueRegistry.valueAt(chunk + 16 + index * 16));
+                set index = index + 1;
             }
-            set index = index + 1;
+            set chunk = MemoryValueRegistry.nextChunk(chunk);
         }
     }
-
+    function trace() {
+        var cursor = 0;
+        while (cursor < ManagedGcRuntime.workCount) {
+            var allocation = Storage<Int>.read(ManagedGcRuntime.work, cursor);
+            var typeId = ManagedGcRuntime.typeId(allocation);
+            var count = MemoryTypeRegistry.fieldCount(typeId);
+            if (count == 0) { set cursor = cursor + 1; continue; }
+            var payload = Storage<Byte>.borrowAddress(allocation, 1, ManagedGcRuntime.payloadSize(allocation));
+            var index = 0;
+            while (index < count) {
+                if (MemoryTypeRegistry.fieldContainsIdentity(typeId, index)) {
+                    var offset = MemoryTypeRegistry.fieldOffset(typeId, index);
+                    var slot = Storage<Int>.viewAt(payload, offset);
+                    ManagedGcRuntime.mark(Storage<Int>.read(slot, 0));
+                }
+                set index = index + 1;
+            }
+            set cursor = cursor + 1;
+        }
+    }
+    function rebuildIndex() {
+        ManagedIdentityIndex.reset();
+        var region = ManagedHeapAllocator.firstRegion();
+        while (region != 0) {
+            var index = 0;
+            while (index < ManagedHeapAllocator.used(region)) {
+                var identity = ManagedHeapAllocator.identityAt(region, index);
+                if (identity != 0) { ManagedIdentityIndex.add(identity); }
+                set index = index + 1;
+            }
+            set region = ManagedHeapAllocator.nextRegion(region);
+        }
+    }
     function sweep() {
-        var previous = 0;
-        var current = ManagedGcRuntime.heapHead;
-        while (current != 0) {
-            var nextAllocation = ManagedGcRuntime.next(current);
-            if (ManagedGcRuntime.marked(current)) {
-                ManagedGcRuntime.setMarked(current, false);
-                set previous = current;
-            } else {
-                if (previous == 0) { set ManagedGcRuntime.heapHead = nextAllocation; }
-                else { ManagedGcRuntime.setNext(previous, nextAllocation); }
-                var totalSize = ManagedGcRuntime.readInt(current, ManagedGcRuntime.totalSizeOffset());
-                ManagedIdentityIndex.remove(current);
-                ManagedHeapAllocator.release(
-                    ManagedGcRuntime.headerAddress(current),
-                    totalSize
-                );
+        var region = ManagedHeapAllocator.firstRegion();
+        while (region != 0) {
+            var index = 0;
+            while (index < ManagedHeapAllocator.used(region)) {
+                var identity = ManagedHeapAllocator.identityAt(region, index);
+                if (identity != 0) {
+                    if (ManagedGcRuntime.marked(identity)) { ManagedGcRuntime.setMarked(identity, false); }
+                    else {
+                        var totalSize = ManagedGcRuntime.readInt(identity, ManagedGcRuntime.totalSizeOffset());
+                        ManagedHeapAllocator.release(ManagedGcRuntime.headerAddress(identity), totalSize);
+                    }
+                }
+                set index = index + 1;
             }
-            set current = nextAllocation;
+            set region = ManagedHeapAllocator.nextRegion(region);
         }
     }
-
     function collect() {
+        set ManagedGcRuntime.workCount = 0;
+        ManagedGcRuntime.rebuildIndex();
         ManagedGcRuntime.markRoots();
+        ManagedGcRuntime.trace();
         ManagedGcRuntime.sweep();
-        var nextThreshold = ManagedHeapAllocator.allocationCount() * 2 + 1;
-        if (nextThreshold < 64) { set nextThreshold = 64; }
-        set ManagedGcRuntime.collectionThreshold = nextThreshold;
+        var workers = ManagedGcRuntime.registeredContexts + 0;
+        if (workers < 1) { set workers = 1; }
+        var budget = ManagedHeapAllocator.allocationCount() / workers + 256;
+        ManagedHeapAllocator.finishCollection(budget);
     }
-
-    function temporaryEnter() { set ManagedGcRuntime.temporaryDepth = ManagedGcRuntime.temporaryDepth + 1; }
-    function temporaryLeave() { set ManagedGcRuntime.temporaryDepth = ManagedGcRuntime.temporaryDepth - 1; }
-
+    function temporaryEnter() { NativeMemoryLocal.setSlot(2, NativeMemoryLocal.slot(2) + 1); }
+    function temporaryLeave() { NativeMemoryLocal.setSlot(2, NativeMemoryLocal.slot(2) - 1); }
     function executionBoundary() {
-        if (
-            ManagedGcRuntime.temporaryDepth == 0 and
-            ManagedHeapAllocator.allocationCount() >= ManagedGcRuntime.collectionThreshold
-        ) {
+        if (ManagedGcRuntime.concurrentContexts == 0 and NativeMemoryLocal.slot(2) == 0 and NativeMemoryLocal.requested()) {
             ManagedGcRuntime.collect();
         }
     }
-
-    function invariantEnter(Int allocation) {
-        if (not ManagedIdentityIndex.contains(allocation)) { return; }
-        var depth = ManagedGcRuntime.readInt(allocation, ManagedGcRuntime.invariantDepthOffset());
-        ManagedGcRuntime.writeInt(allocation, ManagedGcRuntime.invariantDepthOffset(), depth + 1);
-    }
-    function invariantLeave(Int allocation) {
-        if (not ManagedIdentityIndex.contains(allocation)) { return; }
-        var depth = ManagedGcRuntime.readInt(allocation, ManagedGcRuntime.invariantDepthOffset());
-        ManagedGcRuntime.writeInt(allocation, ManagedGcRuntime.invariantDepthOffset(), depth - 1);
-    }
-    function invariantClear(Int allocation) returns Bool {
-        if (not ManagedIdentityIndex.contains(allocation)) { return true; }
-        return ManagedGcRuntime.readInt(allocation, ManagedGcRuntime.invariantDepthOffset()) == 0;
-    }
+    function invariantEnter(Int allocation) { NativeMemoryLocal.pushInvariant(allocation); }
+    function invariantLeave(Int allocation) { NativeMemoryLocal.popInvariant(allocation); }
+    function invariantClear(Int allocation) returns Bool { return not NativeMemoryLocal.hasInvariant(allocation); }
     function allocationCount() returns Int { return ManagedHeapAllocator.allocationCount(); }
-
     function shutdown() {
         MemoryValueRegistry.clear();
         ManagedGcRuntime.collect();
         MemoryValueRegistry.shutdown();
         ManagedIdentityIndex.shutdown();
         MemoryTypeRegistry.shutdown();
+        Storage<Int>.release(ManagedGcRuntime.work);
     }
 }

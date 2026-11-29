@@ -1,0 +1,14 @@
+class RendezvousSender implements TaskBody<Int> {
+ Channel<Int> channel; Barrier barrier; AtomicInt counter; Mutex mutex;
+ function run() returns TaskResult<Int> {
+  var index = 0;
+  while (index < 100) {
+   if (self.barrier.arriveAndWaitFor(5000) != 0) { return TaskResults<Int>.failed(40); }
+   if (self.channel.sendFor(index, 5000) != 0) { return TaskResults<Int>.failed(41); }
+   if (self.mutex.lockFor(5000) != 0) { return TaskResults<Int>.failed(42); }
+   self.counter.store(self.counter.load() + 1); self.mutex.unlock();
+   set index = index + 1;
+  }
+  return TaskResults<Int>.success(index);
+ }
+}

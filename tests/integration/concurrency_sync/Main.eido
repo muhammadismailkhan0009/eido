@@ -1,0 +1,74 @@
+function main() returns Int {
+    var mutex = Mutexes.create();
+    if (mutex.lock() != 0) { return 1; }
+    if (mutex.tryLock()) { return 2; }
+    if (mutex.lockFor(0) != -7) { return 3; }
+    if (mutex.close() != -10) { return 4; }
+    mutex.unlock();
+    if (not mutex.tryLock()) { return 5; }
+    mutex.unlock();
+    if (mutex.close() != 0 or mutex.lock() != -5) { return 6; }
+
+    var semaphore = Semaphores.create(1, 3);
+    if (not semaphore.tryAcquire(1)) { return 7; }
+    if (semaphore.acquireFor(1, 2) != -3) { return 8; }
+    if (semaphore.release(3) != 0 or semaphore.available() != 3) { return 9; }
+    if (semaphore.release(1) != -7) { return 10; }
+    if (semaphore.acquire(2) != 0 or semaphore.available() != 1) { return 11; }
+    if (semaphore.close() != 0 or semaphore.acquire(1) != -5) { return 12; }
+
+    var event = Events.create(false);
+    if (event.waitFor(1) != -3 or event.isSignalled()) { return 13; }
+    event.signal();
+    if (event.waitFor(0) != 0 or not event.isSignalled()) { return 14; }
+    event.reset();
+    if (event.waitFor(0) != -3) { return 15; }
+    if (event.close() != 0 or event.wait() != -5) { return 16; }
+
+    var latch = Latches.create(2);
+    latch.countDown();
+    if (latch.remaining() != 1 or latch.waitFor(1) != -3) { return 17; }
+    latch.countDown();
+    latch.countDown();
+    if (latch.remaining() != 0 or latch.wait() != 0) { return 18; }
+    if (latch.close() != 0 or latch.wait() != -5) { return 19; }
+
+    var barrier = Barriers.create(1);
+    if (barrier.arriveAndWait() != 0 or barrier.arriveAndWaitFor(0) != 0) { return 20; }
+    if (barrier.close() != 0 or barrier.arriveAndWait() != -5) { return 21; }
+    var broken = Barriers.create(2);
+    if (broken.arriveAndWaitFor(1) != -3 or broken.arriveAndWaitFor(1) != -3) { return 22; }
+    if (broken.close() != 0) { return 23; }
+    var channel = Channels<Int>.create(2);
+    if (channel.tryReceive().status != -6) { return 24; }
+    if (channel.trySend(17) != 0 or channel.send(29) != 0) { return 25; }
+    if (channel.size() != 2 or channel.trySend(45) != -6) { return 26; }
+    if (channel.sendFor(45, 1) != -3) { return 27; }
+    var first = channel.receive();
+    if first.value exists { if (first.value != 17) { return 28; } }
+    if (first.status != 0) { return 29; }
+    if (channel.close() != 0 or channel.trySend(45) != -5) { return 30; }
+    var second = channel.receive();
+    if second.value exists { if (second.value != 29) { return 31; } }
+    if (second.status != 0 or channel.receive().status != -5) { return 32; }
+    var rendezvous = Channels<Int>.create(0);
+    if (rendezvous.trySend(1) != -6 or rendezvous.sendFor(1, 1) != -3) { return 33; }
+    if (rendezvous.receiveFor(1).status != -3 or rendezvous.close() != 0) { return 34; }
+    var options = RuntimeOptions.defaults();
+    options.setComputeWorkers(1); options.setIoWorkers(0); options.setBlockingWorkers(0); options.setMaxDedicatedThreads(0);
+    var opened = Runtimes.create(options);
+    if opened.runtime exists {
+        var pair = Channels<Int>.create(0);
+        var gate = Barriers.create(2);
+        var guard = Mutexes.create();
+        var counter = AtomicInts.create(0);
+        var outcome = Scopes<Int>.run(opened.runtime, RendezvousScope { channel = pair; barrier = gate; counter = counter; mutex = guard; }, ScopeOptions.defaults());
+        var stopped = opened.runtime.shutdown();
+        var closed = pair.close() + gate.close() + guard.close();
+        counter.close();
+        if (stopped != 0 or closed != 0) { return 35; }
+        if outcome.value exists { if (outcome.value == 200) { return 0; } }
+        return 36;
+    }
+    return 37;
+}

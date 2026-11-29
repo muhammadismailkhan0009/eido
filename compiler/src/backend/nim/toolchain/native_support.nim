@@ -15,7 +15,7 @@ proc publishEmbeddedSource(path, source: string) =
 ## Materializes the compiler-embedded native support into a content-versioned SDK cache.
 proc materializeEmbeddedNativeSupport(): string =
   let sdkCache = getCacheDir("eido")
-  let directory = sdkCache / "native" / ("nim-" & $hash(BuiltinNativeSupportSource & BuiltinStorageSupportSource & BuiltinSocketSupportSource))
+  let directory = sdkCache / "native" / ("nim-" & $hash(BuiltinNativeSupportSource & BuiltinStorageSupportSource & BuiltinSocketSupportSource & BuiltinConcurrencySupportSource))
   createDir(sdkCache)
   createDir(sdkCache / "native")
   createDir(directory)
@@ -27,6 +27,8 @@ proc materializeEmbeddedNativeSupport(): string =
   publishEmbeddedSource(storageFile, BuiltinStorageSupportSource)
 
   publishEmbeddedSource(directory / "eido_native_sockets.nim", BuiltinSocketSupportSource)
+
+  publishEmbeddedSource(directory / "eido_native_concurrency.nim", BuiltinConcurrencySupportSource)
 
   directory
 

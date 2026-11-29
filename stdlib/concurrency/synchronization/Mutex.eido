@@ -1,0 +1,7 @@
+interface Mutex {
+    function lock() returns Int;
+    function lockFor(Int timeoutMs) returns Int;
+    function tryLock() returns Bool;
+    function unlock();
+    function close() returns Int;
+}

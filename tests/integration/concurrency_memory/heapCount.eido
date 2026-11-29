@@ -1,0 +1,2 @@
+// Integration harness injects this read-only, policy-locked heap observation.
+native function heapCount() returns Int;

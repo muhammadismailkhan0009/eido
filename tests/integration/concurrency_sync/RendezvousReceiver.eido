@@ -1,0 +1,18 @@
+class RendezvousReceiver implements TaskBody<Int> {
+ Channel<Int> channel; Barrier barrier; AtomicInt counter; Mutex mutex;
+ function run() returns TaskResult<Int> {
+  var index = 0;
+  while (index < 100) {
+   if (self.barrier.arriveAndWaitFor(5000) != 0) { return TaskResults<Int>.failed(43); }
+   var item = self.channel.receiveFor(5000);
+   if (item.status != 0) { return TaskResults<Int>.failed(44); }
+   var good = false;
+   if item.value exists { set good = item.value == index; }
+   if (not good) { return TaskResults<Int>.failed(45); }
+   if (self.mutex.lockFor(5000) != 0) { return TaskResults<Int>.failed(46); }
+   self.counter.store(self.counter.load() + 1); self.mutex.unlock();
+   set index = index + 1;
+  }
+  return TaskResults<Int>.success(index);
+ }
+}

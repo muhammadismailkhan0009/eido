@@ -3,6 +3,19 @@
 // Unreachable cycles keep positive internal counts and are intentionally not reclaimed
 // until process shutdown, matching the classic limitation of simple reference counting.
 class RcRuntime {
+    // Active mutator count. The generic compiler coordinator calls collection
+    // only after every registered execution context has quiesced.
+    Int RcRuntime.concurrentContexts = 0;
+    function contextEnter(Int contextId) {
+        set RcRuntime.concurrentContexts = RcRuntime.concurrentContexts + 1;
+    }
+    function contextLeave(Int contextId) {
+        require { RcRuntime.concurrentContexts > 0; }
+        set RcRuntime.concurrentContexts = RcRuntime.concurrentContexts - 1;
+    }
+    function contextSuspend(Int contextId) { RcRuntime.contextLeave(contextId); }
+    function contextResume(Int contextId) { RcRuntime.contextEnter(contextId); }
+
     Int RcRuntime.heapHead = 0;
     Int RcRuntime.liveObjects = 0;
     Int RcRuntime.boundaryReclaimed = 0;
@@ -240,6 +253,7 @@ class RcRuntime {
     }
 
     function executionBoundary() {
+        if (RcRuntime.concurrentContexts != 0) { return; }
         RcRuntime.reclaimAcyclic(true);
     }
 

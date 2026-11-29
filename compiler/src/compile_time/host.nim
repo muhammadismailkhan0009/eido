@@ -171,7 +171,8 @@ proc phaseFingerprint(
     content.add "\n" & phaseSource.entry & "\n" & phaseSource.text
   $hash(content & "\n" & nativeSupport & "\n" &
     BuiltinStorageSource & BuiltinAlignmentSource & BuiltinStringRuntimeSource &
-    BuiltinStorageSupportSource & "\n" & BuiltinNativeSupportSource)
+    BuiltinStorageSupportSource & "\n" & BuiltinNativeSupportSource &
+    BuiltinSocketSupportSource & BuiltinConcurrencySupportSource)
 
 ## Builds or reuses one cached build-machine executable for an Eido phase.
 proc materializePhaseExecutable(

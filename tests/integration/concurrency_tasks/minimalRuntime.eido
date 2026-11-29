@@ -1,0 +1,51 @@
+function minimalRuntime() returns Int {
+ var options = RuntimeOptions.defaults();
+ options.setComputeWorkers(1); options.setIoWorkers(1); options.setBlockingWorkers(1);
+ options.setMaxDedicatedThreads(1); options.setMaxPendingTasks(4);
+ var opened = Runtimes.create(options);
+ if opened.runtime exists {
+  var runtime = opened.runtime;
+  var a = Tasks<Int>.cpu(runtime, ConstantTask { value = 21; });
+  var b = Tasks<Int>.io(runtime, MinimalSleep { milliseconds = 200; value = 22; });
+  var c = Tasks<Int>.blocking(runtime, ConstantTask { value = 23; });
+  var d = Tasks<Int>.dedicated(runtime, ConstantTask { value = 24; });
+  var ar = a.join(); var cr = c.join(); var dr = d.join();
+  if (not minimalValue(ar, 21)) { return 101; }
+  if (not minimalValue(cr, 23)) { return 102; }
+  if (not minimalValue(dr, 24)) { return 103; }
+  var timeout = b.joinFor(0);
+  if (timeout.status != TaskStatus.timedOut() and timeout.status != 0) { return 104; }
+  var br = b.join();
+  if (not minimalValue(br, 22)) { return 105; }
+  var fail = Tasks<Int>.cpu(runtime, ZeroFailureTask { code = 9; });
+  var sibling = Tasks<Int>.cpu(runtime, ConstantTask { value = 7; });
+  var failed = fail.join(); var succeeded = sibling.join();
+  if (failed.status != -1 or failed.errorCode != 9) { return 106; }
+  if (not minimalValue(succeeded, 7)) { return 107; }
+  var nested = Tasks<Int>.cpu(runtime, MinimalNested { runtime = runtime; });
+  var nr = nested.joinFor(5000);
+  if (not minimalValue(nr, 42)) { return 108; }
+  var invalid = Tasks<Int>.blocking(runtime, MinimalSleep { milliseconds = 1; value = 2; });
+  if (invalid.join().status != TaskStatus.unsupported() or not invalid.isDone() or invalid.cancel()) { return 109; }
+  var w = Tasks<Int>.io(runtime, MinimalSleep { milliseconds = 5000; value = 1; });
+  var x = Tasks<Int>.io(runtime, MinimalSleep { milliseconds = 5000; value = 2; });
+  var y = Tasks<Int>.io(runtime, MinimalSleep { milliseconds = 5000; value = 3; });
+  var z = Tasks<Int>.io(runtime, MinimalSleep { milliseconds = 5000; value = 4; });
+  var rejected = Tasks<Int>.cpu(runtime, ConstantTask { value = 1; });
+  if (rejected.join().status != TaskStatus.rejected() or not rejected.isDone() or rejected.id() != 0) { return 110; }
+  if (runtime.shutdown() != TaskStatus.busy()) { return 111; }
+  if (w.joinFor(0).status != TaskStatus.timedOut() or w.result().status == 0) { return 112; }
+  w.cancel(); x.cancel(); y.cancel(); z.cancel();
+  if (w.join().status != TaskStatus.cancelled() or x.join().status != TaskStatus.cancelled() or y.join().status != TaskStatus.cancelled() or z.join().status != TaskStatus.cancelled()) { return 113; }
+  if (runtime.shutdown() != 0) { return 114; }
+  var closed = Tasks<Int>.cpu(runtime, ConstantTask { value = 1; });
+  if (closed.join().status != TaskStatus.closed() or closed.joinFor(-2).status != TaskStatus.invalid()) { return 115; }
+  return 0;
+ }
+ return 116;
+}
+
+function minimalValue(TaskResult<Int> result, Int expected) returns Bool {
+ if result.value exists { return result.status == 0 and result.value == expected; }
+ return false;
+}

@@ -1,0 +1,5 @@
+class AtomicBools {
+    function create(Bool initial) returns AtomicBool {
+        return StorageAtomicBool.create(initial);
+    }
+}

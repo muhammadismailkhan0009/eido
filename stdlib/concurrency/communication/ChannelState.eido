@@ -1,0 +1,154 @@
+class ChannelState<T> implements Channel<T> {
+    Int limit;
+    Bool closed;
+    Int sequence;
+    ChannelQueue<T> buffered;
+    ChannelQueue<T> senders;
+    ChannelQueue<T> receivers;
+
+    function nextTicket() returns Int {
+        set self.sequence = self.sequence + 1;
+        return self.sequence;
+    }
+    function capacity() returns Int { return self.limit; }
+    function size() returns Int {
+        NativeScheduler.acquire();
+        var count = self.buffered.entries + 0;
+        NativeScheduler.release();
+        return count;
+    }
+    function send(T value) returns Int { return self.sendWithin(value, -1, false); }
+    function sendFor(T value, Int timeoutMs) returns Int {
+        if (timeoutMs < 0) { return -7; }
+        return self.sendWithin(value, timeoutMs, false);
+    }
+    function trySend(T value) returns Int { return self.sendWithin(value, 0, true); }
+
+    function sendWithin(T value, Int timeoutMs, Bool immediate) returns Int {
+        var started = SyncWait.now();
+        if (not immediate and Execution.isCancellationRequested()) { return -2; }
+        NativeScheduler.acquire();
+        if (self.closed) { NativeScheduler.release(); return -5; }
+        var receiver = self.receivers.pop();
+        if receiver exists {
+            receiver.deliver(TaskResults<T>.success(value)); NativeScheduler.notifyChange();
+            NativeScheduler.release();
+            return 0;
+        }
+        if (self.buffered.entries < self.limit) {
+            var bufferedNode = ChannelRecord<T> {
+                ticketNumber = self.nextTicket(); statusCode = 0;
+                payload = TaskResults<T>.success(value); following = none;
+            };
+            self.buffered.push(bufferedNode); NativeScheduler.notifyChange();
+            NativeScheduler.release();
+            return 0;
+        }
+        if (immediate) { NativeScheduler.release(); return -6; }
+        var pending = ChannelRecord<T> {
+            ticketNumber = self.nextTicket(); statusCode = -6;
+            payload = TaskResults<T>.success(value); following = none;
+        };
+        self.senders.push(pending); NativeScheduler.notifyChange();
+        NativeScheduler.release();
+        while (true) {
+            var change = NativeScheduler.generation();
+            NativeScheduler.acquire();
+            var status = pending.outcome();
+            NativeScheduler.release();
+            if (status != -6) { return status; }
+            set status = SyncWait.retry(started, timeoutMs, change);
+            if (status != 0) {
+                NativeScheduler.acquire();
+                var outcome = pending.outcome();
+                if (outcome == -6) {
+                    self.senders.remove(pending.ticket());
+                    pending.finish(status); NativeScheduler.notifyChange();
+                    set outcome = status;
+                }
+                NativeScheduler.release();
+                return outcome;
+            }
+        }
+        return -7;
+    }
+
+    function receive() returns ReceiveResult<T> { return self.receiveWithin(-1, false); }
+    function receiveFor(Int timeoutMs) returns ReceiveResult<T> {
+        if (timeoutMs < 0) { return ReceiveResult<T> { status = -7; value = none; }; }
+        return self.receiveWithin(timeoutMs, false);
+    }
+    function tryReceive() returns ReceiveResult<T> { return self.receiveWithin(0, true); }
+    function receiveWithin(Int timeoutMs, Bool immediate) returns ReceiveResult<T> {
+        var started = SyncWait.now();
+        if (not immediate and Execution.isCancellationRequested()) {
+            return ReceiveResult<T> { status = -2; value = none; };
+        }
+        NativeScheduler.acquire();
+        var first = self.buffered.pop();
+        if first exists {
+            NativeScheduler.notifyChange();
+            var replacement = self.senders.pop();
+            if replacement exists {
+                replacement.finish(0); NativeScheduler.notifyChange();
+                self.buffered.push(replacement);
+            }
+            var result = first.snapshot();
+            NativeScheduler.release();
+            return result;
+        }
+        var sender = self.senders.pop();
+        if sender exists {
+            sender.finish(0); NativeScheduler.notifyChange();
+            var result = sender.snapshot();
+            NativeScheduler.release();
+            return result;
+        }
+        if (self.closed) {
+            NativeScheduler.release();
+            return ReceiveResult<T> { status = -5; value = none; };
+        }
+        if (immediate) {
+            NativeScheduler.release();
+            return ReceiveResult<T> { status = -6; value = none; };
+        }
+        var pending = ChannelRecord<T> {
+            ticketNumber = self.nextTicket(); statusCode = -6;
+            payload = none; following = none;
+        };
+        self.receivers.push(pending); NativeScheduler.notifyChange();
+        NativeScheduler.release();
+        while (true) {
+            var change = NativeScheduler.generation();
+            NativeScheduler.acquire();
+            var status = pending.outcome();
+            if (status != -6) {
+                var result = pending.snapshot();
+                NativeScheduler.release();
+                return result;
+            }
+            NativeScheduler.release();
+            set status = SyncWait.retry(started, timeoutMs, change);
+            if (status != 0) {
+                NativeScheduler.acquire();
+                if (pending.outcome() == -6) {
+                    self.receivers.remove(pending.ticket());
+                    pending.finish(status); NativeScheduler.notifyChange();
+                }
+                var result = pending.snapshot();
+                NativeScheduler.release();
+                return result;
+            }
+        }
+        return ReceiveResult<T> { status = -7; value = none; };
+    }
+
+    function close() returns Int {
+        NativeScheduler.acquire();
+        set self.closed = true;
+        self.senders.failAll(-5);
+        self.receivers.failAll(-5); NativeScheduler.notifyChange();
+        NativeScheduler.release();
+        return 0;
+    }
+}

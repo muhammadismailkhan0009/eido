@@ -2,23 +2,18 @@
 
 ## Renders one class/interface method call.
 proc renderMethodCall*(call: hirExpressions.HirMethodCall): string =
-  var protect = false
+  var rootCount = 0
   var rendered = ""
 
   if call.dispatchKind == hmdInterface:
     rendered = interfaceDispatchName(
       call.ownerType.interfaceName,
       call.methodName
-    ) & "(" & renderExpr(call.receiver)
-    if call.receiver.isIdentityTemporary:
-      protect = true
-
+    ) & "(" & renderRootedArgument(call.receiver, renderExpr(call.receiver), rootCount)
     for argument in call.arguments:
-      rendered.add ", " & renderExpr(argument)
-      if argument.isIdentityTemporary:
-        protect = true
+      rendered.add ", " & renderRootedArgument(argument, renderExpr(argument), rootCount)
     rendered.add ")"
-    return protectIdentityTemporaries(rendered, protect)
+    return protectCall(rendered, rootCount)
 
   if call.isNative and
       isConcreteStorageTypeName(call.ownerType.className) and
@@ -56,37 +51,42 @@ proc renderMethodCall*(call: hirExpressions.HirMethodCall): string =
         renderExpr(value.relatedValue) & ")"
       return protectIdentityTemporaries(copying, true)
 
+  let typedPayloadBridge = call.ownerType.className.startsWith("eido.stdlib.concurrency.TaskValues<") or
+    call.ownerType.className.startsWith("eido.stdlib.concurrency.NativeTaskRunner<")
   let renderedName =
     if call.isNative and
         isConcreteStorageTypeName(call.ownerType.className):
       storageMethodName(call.ownerType.className, call.methodName)
     elif call.isNative:
-      nativeMethodName(call.ownerType.className, call.methodName)
+      let nativeName = nativeMethodName(call.ownerType.className, call.methodName)
+      if call.ownerType.className == "eido.stdlib.concurrency.NativeScheduler" and
+          call.methodName in ["pause", "waitWork", "waitChange", "waitPolicy"] or
+          call.ownerType.className == "eido.stdlib.concurrency.NativeWorkers" and call.methodName == "park" or
+          call.ownerType.className == "eido.stdlib.network.NativeSockets" and call.methodName == "waitReady" or
+          call.ownerType.className == "eido.stdlib.concurrency.NativeSocketJobs" and call.methodName == "run":
+        "eidoWorld_" & nativeName
+      else: nativeName
     else:
       methodName(call.methodId, call.ownerType.className, call.methodName)
 
   rendered = renderedName & "("
   var wroteArgument = false
   if call.kind == mkInstance:
-    rendered.add renderExpr(call.receiver)
+    rendered.add renderRootedArgument(call.receiver, renderExpr(call.receiver), rootCount)
     wroteArgument = true
-    if call.receiver.isIdentityTemporary:
-      protect = true
 
   for argument in call.arguments:
     if wroteArgument:
       rendered.add ", "
-    if call.isNative and not isConcreteStorageTypeName(call.ownerType.className):
-      rendered.add renderNativeArgument(argument)
-    else:
-      rendered.add renderExpr(argument)
+    let code = if call.isNative and not typedPayloadBridge and not isConcreteStorageTypeName(call.ownerType.className):
+      renderNativeArgument(argument)
+    else: renderExpr(argument)
+    rendered.add renderRootedArgument(argument, code, rootCount)
     wroteArgument = true
-    if argument.isIdentityTemporary:
-      protect = true
 
   rendered.add ")"
-  rendered = protectIdentityTemporaries(rendered, protect)
-  if call.isNative and not isConcreteStorageTypeName(call.ownerType.className):
+  rendered = protectCall(rendered, rootCount)
+  if call.isNative and not typedPayloadBridge and not isConcreteStorageTypeName(call.ownerType.className):
     wrapNativeResult(rendered, call.result)
   else:
     rendered

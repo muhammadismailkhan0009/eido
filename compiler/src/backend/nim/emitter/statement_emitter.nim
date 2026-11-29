@@ -30,7 +30,8 @@ include statement/loop_control_statements
 
 ## Renders one stable expression-free execution boundary for the selected Eido memory runtime.
 proc renderMemoryBoundary(context: NormalExitContext, pad: string): string =
-  if context.instrumentationEnabled and context.runtimeBindings.statementBoundary.len > 0:
+  if context.instrumentationEnabled and not context.suppressBoundary and
+      context.runtimeBindings.statementBoundary.len > 0:
     result.add pad & context.runtimeBindings.statementBoundary & "()\n"
 
 ## Renders one HIR statement at an explicit indentation level.

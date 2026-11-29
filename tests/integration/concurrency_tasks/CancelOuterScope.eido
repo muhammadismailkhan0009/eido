@@ -1,0 +1,6 @@
+class CancelOuterScope implements ScopeBody<Int> {
+ ExecutionRuntime runtime;
+ function run(TaskScope scope) returns TaskResult<Int> {
+  return Scopes<Int>.run(self.runtime, CancelInnerScope { outer = scope; }, ScopeOptions.defaults());
+ }
+}

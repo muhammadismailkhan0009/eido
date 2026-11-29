@@ -1,0 +1,4 @@
+// Private typed compiler entry contract. No executable address escapes to Eido.
+interface WorkerEntry {
+    function run() returns Int;
+}

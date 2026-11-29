@@ -34,7 +34,7 @@ proc renderCopyDeclarations(classes: seq[hirDeclarations.HirClass]): string =
   for classDecl in classes:
     let sourceType = className(classDecl.sourceName)
     result.add "proc " & classCopyInternalName(classDecl.sourceName) &
-      "(source: " & sourceType & "): " & sourceType & "\n"
+      "(memo: int64, source: " & sourceType & "): " & sourceType & "\n"
     result.add "proc " & classCopyName(classDecl.sourceName) &
       "(source: " & sourceType & "): " & sourceType & "\n"
   result.add "\n"
@@ -46,7 +46,7 @@ proc renderInternalCopier(
 ): string =
   let sourceType = className(classDecl.sourceName)
   result.add "proc " & classCopyInternalName(classDecl.sourceName) &
-    "(source: " & sourceType & "): " & sourceType & " =\n"
+    "(memo: int64, source: " & sourceType & "): " & sourceType & " =\n"
   if plan.hasObjectLayout(classDecl.sourceName):
     result.add "  if not eidoMemoryPresent(source):\n"
     result.add "    return default(" & sourceType & ")\n"
@@ -58,14 +58,14 @@ proc renderInternalCopier(
     "source", classDecl.sourceName, plan
   )
   result.add "  let eido_copy_existing = " & copyMemoLookupName() &
-    "(" & sourceIdentity & ")\n"
+    "(memo, " & sourceIdentity & ")\n"
   result.add "  if eido_copy_existing != int64(0):\n"
   result.add "    return " & renderCopiedIdentity(
     "eido_copy_existing", classDecl.sourceName, plan
   ) & "\n"
 
   result.add "  result = " & classAllocateName(classDecl.sourceName) & "()\n"
-  result.add "  " & copyMemoRememberName() & "(" & sourceIdentity & ", " &
+  result.add "  " & copyMemoRememberName() & "(memo, " & sourceIdentity & ", " &
     renderCopyIdentity("result", classDecl.sourceName, plan) & ")\n"
 
   for field in classDecl.fields:
@@ -81,7 +81,7 @@ proc renderInternalCopier(
         result.add "  if eidoMemoryPresent(" & sourceValue & "):\n"
         result.add "    " & setter & "(result, " &
           classCopyInternalName(field.typ.className) &
-          "(" & sourceValue & "))\n"
+          "(memo, " & sourceValue & "))\n"
         result.add "  else:\n"
         result.add "    " & setter & "(result, default(" &
           className(field.typ.className) & "))\n"
@@ -89,14 +89,14 @@ proc renderInternalCopier(
         result.add "  if isSome(" & sourceValue & "):\n"
         result.add "    " & setter & "(result, some(" &
           classCopyInternalName(field.typ.className) &
-          "(get(" & sourceValue & "))))\n"
+          "(memo, get(" & sourceValue & "))))\n"
         result.add "  else:\n"
         result.add "    " & setter & "(result, none(" &
           className(field.typ.className) & "))\n"
       else:
         result.add "  " & setter & "(result, " &
           classCopyInternalName(field.typ.className) &
-          "(" & sourceValue & "))\n"
+          "(memo, " & sourceValue & "))\n"
     else:
       result.add "  " & setter & "(result, " & sourceValue & ")\n"
   result.add "\n"
@@ -108,10 +108,11 @@ proc renderPublicCopier(
   let sourceType = className(classDecl.sourceName)
   result.add "proc " & classCopyName(classDecl.sourceName) &
     "(source: " & sourceType & "): " & sourceType & " =\n"
-  result.add "  " & copyMemoBeginName() & "()\n"
+  result.add "  let memo = " & copyMemoBeginName() & "()\n"
+  result.add "  defer: " & copyMemoEndName() & "(memo)\n"
   result.add "  result = " & classCopyInternalName(classDecl.sourceName) &
-    "(source)\n"
-  result.add "  " & copyMemoEndName() & "()\n\n"
+    "(memo, source)\n"
+  result.add "\n"
 
 ## Copies an existing class graph into a Storage-owned root without
 ## allocating a second root payload. Nested referenced objects follow the
@@ -125,8 +126,9 @@ proc renderCopyInto(classDecl: hirDeclarations.HirClass): string =
   result.add "    raise newException(ValueError, \"cannot copy absent class into Storage\")\n"
   result.add "  if destination == source:\n"
   result.add "    raise newException(ValueError, \"inline Storage copy source and destination cannot be the same object\")\n"
-  result.add "  " & copyMemoBeginName() & "()\n"
-  result.add "  " & copyMemoRememberName() & "(source, destination)\n"
+  result.add "  let memo = " & copyMemoBeginName() & "()\n"
+  result.add "  defer: " & copyMemoEndName() & "(memo)\n"
+  result.add "  " & copyMemoRememberName() & "(memo, source, destination)\n"
 
   for field in classDecl.fields:
     let getter = classFieldGetName(owner, field.sourceName)
@@ -136,14 +138,14 @@ proc renderCopyInto(classDecl: hirDeclarations.HirClass): string =
         not isConcreteStorageTypeName(field.typ.className):
       result.add "  if eidoMemoryPresent(" & fieldValue & "):\n"
       result.add "    " & setter & "(destination, " &
-        classCopyInternalName(field.typ.className) & "(" & fieldValue & "))\n"
+        classCopyInternalName(field.typ.className) & "(memo, " & fieldValue & "))\n"
       result.add "  else:\n"
       result.add "    " & setter & "(destination, default(" &
         className(field.typ.className) & "))\n"
     else:
       result.add "  " & setter & "(destination, " & fieldValue & ")\n"
 
-  result.add "  " & copyMemoEndName() & "()\n\n"
+  result.add "\n"
 
 ## Renders all copy support needed by the program's nominal classes.
 proc renderClassCopiers*(

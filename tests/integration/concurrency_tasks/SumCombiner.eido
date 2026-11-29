@@ -1,0 +1,4 @@
+class SumCombiner implements Combiner<Int, Int, Int> {
+ Int offset;
+ function run(Int first, Int second) returns TaskResult<Int> { return TaskResults<Int>.success(first + second + self.offset); }
+}

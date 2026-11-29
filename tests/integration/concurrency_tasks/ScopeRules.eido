@@ -1,0 +1,15 @@
+class ScopeRules implements ScopeBody<Int> {
+ ExecutionRuntime runtime;
+ function run(TaskScope scope) returns TaskResult<Int> {
+  var source = Tasks<Int>.start(scope, ConstantTask { value = 1; }, TaskOptions.defaults());
+  if source.task exists {
+   var nested = Scopes<Int>.run(self.runtime, CrossScope { source = source.task; }, ScopeOptions.defaults());
+   if (nested.status != 0) { return nested; }
+   var rejected = Tasks<Int>.start(scope, UnauthorizedSubmit { outer = scope; }, TaskOptions.defaults());
+   if rejected.task exists {
+    if (rejected.task.waitFor(5000) == 0) { return rejected.task.result(); }
+   }
+  }
+  return TaskResults<Int>.failed(23);
+ }
+}

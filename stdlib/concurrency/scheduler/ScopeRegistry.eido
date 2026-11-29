@@ -1,0 +1,34 @@
+class ScopeRegistry {
+ ScopeLink? ScopeRegistry.head = none;
+ function find(Int identity) returns ScopeState? {
+  // Caller holds scheduler lock.
+  var node = ref ScopeRegistry.head;
+  while (true) { var present3 = false; if node exists { set present3 = true; if (node.state.identity == identity) { return TaskValues<ScopeState>.present(node.state); } set node = ref node.next; } if (not present3) { break; } }
+  return none;
+ }
+ // Scope bodies are synchronous in this implementation. The most recently
+ // registered scope owned by this logical context is its current lexical scope.
+ function current(Int owner) returns ScopeState? {
+  var node = ref ScopeRegistry.head;
+  while (true) {
+   var present = false;
+   if node exists {
+    set present = true;
+    if (node.state.owner == owner) { return TaskValues<ScopeState>.present(node.state); }
+    set node = ref node.next;
+   }
+   if (not present) { break; }
+  }
+  return none;
+ }
+ function remove(Int identity) {
+  var node = ref ScopeRegistry.head; var previous = ScopeLink.absent();
+  while (true) { var present2 = false; if node exists { set present2 = true;
+   if (node.state.identity == identity) {
+    var present1 = false; if previous exists { set present1 = true; previous.putNext(node.next); } if (not present1) { set ScopeRegistry.head = ref node.next; }
+    return;
+   }
+   set previous = ref node; set node = ref node.next;
+  } if (not present2) { break; } }
+ }
+}

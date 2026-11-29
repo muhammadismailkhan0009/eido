@@ -1,0 +1,49 @@
+import eido.stdlib.storage.Storage;
+import eido.stdlib.storage.Alignment;
+
+class StorageAtomicBool implements AtomicBool {
+    Storage<Byte> backing;
+    Int address;
+
+    function create(Bool initial) returns AtomicBool {
+        var cell = StorageAtomicBool {
+            backing = Storage<Byte>.allocateRaw(1, NativeAtomics.boolSize() + NativeAtomics.boolAlignment() - 1);
+            address = 0;
+        };
+        cell.initialize(initial);
+        return cell;
+    }
+
+    function initialize(Bool initial) {
+        require { self.address == 0; }
+        set self.address = Alignment.alignUp(Storage<Byte>.address(self.backing), NativeAtomics.boolAlignment());
+        NativeAtomics.boolStore(self.address, initial);
+    }
+
+    function load() returns Bool {
+        require { self.address != 0; }
+        return NativeAtomics.boolLoad(self.address);
+    }
+
+    function store(Bool value) {
+        require { self.address != 0; }
+        NativeAtomics.boolStore(self.address, value);
+    }
+
+    function exchange(Bool value) returns Bool {
+        require { self.address != 0; }
+        return NativeAtomics.boolExchange(self.address, value);
+    }
+
+    function compareExchange(Bool expected, Bool desired) returns Bool {
+        require { self.address != 0; }
+        return NativeAtomics.boolCompareExchange(self.address, expected, desired);
+    }
+
+    function close() {
+        if (self.address != 0) {
+            set self.address = 0;
+            Storage<Byte>.release(self.backing);
+        }
+    }
+}

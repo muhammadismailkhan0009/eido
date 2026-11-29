@@ -37,3 +37,6 @@ Thumbs.db
 
 /packages/**/build/
 /tests/integration/__pycache__/
+
+# Generated integration fixture builds
+/tests/integration/**/build/

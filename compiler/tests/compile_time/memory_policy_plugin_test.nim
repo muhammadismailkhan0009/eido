@@ -219,3 +219,83 @@ suite "User-selectable Eido memory policy modules":
           memoryPolicy: selectMemoryPolicy("app")
         )
       )
+
+  test "concurrency capability requires the complete context lifecycle":
+    let root = freshPolicyProject("concurrent_missing_hooks")
+    defer:
+      if dirExists(root): removeDir(root)
+    writePolicyFixture(root, """
+      class CustomMemoryRuntime {
+        function acquire(Int payloadSize, Int payloadAlignment, Int typeId) returns Int {
+          var backing = Storage<Byte>.allocateRaw(1, payloadSize);
+          return Storage<Byte>.address(backing);
+        }
+      }
+    """, """
+      function main() {
+        MemoryPolicy.objectAcquire("CustomMemoryRuntime.acquire");
+        MemoryPolicy.concurrentExecution(true);
+      }
+    """)
+    let project = loadModuleProject(root / "module.yaml", ptExecutable)
+    expect ValueError:
+      discard compileProjectToNim(project, CompilationOptions(
+        memoryPolicy: selectMemoryPolicy("app.policy")))
+
+  test "context lifecycle binding signatures are validated":
+    let root = freshPolicyProject("concurrent_bad_hook")
+    defer:
+      if dirExists(root): removeDir(root)
+    writePolicyFixture(root, """
+      class CustomMemoryRuntime {
+        function acquire(Int payloadSize, Int payloadAlignment, Int typeId) returns Int {
+          var backing = Storage<Byte>.allocateRaw(1, payloadSize);
+          return Storage<Byte>.address(backing);
+        }
+        function context(Int contextId) {}
+        function invalid() {}
+      }
+    """, """
+      function main() {
+        MemoryPolicy.objectAcquire("CustomMemoryRuntime.acquire");
+        MemoryPolicy.contextEnter("CustomMemoryRuntime.context");
+        MemoryPolicy.contextLeave("CustomMemoryRuntime.context");
+        MemoryPolicy.contextSuspend("CustomMemoryRuntime.invalid");
+        MemoryPolicy.contextResume("CustomMemoryRuntime.context");
+        MemoryPolicy.concurrentExecution(true);
+      }
+    """)
+    let project = loadModuleProject(root / "module.yaml", ptExecutable)
+    expect ValueError:
+      discard compileProjectToNim(project, CompilationOptions(
+        memoryPolicy: selectMemoryPolicy("app.policy")))
+
+  test "a complete context capability is accepted without changing sequential execution":
+    let root = freshPolicyProject("concurrent_complete_hooks")
+    defer:
+      if dirExists(root): removeDir(root)
+    writePolicyFixture(root, """
+      class CustomMemoryRuntime {
+        function acquire(Int payloadSize, Int payloadAlignment, Int typeId) returns Int {
+          var backing = Storage<Byte>.allocateRaw(1, payloadSize);
+          return Storage<Byte>.address(backing);
+        }
+        function context(Int contextId) {}
+      }
+    """, """
+      function main() {
+        MemoryPolicy.objectAcquire("CustomMemoryRuntime.acquire");
+        MemoryPolicy.contextEnter("CustomMemoryRuntime.context");
+        MemoryPolicy.contextLeave("CustomMemoryRuntime.context");
+        MemoryPolicy.contextSuspend("CustomMemoryRuntime.context");
+        MemoryPolicy.contextResume("CustomMemoryRuntime.context");
+        MemoryPolicy.concurrentExecution(true);
+      }
+    """)
+    let project = loadModuleProject(root / "module.yaml", ptExecutable)
+    let generated = compileProjectToNim(project, CompilationOptions(
+      memoryPolicy: selectMemoryPolicy("app.policy")))
+    check "_context(" in generated
+    let outputPath = root / "app"
+    nimCompiler.compileWithNim(generated, outputPath)
+    check execProcess(outputPath).strip() == "7"

@@ -1,0 +1,9 @@
+class WaitForCancellation implements ScopeBody<Int> {
+ AtomicBool entered;
+ function run(TaskScope scope) returns TaskResult<Int> {
+  self.entered.store(true);
+  var status = Execution.sleep(5000);
+  if (status == TaskStatus.cancelled() and scope.isCancellationRequested()) { return TaskResults<Int>.cancelled(); }
+  return TaskResults<Int>.failed(25);
+ }
+}

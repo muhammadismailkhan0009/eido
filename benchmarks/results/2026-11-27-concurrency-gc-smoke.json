@@ -1,0 +1,119 @@
+{
+  "platform": "Linux-6.17.0-23-generic-x86_64-with-glibc2.40",
+  "cpu_count": 8,
+  "nim": "Nim Compiler Version 2.2.10 [Linux: amd64]",
+  "cli_sha256": "8e89611d90924a1ca0601e88dbd381d7a297e8fc167c95093422f04e22838a44",
+  "measurement": "wall clock including startup/shutdown; one warmup; no affinity or external baseline",
+  "policies": {
+    "gc": {
+      "binary_sha256": "03ecfce49d7b8942fc9a01a528e4899dd8683fbd208b3083ff28aef935e359fa",
+      "tcp_sha256": "5f69c8d887ec9c99b0e20c53e47d811f94319c2379f4e5b7c6184a2bdf813ae3",
+      "frame_bytes": {
+        "CpsFrame": 184,
+        "EidoTaskRunner": 200,
+        "eidoCpsMethod0Frame": 232,
+        "eidoCpsMethod1Frame": 224,
+        "eidoCpsMethod3Frame": 248,
+        "eidoCpsMethod373Frame": 216,
+        "eidoCpsMethod375Frame": 248,
+        "eidoCpsMethod398Frame": 224,
+        "eidoCpsMethod505Frame": 224,
+        "eidoCpsMethod508Frame": 288,
+        "eidoCpsMethod509Frame": 216,
+        "eidoCpsMethod512Frame": 312
+      },
+      "workloads": {
+        "direct": {
+          "expected": 599994,
+          "samples_ms": [
+            26.793445,
+            30.703203,
+            30.203626
+          ],
+          "median_ms": 30.203626
+        },
+        "spawn": {
+          "expected": 128,
+          "samples_ms": [
+            13.73849,
+            46.349142,
+            39.07361
+          ],
+          "median_ms": 39.07361
+        },
+        "yield": {
+          "expected": 3712,
+          "samples_ms": [
+            115.759177,
+            158.342191,
+            135.463772
+          ],
+          "median_ms": 135.463772
+        },
+        "sleep": {
+          "expected": 128,
+          "samples_ms": [
+            46.539981,
+            73.54625,
+            41.672598
+          ],
+          "median_ms": 46.539981
+        },
+        "channel": {
+          "expected": 8128,
+          "samples_ms": [
+            32.716192,
+            18.175441,
+            19.414969
+          ],
+          "median_ms": 19.414969
+        },
+        "cpu1": {
+          "expected": 799920,
+          "samples_ms": [
+            895.350972,
+            1058.157607,
+            1532.27268
+          ],
+          "median_ms": 1058.157607
+        },
+        "cpu4": {
+          "expected": 799920,
+          "samples_ms": [
+            477.94594,
+            1353.90537,
+            1057.016219
+          ],
+          "median_ms": 1057.016219
+        },
+        "contention1": {
+          "expected": 512,
+          "samples_ms": [
+            11.158381,
+            25.429959,
+            30.186581
+          ],
+          "median_ms": 25.429959
+        },
+        "contention4": {
+          "expected": 512,
+          "samples_ms": [
+            27.775124,
+            25.11341,
+            23.404996
+          ],
+          "median_ms": 25.11341
+        },
+        "mixed-tcp": {
+          "expected": 0,
+          "samples_ms": [
+            67.529149,
+            56.612447,
+            51.062171
+          ],
+          "median_ms": 56.612447
+        }
+      }
+    }
+  }
+}

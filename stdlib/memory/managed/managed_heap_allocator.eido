@@ -1,43 +1,167 @@
-// SDK managed-policy heap allocator written in Eido over Storage.
-//
-// The policy is intentionally simple: one Storage allocation per managed
-// object, reclaimed by the collector. More advanced page/pool/free-list
-// policies can replace this class later without changing GC semantics.
+// Non-moving, size-segregated regions over Eido Storage. Region ownership
+// is local to a mutator during an epoch; only refill/retirement is shared.
+// A region has 9 Int words: next, stride, capacity, used, free, lease epoch,
+// live-object count, live bytes, first cell. Cells retain stable addresses.
 class ManagedHeapAllocator {
-    Int ManagedHeapAllocator.liveBlocks = 0;
-    Int ManagedHeapAllocator.liveBytes = 0;
+    Int ManagedHeapAllocator.regions = 0;
 
-    function allocate(Int byteCount, Int alignment) returns Storage<Byte> {
-        require { byteCount > 0; }
-
-        var backing = AlignedHeapBacking.allocate(1, byteCount, alignment);
-        set ManagedHeapAllocator.liveBlocks =
-            ManagedHeapAllocator.liveBlocks + 1;
-        set ManagedHeapAllocator.liveBytes =
-            ManagedHeapAllocator.liveBytes + byteCount;
-        return backing;
+    function read(Int address, Int index) returns Int {
+        return Storage<Int>.read(Storage<Int>.view(Storage<Byte>.borrowAddress(address + index * 8, 1, 8), 0), 0);
     }
-
-    function release(Int allocationAddress, Int byteCount) {
-        require {
-            allocationAddress != 0;
-            byteCount > 0;
-            ManagedHeapAllocator.liveBlocks > 0;
-            ManagedHeapAllocator.liveBytes >= byteCount;
+    function write(Int address, Int index, Int value) {
+        Storage<Int>.write(Storage<Int>.view(Storage<Byte>.borrowAddress(address + index * 8, 1, 8), 0), 0, value);
+    }
+    function firstRegion() returns Int { return ManagedHeapAllocator.regions; }
+    function nextRegion(Int region) returns Int { return ManagedHeapAllocator.read(region, 0); }
+    function used(Int region) returns Int { return ManagedHeapAllocator.read(region, 3); }
+    function cell(Int region, Int index) returns Int {
+        return ManagedHeapAllocator.read(region, 8) + index * ManagedHeapAllocator.read(region, 1);
+    }
+    function identityAt(Int region, Int index) returns Int {
+        return ManagedHeapAllocator.read(ManagedHeapAllocator.cell(region, index), 0);
+    }
+    function hasSpace(Int region) returns Bool {
+        return ManagedHeapAllocator.read(region, 4) != 0 or
+            ManagedHeapAllocator.used(region) < ManagedHeapAllocator.read(region, 2);
+    }
+    function createRegion(Int stride, Int alignment, Int count, Int epoch) returns Int {
+        var headBytes = Alignment.alignUp(72, alignment);
+        var backing = AlignedHeapBacking.allocate(1, headBytes + stride * count, alignment);
+        var region = Storage<Byte>.address(backing);
+        ManagedHeapAllocator.write(region, 1, stride);
+        ManagedHeapAllocator.write(region, 2, count);
+        ManagedHeapAllocator.write(region, 5, epoch);
+        ManagedHeapAllocator.write(region, 8, region + headBytes);
+        NativeMemoryLocal.lock();
+        ManagedHeapAllocator.write(region, 0, ManagedHeapAllocator.regions);
+        set ManagedHeapAllocator.regions = region;
+        NativeMemoryLocal.unlock();
+        return region;
+    }
+    function acquireRegion(Int stride, Int epoch) returns Int {
+        NativeMemoryLocal.lock();
+        var region = ManagedHeapAllocator.regions + 0;
+        while (region != 0) {
+            if (ManagedHeapAllocator.read(region, 1) == stride and
+                ManagedHeapAllocator.read(region, 5) != epoch and ManagedHeapAllocator.hasSpace(region)) {
+                ManagedHeapAllocator.write(region, 5, epoch);
+                NativeMemoryLocal.unlock();
+                return region;
+            }
+            set region = ManagedHeapAllocator.nextRegion(region);
         }
-
-        AlignedHeapBacking.releaseAddress(allocationAddress);
-        set ManagedHeapAllocator.liveBlocks =
-            ManagedHeapAllocator.liveBlocks - 1;
-        set ManagedHeapAllocator.liveBytes =
-            ManagedHeapAllocator.liveBytes - byteCount;
+        NativeMemoryLocal.unlock();
+        return ManagedHeapAllocator.createRegion(stride, stride, 65536 / stride - 1, epoch);
     }
-
+    function allocate(Int byteCount, Int alignment) returns Storage<Byte> {
+        require { byteCount > 0; alignment > 0; }
+        var prefix = alignment + 0;
+        if (prefix < 16) { set prefix = 16; }
+        var required = byteCount + prefix;
+        var stride = 128;
+        var classIndex = 0;
+        while (stride < required and stride < 32768) {
+            set stride = stride * 2;
+            set classIndex = classIndex + 1;
+        }
+        var epoch = NativeMemoryLocal.epoch();
+        var region = 0;
+        if (required > stride) {
+            // Large/over-aligned objects have a one-cell region.
+            set stride = Alignment.alignUp(required, prefix);
+            set region = ManagedHeapAllocator.createRegion(stride, prefix, 1, epoch);
+        } else {
+            var local = 16 + classIndex * 2;
+            if (NativeMemoryLocal.slot(local + 1) == epoch) { set region = NativeMemoryLocal.slot(local); }
+            if (region == 0 or not ManagedHeapAllocator.hasSpace(region)) {
+                set region = ManagedHeapAllocator.acquireRegion(stride, epoch);
+                NativeMemoryLocal.setSlot(local, region);
+                NativeMemoryLocal.setSlot(local + 1, epoch);
+            }
+        }
+        var cell = ManagedHeapAllocator.read(region, 4);
+        if (cell != 0) {
+            ManagedHeapAllocator.write(region, 4, ManagedHeapAllocator.read(cell, 1));
+            NativeMemoryLocal.zeroBytes(cell + prefix, byteCount);
+        } else {
+            var index = ManagedHeapAllocator.used(region);
+            set cell = ManagedHeapAllocator.cell(region, index);
+            ManagedHeapAllocator.write(region, 3, index + 1);
+        }
+        var address = cell + prefix;
+        ManagedHeapAllocator.write(address - 8, 0, region);
+        NativeMemoryLocal.addAt(region + 48, 1);
+        NativeMemoryLocal.addAt(region + 56, byteCount);
+        NativeMemoryLocal.charge(byteCount);
+        return Storage<Byte>.borrowAddress(address, 1, byteCount);
+    }
+    function publish(Int address, Int identity) {
+        var region = ManagedHeapAllocator.read(address - 8, 0);
+        var index = (address - ManagedHeapAllocator.read(region, 8)) / ManagedHeapAllocator.read(region, 1);
+        ManagedHeapAllocator.write(ManagedHeapAllocator.cell(region, index), 0, identity);
+    }
+    function release(Int address, Int byteCount) {
+        var region = ManagedHeapAllocator.read(address - 8, 0);
+        var index = (address - ManagedHeapAllocator.read(region, 8)) / ManagedHeapAllocator.read(region, 1);
+        var cell = ManagedHeapAllocator.cell(region, index);
+        ManagedHeapAllocator.write(cell, 0, 0);
+        ManagedHeapAllocator.write(cell, 1, ManagedHeapAllocator.read(region, 4));
+        ManagedHeapAllocator.write(region, 4, cell);
+        NativeMemoryLocal.addAt(region + 48, -1);
+        NativeMemoryLocal.addAt(region + 56, 0 - byteCount);
+    }
     function allocationCount() returns Int {
-        return ManagedHeapAllocator.liveBlocks;
+        NativeMemoryLocal.lock();
+        var count = 0;
+        var region = ManagedHeapAllocator.regions + 0;
+        while (region != 0) {
+            set count = count + NativeMemoryLocal.countAt(region + 48);
+            set region = ManagedHeapAllocator.nextRegion(region);
+        }
+        NativeMemoryLocal.unlock();
+        return count;
     }
-
     function allocatedBytes() returns Int {
-        return ManagedHeapAllocator.liveBytes;
+        NativeMemoryLocal.lock();
+        var count = 0;
+        var region = ManagedHeapAllocator.regions + 0;
+        while (region != 0) {
+            set count = count + NativeMemoryLocal.countAt(region + 56);
+            set region = ManagedHeapAllocator.nextRegion(region);
+        }
+        NativeMemoryLocal.unlock();
+        return count;
+    }
+    function returnLocal() {
+        NativeMemoryLocal.lock();
+        var epoch = NativeMemoryLocal.epoch();
+        var index = 16;
+        while (index <= 32) {
+            if (NativeMemoryLocal.slot(index + 1) == epoch) {
+                var region = NativeMemoryLocal.slot(index);
+                if (region != 0) { ManagedHeapAllocator.write(region, 5, -1); }
+            }
+            NativeMemoryLocal.setSlot(index, 0);
+            set index = index + 2;
+        }
+        NativeMemoryLocal.unlock();
+    }
+    // Caller has quiesced all mutators. Epoch advancement invalidates every
+    // cached region before any mutator can use a recycled or freed address.
+    function finishCollection(Int budget) {
+        NativeMemoryLocal.lock();
+        var previous = 0;
+        var region = ManagedHeapAllocator.regions + 0;
+        while (region != 0) {
+            var next = ManagedHeapAllocator.nextRegion(region);
+            if (NativeMemoryLocal.countAt(region + 48) == 0) {
+                if (previous == 0) { set ManagedHeapAllocator.regions = next; }
+                else { ManagedHeapAllocator.write(previous, 0, next); }
+                AlignedHeapBacking.releaseAddress(region);
+            } else { set previous = region; }
+            set region = next;
+        }
+        NativeMemoryLocal.advanceEpoch(budget);
+        NativeMemoryLocal.unlock();
     }
 }

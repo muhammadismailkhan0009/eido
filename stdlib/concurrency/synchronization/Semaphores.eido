@@ -1,0 +1,6 @@
+class Semaphores {
+    function create(Int initialPermits, Int maximumPermits) returns Semaphore {
+        require { maximumPermits > 0; initialPermits >= 0; initialPermits <= maximumPermits; }
+        return PermitSemaphore { availablePermits = initialPermits; maximum = maximumPermits; closed = false; };
+    }
+}

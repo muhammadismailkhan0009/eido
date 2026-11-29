@@ -10,4 +10,10 @@ class NativeSockets {
     native function port(Int descriptor, Bool remote) returns Int;
     native function shutdownWrite(Int descriptor) returns Int;
     native function close(Int descriptor);
+    native function lock();
+    native function unlock();
+    native function generation() returns Int;
+    native function notifyChange();
+    native function monotonicMs() returns Int;
+    native function waitReady(Int descriptor, Bool writing, Int observed, Int timeoutMs) returns Int;
 }

@@ -1,0 +1,9 @@
+interface WorkItem {
+    function ready() returns Bool;
+    function deadline() returns Int;
+    function pollIo() returns Bool;
+    function terminal() returns Bool;
+    function failStart();
+    function execute() returns Int;
+    function isCancellationRequested() returns Bool;
+}

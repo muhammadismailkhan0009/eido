@@ -1,6 +1,14 @@
 // Standard managed-memory policy. This is an ordinary selectable Eido memory policy.
 // It binds policy-neutral compiler events to the runtime methods in this module.
 function main() {
+    MemoryPolicy.contextEnter("ManagedGcRuntime.contextEnter");
+    MemoryPolicy.contextLeave("ManagedGcRuntime.contextLeave");
+    MemoryPolicy.contextSuspend("ManagedGcRuntime.contextSuspend");
+    MemoryPolicy.contextResume("ManagedGcRuntime.contextResume");
+    MemoryPolicy.concurrentExecution(true);
+    MemoryPolicy.parallelBindings(true);
+    MemoryPolicy.collectionRequested("MemoryRuntime.memoryCollectionRequested");
+    MemoryPolicy.bindingAddressEnter("MemoryRuntime.memoryAddressEnter");
     MemoryPolicy.bindingEnter("MemoryRuntime.memoryValueEnter");
     MemoryPolicy.bindingWrite("MemoryRuntime.memoryValueUpdate");
     MemoryPolicy.bindingLeave("MemoryRuntime.memoryValueLeave");

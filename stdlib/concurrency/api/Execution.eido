@@ -1,0 +1,24 @@
+class Execution {
+ function currentId() returns Int { return NativeScheduler.currentId(); }
+ function isCancellationRequested() returns Bool {
+  NativeScheduler.acquire(); var link = ExecutionRegistry.find(Execution.currentId());
+  var value = false;
+  if link exists { set value = link.item.isCancellationRequested(); }
+  var scope = ScopeRegistry.current(Execution.currentId());
+  if scope exists { set value = value or scope.cancellation(); }
+  NativeScheduler.release(); return value;
+ }
+ function checkpoint() returns Int {
+  if (Execution.isCancellationRequested()) { return TaskStatus.cancelled(); } return 0;
+ }
+ function yield() returns Int { NativeScheduler.pause(0); return Execution.checkpoint(); }
+ function sleep(Int milliseconds) returns Int {
+  if (milliseconds < 0) { return TaskStatus.invalid(); }
+  var start = NativeSync.monotonicTicks() / 1000000;
+  while (NativeSync.monotonicTicks() / 1000000 - start < milliseconds) {
+   if (Execution.isCancellationRequested()) { return TaskStatus.cancelled(); }
+   NativeScheduler.pause(1);
+  }
+  return Execution.checkpoint();
+ }
+}

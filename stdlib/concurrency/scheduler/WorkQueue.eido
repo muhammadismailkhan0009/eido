@@ -1,0 +1,35 @@
+// Runtime-owned queue. All operations are under the scheduler lock.
+class WorkQueue {
+ WorkNode? head; WorkNode? tail; Int count;
+ function create() returns WorkQueue { return WorkQueue { head = none; tail = none; count = 0; }; }
+ function push(WorkNode node) {
+  node.putNext(none);
+  var last = ref self.tail;
+  if (self.count == 0) { set self.head = ref node; }
+  else { if last exists { last.putNext(node); } }
+  set self.tail = ref node;
+  set self.count = self.count + 1;
+ }
+ function pop() returns WorkNode? {
+  var first = ref self.head;
+  if first exists {
+   set self.head = ref first.next;
+   set self.count = self.count - 1;
+   if (self.count == 0) { set self.tail = none; }
+   first.putNext(none);
+   return TaskValues<WorkNode>.present(first);
+  }
+  return none;
+ }
+ function remove(WorkNode? previous, WorkNode node) {
+  var next = ref node.next;
+  var hasPrevious = false;
+  if previous exists { set hasPrevious = true; previous.putNext(next); }
+  if (not hasPrevious) { set self.head = ref next; }
+  var hasNext = false;
+  if next exists { set hasNext = true; }
+  if (not hasNext) { set self.tail = ref previous; }
+  set self.count = self.count - 1;
+  node.putNext(none);
+ }
+}

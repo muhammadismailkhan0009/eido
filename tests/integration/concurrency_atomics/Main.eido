@@ -1,0 +1,24 @@
+function main() returns Int {
+    var cell = AtomicInts.create(10);
+    if (cell.load() != 10) { return 1; }
+    if (cell.fetchAdd(5) != 10) { return 2; }
+    if (cell.fetchSubtract(3) != 15) { return 3; }
+    if (cell.compareExchange(11, 99)) { return 4; }
+    if (not cell.compareExchange(12, 99)) { return 5; }
+    if (cell.exchange(4) != 99) { return 6; }
+    cell.store(17);
+    if (cell.load() != 17) { return 7; }
+    cell.close();
+    cell.close();
+
+    var flag = AtomicBools.create(false);
+    if (flag.load()) { return 8; }
+    if (not flag.compareExchange(false, true)) { return 9; }
+    if (flag.compareExchange(false, true)) { return 10; }
+    if (not flag.exchange(false)) { return 11; }
+    flag.store(true);
+    if (not flag.load()) { return 12; }
+    flag.close();
+    flag.close();
+    return TaskStatus.success();
+}

@@ -1,0 +1,124 @@
+class TaskCell<T> implements Task<T>, WorkItem {
+ Int identity; Int policy; ScopeState scope; TaskBody<T> body;
+ Bool done; Bool cancelled; TaskResult<T>? outcome;
+ Int runner; Int wakeAt;
+ TaskDependency record; TaskDependency? first; TaskDependency? second;
+ function id() returns Int { return self.identity; }
+ function isDone() returns Bool {
+  NativeScheduler.acquire(); var value = self.done; NativeScheduler.release(); return value;
+ }
+ function isCancellationRequested() returns Bool { return self.cancelled or self.scope.cancellation(); }
+ function cancel() returns Bool {
+  NativeScheduler.acquire();
+  if (self.done or self.cancelled) { NativeScheduler.release(); return false; }
+  set self.cancelled = true; NativeScheduler.notifyChange(); NativeScheduler.release(); return true;
+ }
+ // Caller holds the scheduler lock. Cancellation is runnable immediately.
+ function ready() returns Bool {
+  if (self.runner != 0 and NativeTaskRunner<T>.hasJob(self.runner)) { return NativeTaskRunner<T>.ready(self.runner); }
+  if (self.isCancellationRequested()) { return true; }
+  if (self.runner != 0 and not NativeTaskRunner<T>.ready(self.runner)) { return false; }
+  var a = ref self.first;
+  if a exists { if (not a.done) { return false; } }
+  var b = ref self.second;
+  if b exists { if (not b.done) { return false; } }
+  return true;
+ }
+ function deadline() returns Int { return self.wakeAt; }
+ function pollIo() returns Bool { return self.runner != 0 and NativeTaskRunner<T>.pollIo(self.runner); }
+ function terminal() returns Bool { return self.done; }
+ // Caller holds the scheduler lock, including on native startup failure.
+ function finish(TaskResult<T> result) {
+  set self.outcome = ref result; set self.done = true; self.record.complete();
+  if (result.status == -1 and not self.scope.failed) {
+   self.scope.putFailure(result.errorCode);
+   self.scope.putCancelled(true);
+  }
+  self.scope.putActive(self.scope.active - 1);
+  self.scope.runtime.putOutstanding(self.scope.runtime.outstanding - 1);
+  if (self.policy == 3) { self.scope.runtime.putDedicatedActive(self.scope.runtime.dedicatedActive - 1); }
+  NativeScheduler.notifyChange();
+ }
+ function failStart() { self.finish(TaskResults<T>.failed(TaskStatus.rejected())); }
+ function execute() returns Int {
+  NativeScheduler.acquire();
+  var skip = self.isCancellationRequested();
+  // A suspended context retains its registry entry across worker migration.
+  if (self.runner == 0) {
+   var link = ExecutionLink { identity = self.identity; item = self; scope = ref self.scope;
+    next = ref ExecutionRegistry.head; };
+   set ExecutionRegistry.head = ref link;
+  }
+  NativeScheduler.release();
+  var previous = NativeScheduler.swapId(self.identity);
+  var result = TaskResults<T>.cancelled();
+  if ((self.policy == 0 or self.policy == 1) and (self.runner != 0 or NativeTaskRunner<T>.canSuspend(self.body))) {
+   if (self.runner != 0 or not skip) {
+    if (self.runner == 0) { set self.runner = NativeTaskRunner<T>.begin(self.body); }
+    if (not NativeTaskRunner<T>.step(self.runner)) {
+     set self.wakeAt = NativeTaskRunner<T>.wakeAt(self.runner);
+     var job = NativeTaskRunner<T>.takeJob(self.runner);
+     if (job != 0) {
+      NativeScheduler.acquire();
+      if (self.scope.runtime.blocking == 0) { NativeTaskRunner<T>.rejectJob(job); }
+      else { self.scope.runtime.requeue(SocketJob { handle = job; done = false; }, 2); }
+      NativeScheduler.release();
+     }
+     NativeScheduler.swapId(previous);
+     return TaskStatus.wouldBlock();
+    }
+    set result = NativeTaskRunner<T>.outcome(self.runner);
+    NativeTaskRunner<T>.release(self.runner);
+    set self.runner = 0;
+   }
+  } else {
+   if (not skip) { set result = self.body.run(); }
+  }
+  // Validate user-provided envelopes before publication.
+  if (result.status == 0) {
+   var present1 = false; if result.value exists { set present1 = true;} if (not present1) { set result = TaskResults<T>.failed(TaskStatus.invalid()); }
+  } else {
+   if (result.status == -2) { set result = TaskResults<T>.cancelled(); }
+   else { set result = TaskResults<T>.failed(result.errorCode); }
+  }
+  NativeScheduler.acquire();
+  self.finish(result);
+  ExecutionRegistry.remove(self.identity);
+  NativeScheduler.release(); NativeScheduler.swapId(previous);
+  return result.status;
+ }
+ function join() returns TaskResult<T> { return self.joinFor(-1); }
+ function joinFor(Int timeoutMs) returns TaskResult<T> {
+  var status = self.waitFor(timeoutMs);
+  if (status == 0) { return self.result(); }
+  return TaskResult<T> { status = status; errorCode = 0; value = none; };
+ }
+ function wait() returns Int { return self.waitFor(-1); }
+ function waitFor(Int timeoutMs) returns Int {
+  if (timeoutMs < -1 or self.identity == Execution.currentId()) { return TaskStatus.invalid(); }
+  var start = NativeSync.monotonicTicks() / 1000000;
+  var waiting = true;
+  while (waiting) {
+   var observed = NativeScheduler.generation();
+   NativeScheduler.acquire();
+   if (self.done) { NativeScheduler.release(); return 0; }
+   NativeScheduler.release();
+   if (Execution.isCancellationRequested()) { return TaskStatus.cancelled(); }
+   if (timeoutMs >= 0 and NativeSync.monotonicTicks() / 1000000 - start >= timeoutMs) {
+    return TaskStatus.timedOut();
+   }
+   var remaining = -1;
+   if (timeoutMs >= 0) { set remaining = timeoutMs - (NativeSync.monotonicTicks() / 1000000 - start); }
+   if (timeoutMs >= 0 and remaining < 0) { set remaining = 0; }
+   NativeScheduler.waitChange(observed, remaining);
+  }
+  return TaskStatus.invalid();
+ }
+ function result() returns TaskResult<T> {
+  NativeScheduler.acquire(); var reported = ref self.outcome; NativeScheduler.release();
+  if reported exists {
+   return TaskResult<T> { status = reported.status; errorCode = reported.errorCode; value = TaskValues<T>.optional(reported.value); };
+  }
+  return TaskResults<T>.failed(TaskStatus.wouldBlock());
+ }
+}

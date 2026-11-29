@@ -1,0 +1,8 @@
+class TcpCloser implements TaskBody<Int> {
+ TcpListener listener;
+ function run() returns TaskResult<Int> {
+  Execution.sleep(20);
+  self.listener.close();
+  return TaskResults<Int>.success(1);
+ }
+}

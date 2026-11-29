@@ -1,0 +1,56 @@
+class PermitSemaphore implements Semaphore {
+    Int availablePermits;
+    Int maximum;
+    Bool closed;
+    function attempt(Int requested) returns Int {
+        NativeScheduler.acquire();
+        var status = -6;
+        if (self.closed) { set status = -5; }
+        else if (requested <= 0 or requested > self.maximum) { set status = -7; }
+        else if (self.availablePermits >= requested) {
+            set self.availablePermits = self.availablePermits - requested;
+            set status = 0;
+        }
+        NativeScheduler.release();
+        return status;
+    }
+    function tryAcquire(Int permits) returns Bool { return self.attempt(permits) == 0; }
+    function acquire(Int permits) returns Int { return self.waitForPermits(permits, -1); }
+    function acquireFor(Int permits, Int timeoutMs) returns Int {
+        if (timeoutMs < 0) { return -7; }
+        return self.waitForPermits(permits, timeoutMs);
+    }
+    function waitForPermits(Int permits, Int timeoutMs) returns Int {
+        var started = SyncWait.now();
+        while (true) {
+            var change = NativeScheduler.generation();
+            if (Execution.isCancellationRequested()) { return -2; }
+            var status = self.attempt(permits);
+            if (status != -6) { return status; }
+            set status = SyncWait.retry(started, timeoutMs, change);
+            if (status != 0) { return status; }
+        }
+        return -7;
+    }
+    function release(Int permits) returns Int {
+        NativeScheduler.acquire();
+        var status = 0;
+        if (self.closed) { set status = -5; }
+        else if (permits <= 0 or permits > self.maximum - self.availablePermits) { set status = -7; }
+        else { set self.availablePermits = self.availablePermits + permits; NativeScheduler.notifyChange(); }
+        NativeScheduler.release();
+        return status;
+    }
+    function available() returns Int {
+        NativeScheduler.acquire();
+        var count = self.availablePermits + 0;
+        NativeScheduler.release();
+        return count;
+    }
+    function close() returns Int {
+        NativeScheduler.acquire();
+        set self.closed = true; NativeScheduler.notifyChange();
+        NativeScheduler.release();
+        return 0;
+    }
+}

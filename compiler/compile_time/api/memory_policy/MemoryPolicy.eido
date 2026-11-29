@@ -14,4 +14,14 @@ class MemoryPolicy {
     native function invariantLeave(String handler);
     native function invariantClear(String handler);
     native function programExit(String handler);
+    native function contextEnter(String handler);
+    native function contextLeave(String handler);
+    native function contextSuspend(String handler);
+    native function contextResume(String handler);
+    native function concurrentExecution(Bool supported);
+    // Handlers are independently safe on different mutators; collection still
+    // executes only after a coordinated quiescence.
+    native function parallelBindings(Bool supported);
+    native function collectionRequested(String handler);
+    native function bindingAddressEnter(String handler);
 }

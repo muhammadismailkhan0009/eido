@@ -1,3 +1,10 @@
+# The build-machine String runtime uses the same allocation-list lock.
+# Only expose its private operations, not the target's other native API.
+from eido_native_concurrency import eido_native_method_StringRuntime_lockAllocations,
+  eido_native_method_StringRuntime_unlockAllocations
+export eido_native_method_StringRuntime_lockAllocations,
+  eido_native_method_StringRuntime_unlockAllocations
+
 ## Private native bridge for compiler-standard Eido compile-time phases.
 ## This module is materialized only beside cached phase executables and is never
 ## part of the ordinary Eido native-support path.
@@ -251,3 +258,25 @@ proc eido_native_method_MemoryPolicy_invariantClear*(handler: string) =
 
 proc eido_native_method_MemoryPolicy_programExit*(handler: string) =
   emitPolicyBinding("programExit", handler)
+
+proc eido_native_method_MemoryPolicy_contextEnter*(handler: string) =
+  emitPolicyBinding("contextEnter", handler)
+
+proc eido_native_method_MemoryPolicy_contextLeave*(handler: string) =
+  emitPolicyBinding("contextLeave", handler)
+
+proc eido_native_method_MemoryPolicy_contextSuspend*(handler: string) =
+  emitPolicyBinding("contextSuspend", handler)
+
+proc eido_native_method_MemoryPolicy_contextResume*(handler: string) =
+  emitPolicyBinding("contextResume", handler)
+
+proc eido_native_method_MemoryPolicy_concurrentExecution*(supported: bool) =
+  echo "EIDO_CAPABILITY|concurrentExecution|" & $supported
+
+proc eido_native_method_MemoryPolicy_parallelBindings*(supported: bool) =
+  echo "EIDO_CAPABILITY|parallelBindings|" & $supported
+proc eido_native_method_MemoryPolicy_collectionRequested*(handler: string) =
+  emitPolicyBinding("collectionRequested", handler)
+proc eido_native_method_MemoryPolicy_bindingAddressEnter*(handler: string) =
+  emitPolicyBinding("bindingAddressEnter", handler)

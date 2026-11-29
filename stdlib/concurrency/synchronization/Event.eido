@@ -1,0 +1,6 @@
+interface Event {
+    function wait() returns Int;
+    function waitFor(Int timeoutMs) returns Int;
+    function isSignalled() returns Bool; function signal(); function reset();
+    function close() returns Int;
+}

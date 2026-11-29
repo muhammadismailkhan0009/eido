@@ -1,0 +1,6 @@
+// Scope-local completion marker. No task payload is retained by this list.
+class TaskDependency {
+ Int identity; Bool done; TaskDependency? next;
+ function detach() { set self.next = none; }
+ function complete() { set self.done = true; }
+}

@@ -1,0 +1,1 @@
+interface Mapper<A, B> { function run(A value) returns TaskResult<B>; }

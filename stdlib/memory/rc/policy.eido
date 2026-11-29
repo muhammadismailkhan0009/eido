@@ -1,5 +1,10 @@
 // SDK reference-counting memory policy built only from public compiler events.
 function main() {
+    MemoryPolicy.contextEnter("RcRuntime.contextEnter");
+    MemoryPolicy.contextLeave("RcRuntime.contextLeave");
+    MemoryPolicy.contextSuspend("RcRuntime.contextSuspend");
+    MemoryPolicy.contextResume("RcRuntime.contextResume");
+    MemoryPolicy.concurrentExecution(true);
     MemoryPolicy.bindingEnter("RcPolicyRuntime.valueEnter");
     MemoryPolicy.bindingWrite("RcPolicyRuntime.valueWrite");
     MemoryPolicy.bindingLeave("RcPolicyRuntime.valueLeave");

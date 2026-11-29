@@ -1,0 +1,10 @@
+interface Task<T> {
+    function id() returns Int;
+    function isDone() returns Bool;
+    function join() returns TaskResult<T>;
+    function joinFor(Int timeoutMs) returns TaskResult<T>;
+    function wait() returns Int;
+    function waitFor(Int timeoutMs) returns Int;
+    function result() returns TaskResult<T>;
+    function cancel() returns Bool;
+}

@@ -102,8 +102,8 @@ def instrument_generated(source, label):
 def instrument_sdk():
     text = (SDK / "eido_storage.nim").read_text()
     edits = {
-        "  result.data = cast[ptr UncheckedArray[int8]](alloc0(byteCount))": bump("raw_alloc"),
-        "    dealloc(base)": bump("native_free", "    "),
+        "  result.data = cast[ptr UncheckedArray[int8]](allocShared0(byteCount))": bump("raw_alloc"),
+        "    deallocShared(base)": bump("native_free", "    "),
         "  let start = checkedStorageSubrange(region, address, count, stride)": bump("native_reserve"),
         "  let target = checkedStorageSubrange(storage, alignedAddress, count, stride)": bump("native_rebase"),
     }

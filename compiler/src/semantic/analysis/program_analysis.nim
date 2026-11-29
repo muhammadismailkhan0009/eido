@@ -34,8 +34,39 @@ import storage_static_reservations
 proc validateNativeSignature(
   sourceFunction: astDeclarations.FunctionDecl,
   parameterTypes: seq[EidoType],
-  functionResult: FunctionResult
+  functionResult: FunctionResult,
+  typedWorkerEntry: bool = false,
+  typedRuntimeIdentity: bool = false,
+  typedTaskValue: bool = false,
+  typedTaskRunner: bool = false
 ) =
+  if typedTaskRunner:
+    var valid = parameterTypes.len == 1
+    if valid:
+      case sourceFunction.name
+      of "begin", "canSuspend":
+        valid = parameterTypes[0].kind == etkInterface and not parameterTypes[0].isOptional and
+          parameterTypes[0].interfaceName.startsWith("eido.stdlib.concurrency.TaskBody<") and
+          functionResult.kind == frSingle and
+          functionResult.typ == (if sourceFunction.name == "begin": etInt else: etBool)
+      of "step", "ready", "pollIo", "hasJob":
+        valid = parameterTypes[0] == etInt and functionResult.kind == frSingle and functionResult.typ == etBool
+      of "wakeAt", "takeJob":
+        valid = parameterTypes[0] == etInt and functionResult.kind == frSingle and functionResult.typ == etInt
+      of "outcome":
+        valid = parameterTypes[0] == etInt and functionResult.kind == frSingle and
+          functionResult.typ.kind == etkClass and not functionResult.typ.isOptional and
+          functionResult.typ.className.startsWith("eido.stdlib.concurrency.TaskResult<")
+      of "release", "rejectJob":
+        valid = parameterTypes[0] == etInt and functionResult.kind == frNone
+      else: valid = false
+    if not valid: failAt(sourceFunction.span, "invalid internal typed task runner")
+    return
+  if typedTaskValue:
+    if parameterTypes.len != 1 or functionResult.kind != frSingle or
+        functionResult.typ != parameterTypes[0]:
+      failAt(sourceFunction.span, "invalid internal typed payload bridge")
+    return
   for index, parameterType in parameterTypes:
     if parameterType.isOptional:
       failAt(
@@ -52,6 +83,12 @@ proc validateNativeSignature(
           parameterType.className & "'"
       )
     of etkInterface:
+      if typedRuntimeIdentity and index == 0 and
+          parameterType.interfaceName == "eido.stdlib.concurrency.ExecutionRuntime":
+        continue
+      if typedWorkerEntry and index == 1 and
+          parameterType.interfaceName == "eido.stdlib.concurrency.WorkerEntry":
+        continue
       failAt(
         sourceFunction.parameters[index].typeRef.span,
         "native function parameters cannot use interface type '" &
@@ -201,7 +238,16 @@ proc analyzeProgram*(
         validateNativeSignature(
           sourceMethod,
           parameterTypes,
-          methodResult
+          methodResult,
+          sourceClass.name == "eido.stdlib.concurrency.NativeWorkers" and
+            sourceMethod.name == "start" and sourceMethod.span.embeddedSdk,
+          sourceClass.name == "eido.stdlib.concurrency.NativeRuntimeIdentity" and
+            sourceMethod.name == "identity" and sourceMethod.span.embeddedSdk,
+          sourceClass.name.startsWith("eido.stdlib.concurrency.TaskValues<") and
+            sourceMethod.name in ["present", "optional"] and sourceMethod.span.embeddedSdk,
+          sourceClass.name.startsWith("eido.stdlib.concurrency.NativeTaskRunner<") and
+            sourceMethod.name in ["begin", "canSuspend", "step", "wakeAt", "ready", "pollIo", "takeJob", "hasJob", "rejectJob", "outcome", "release"] and
+            sourceMethod.span.embeddedSdk
         )
 
       let storageResultProvenance =

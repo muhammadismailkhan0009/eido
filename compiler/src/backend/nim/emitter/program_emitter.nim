@@ -1,9 +1,11 @@
 ## Renders a complete HIR program to Nim, including runtime-backed object representation and the temporary main harness.
 
+import std/strutils
 import ../../../hir/program as hirProgram
 import ../../../hir/declarations as hirDeclarations
 import ../../../hir/copy_usage
 import ../../../compilation/plan
+import ../../../compile_time/instrumentation_model
 import ../../../semantic/symbols/ids
 import ../../../types/[function_result, model, storage]
 import ../../../source/span
@@ -23,15 +25,21 @@ import copy_runtime_bindings
 import copy_runtime_emitter
 import string_runtime_bindings
 import string_runtime_emitter
+import worker_bridge_emitter
+import cps_bridge_emitter
+import expression_emitter
 
 ## Renders the full HIR program plus generic compiler memory metadata to Nim source.
 proc emitNim*(
   program: hirProgram.HirProgram,
   plan: CompilationPlan
 ): string =
+  let previousCallRoots = explicitCallRoots
+  explicitCallRoots = program.hasWorkerBridge and plan.instrumentation.supportsManagedConcurrentExecution
+  defer: explicitCallRoots = previousCallRoots
   result.add "import std/options\n"
   let runtimeBackedObjects = plan.memory.types.len > 0
-  let runtimeBindings =
+  var runtimeBindings =
     if runtimeBackedObjects:
       bindRuntimeInstrumentation(program, plan.instrumentation)
     else:
@@ -66,8 +74,6 @@ proc emitNim*(
 
   if not hasNativeDeclarations:
     for classDecl in program.classes:
-      if classDecl.span.isHiddenRuntime:
-        continue
       for methodDecl in classDecl.methods:
         if methodDecl.isNative and
             not isConcreteStorageTypeName(classDecl.sourceName):
@@ -95,6 +101,34 @@ proc emitNim*(
       result.add renderSignature(fn) & "\n"
 
   result.add "\n"
+  let concurrentWorld = program.hasWorkerBridge and plan.instrumentation.supportsManagedConcurrentExecution
+  if concurrentWorld:
+    result.add renderConcurrentBindings(runtimeBindings, plan.instrumentation.parallelBindings)
+    result.add """
+template eidoMemoryRootArgument(tokens, count, value: untyped): untyped =
+  block:
+    let rootedArgument = value
+    tokens[count] = $ENTER(rootedArgument)
+    inc count
+    rootedArgument
+template eidoMemoryRootedCall(capacity: static[int], body: untyped): untyped =
+  block:
+    var eidoCallRoots {.inject.}: array[capacity, int64]
+    var eidoCallRootCount {.inject.}: int
+    defer:
+      for index in 0..<eidoCallRootCount:
+        $LEAVE(eidoCallRoots[index])
+    body
+""".replace("$ENTER", runtimeBindings.bindingEnter).replace("$LEAVE", runtimeBindings.bindingLeave)
+
+  elif hasNativeDeclarations:
+    result.add "template eidoWorld_eido_native_method_NativeScheduler_pause(ms: int64) = eido_native_method_NativeScheduler_pause(ms)\n"
+    result.add "template eidoWorld_eido_native_method_NativeScheduler_waitWork() = eido_native_method_NativeScheduler_waitWork()\n"
+    result.add "template eidoWorld_eido_native_method_NativeScheduler_waitPolicy(policy: int64) = eido_native_method_NativeScheduler_waitPolicy(policy)\n"
+    result.add "template eidoWorld_eido_native_method_NativeScheduler_waitChange(observed, timeoutMs: int64) = eido_native_method_NativeScheduler_waitChange(observed, timeoutMs)\n"
+    result.add "template eidoWorld_eido_native_method_NativeSockets_waitReady(descriptor: int64, writing: bool, observed, timeoutMs: int64): int64 = eido_native_method_NativeSockets_waitReady(descriptor, writing, observed, timeoutMs)\n"
+    result.add "template eidoWorld_eido_native_method_NativeSocketJobs_run(handle: int64) = eido_native_method_NativeSocketJobs_run(handle)\n"
+    result.add "template eidoWorld_eido_native_method_NativeWorkers_park(address: int64) = eido_native_method_NativeWorkers_park(address)\n"
   result.add renderStorageSupport(ordinaryClasses, plan.memory)
   if stringRuntimeEnabled:
     result.add renderStringRuntimeSupport(program)
@@ -150,6 +184,9 @@ proc emitNim*(
     runtimeBindings
   )
 
+  result.add renderWorkerBridge(program, runtimeBindings, plan.instrumentation)
+  result.add renderCpsBridge(program, runtimeBindings, plan.instrumentation)
+
   # Compiler-runtime class state bootstraps before generic program metadata/value
   # reporting, preventing runtime implementation state from reporting itself.
   result.add renderClassStateInitializers(runtimeClasses, false)
@@ -160,6 +197,8 @@ proc emitNim*(
       program.interfaces,
       runtimeBindings
     )
+  if concurrentWorld:
+    result.add "eidoWorldEnter(-nativeWorkerId())\n"
   result.add renderClassStateInitializers(
     ordinaryClasses,
     runtimeBackedObjects,
@@ -204,6 +243,15 @@ proc emitNim*(
     else:
       result.add "  echo " & mainName & "()\n"
 
+    # Quiesce all Eido-owned worker pools before policy/String shutdown.
+    for owner in program.classes:
+      if owner.sourceName == "eido.stdlib.concurrency.RuntimeRegistry":
+        for methodDecl in owner.methods:
+          if methodDecl.sourceName == "shutdownAll":
+            result.add "  " & methodName(methodDecl.methodId, owner.sourceName,
+              methodDecl.sourceName) & "()\n"
+    if concurrentWorld:
+      result.add "  eidoWorldLeave()\n"
     if runtimeBackedObjects and runtimeBindings.programExit.len > 0:
       result.add "  " & runtimeBindings.programExit & "()\n"
     if stringRuntimeEnabled:

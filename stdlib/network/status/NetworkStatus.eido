@@ -1,6 +1,8 @@
 /// Portable operational statuses, independent of OS errno values.
 class NetworkStatus {
     function wouldBlock() returns Int { return -1; }
+    function cancelled() returns Int { return -2; }
+    function busy() returns Int { return -18; }
     function closed() returns Int { return -3; }
     function invalidBuffer() returns Int { return -5; }
     function success() returns Int { return 0; }

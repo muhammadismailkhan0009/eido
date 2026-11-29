@@ -47,6 +47,8 @@ import semantic/analysis/local_binding_analysis_test
 import semantic/analysis/function_analysis_test
 import semantic/analysis/contract_analysis_test
 import semantic/analysis/contract_effect_analysis_test
+import semantic/analysis/suspension_analysis_test
+import semantic/analysis/continuation_lowering_test
 import semantic/analysis/native_function_analysis_test
 import semantic/analysis/class_declaration_analysis_test
 import semantic/analysis/optional_analysis_test

@@ -1,0 +1,8 @@
+/// Explicitly closed atomic Bool cell. Concurrent close is not permitted.
+interface AtomicBool {
+    function load() returns Bool;
+    function store(Bool value);
+    function exchange(Bool value) returns Bool;
+    function compareExchange(Bool expected, Bool desired) returns Bool;
+    function close();
+}

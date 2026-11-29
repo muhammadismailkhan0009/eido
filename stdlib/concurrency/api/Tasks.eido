@@ -1,0 +1,17 @@
+class Tasks<T> {
+ function start(TaskScope scope, TaskBody<T> body, TaskOptions options) returns TaskStartResult<T> {
+  return TaskSubmission<T>.start(scope, body, options, 0, 0);
+ }
+ function cpu(ExecutionRuntime runtime, TaskBody<T> body) returns Task<T> {
+  return TaskSubmission<T>.startRuntime(runtime, body, ExecutionPolicy.compute());
+ }
+ function io(ExecutionRuntime runtime, TaskBody<T> body) returns Task<T> {
+  return TaskSubmission<T>.startRuntime(runtime, body, ExecutionPolicy.io());
+ }
+ function blocking(ExecutionRuntime runtime, TaskBody<T> body) returns Task<T> {
+  return TaskSubmission<T>.startRuntime(runtime, body, ExecutionPolicy.blocking());
+ }
+ function dedicated(ExecutionRuntime runtime, TaskBody<T> body) returns Task<T> {
+  return TaskSubmission<T>.startRuntime(runtime, body, ExecutionPolicy.dedicated());
+ }
+}

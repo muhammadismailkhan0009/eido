@@ -1,0 +1,11 @@
+// Internal queue-owned identity, never exposed to callers.
+interface ChannelEntry<T> {
+    function ticket() returns Int;
+    function outcome() returns Int;
+    function next() returns ChannelEntry<T>?;
+    function link(ChannelEntry<T>? following);
+    function deliver(TaskResult<T> payload);
+    function finish(Int status);
+    function snapshot() returns ReceiveResult<T>;
+    function message() returns TaskResult<T>;
+}

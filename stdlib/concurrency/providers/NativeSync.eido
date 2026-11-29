@@ -1,0 +1,19 @@
+/// Private portable synchronization ABI. Caller owns aligned Storage and lifetime.
+class NativeSync {
+    native function lockSize() returns Int;
+    native function lockAlignment() returns Int;
+    native function lockInitialize(Int address);
+    native function lockAcquire(Int address);
+    native function lockTryAcquire(Int address) returns Bool;
+    native function lockRelease(Int address);
+    native function lockDestroy(Int address);
+    native function conditionSize() returns Int;
+    native function conditionAlignment() returns Int;
+    native function conditionInitialize(Int address);
+    native function conditionWait(Int condition, Int lock);
+    native function conditionSignal(Int address);
+    native function conditionBroadcast(Int address);
+    native function conditionDestroy(Int address);
+    native function cpuCount() returns Int;
+    native function monotonicTicks() returns Int;
+}

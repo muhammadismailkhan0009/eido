@@ -7,7 +7,8 @@ import tooling/compiler_service
 
 suite "Storage emission":
   test "raw Storage remains the single physical allocator":
-    check BuiltinStorageSupportSource.count("alloc0(") == 1
+    check BuiltinStorageSupportSource.count("allocShared0(") == 1
+    check BuiltinStorageSupportSource.count("deallocShared(") == 1
     check "proc eidoStorageAllocateRaw*" in BuiltinStorageSupportSource
 
   test "real projects implement typed Storage through Eido over raw Storage Byte":

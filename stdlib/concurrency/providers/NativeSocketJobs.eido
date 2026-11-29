@@ -1,0 +1,4 @@
+// Internal primitive blocking operation; no managed payload crosses the ABI.
+class NativeSocketJobs {
+ native function run(Int handle);
+}

@@ -16,6 +16,16 @@ type
     interfaceQueue: seq[string]
     functionQueue: seq[int]
 
+## Unused SDK classes with literal-only initializers have no observable
+## initialization effects. User classes and hidden runtimes remain eager.
+proc requiresEagerRoot(decl: HirClass): bool =
+  if decl.classFields.len == 0: return false
+  if not decl.span.embeddedSdk: return true
+  for field in decl.classFields:
+    if not field.initializer.isNil and field.initializer.kind notin
+        {hekInteger, hekFloating, hekBoolean, hekChar, hekNone}:
+      return true
+
 ## Marks a class and schedules its declaration dependencies once.
 proc markClass(reach: var Reachability, name: string) =
   if name notin reach.classes:
@@ -177,7 +187,7 @@ proc reachableProgram*(source: HirProgram, preserveUser = false,
   for i, decl in source.classes:
     classes[decl.sourceName] = i
     if (preserveUser and not decl.span.embeddedSdk) or
-        decl.span.isHiddenRuntime or decl.classFields.len > 0:
+        decl.span.isHiddenRuntime or requiresEagerRoot(decl):
       reach.markClass(decl.sourceName)
   for i, fn in source.functions:
     functions[fn.functionId.value] = i

@@ -1,0 +1,10 @@
+/// Explicitly closed atomic Int cell. Concurrent close is not permitted.
+interface AtomicInt {
+    function load() returns Int;
+    function store(Int value);
+    function exchange(Int value) returns Int;
+    function compareExchange(Int expected, Int desired) returns Bool;
+    function fetchAdd(Int amount) returns Int;
+    function fetchSubtract(Int amount) returns Int;
+    function close();
+}

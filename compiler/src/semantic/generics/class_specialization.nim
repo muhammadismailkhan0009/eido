@@ -477,7 +477,11 @@ proc specializeClass(
     if source.typeParameters.len > 0 and methodDecl.isNative and
         not (
           isSdkStorageDeclaration(source.moduleName, source.name) and
-          methodDecl.name in ["size", "alignment"]
+          methodDecl.name in ["size", "alignment"] or
+          (source.span.embeddedSdk and source.name == "eido.stdlib.concurrency.TaskValues" and
+          methodDecl.name in ["present", "optional"] or
+          source.span.embeddedSdk and source.name == "eido.stdlib.concurrency.NativeTaskRunner" and
+          methodDecl.name in ["begin", "canSuspend", "step", "wakeAt", "ready", "pollIo", "takeJob", "hasJob", "rejectJob", "outcome", "release"])
         ):
       failAt(
         methodDecl.span,
@@ -735,7 +739,11 @@ proc validateTemplateShape(
     if source.typeParameters.len > 0 and methodDecl.isNative and
         not (
           isSdkStorageDeclaration(source.moduleName, source.name) and
-          methodDecl.name in ["size", "alignment"]
+          methodDecl.name in ["size", "alignment"] or
+          (source.span.embeddedSdk and source.name == "eido.stdlib.concurrency.TaskValues" and
+          methodDecl.name in ["present", "optional"] or
+          source.span.embeddedSdk and source.name == "eido.stdlib.concurrency.NativeTaskRunner" and
+          methodDecl.name in ["begin", "canSuspend", "step", "wakeAt", "ready", "pollIo", "takeJob", "hasJob", "rejectJob", "outcome", "release"])
         ):
       failAt(
         methodDecl.span,

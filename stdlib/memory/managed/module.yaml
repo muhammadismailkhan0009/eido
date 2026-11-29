@@ -7,6 +7,7 @@ sources:
   - identity_index.eido
   - managed_gc_runtime.eido
   - memory_runtime.eido
+  - native_memory_local.eido
 
 exports: []
 

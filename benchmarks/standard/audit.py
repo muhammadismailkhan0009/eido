@@ -12,10 +12,10 @@ def main():
     shutil.copytree(BUILD/"native", support, dirs_exist_ok=True)
     p = support/"eido_storage.nim"
     s = p.read_text()
-    anchor = next(a for a in ('  result.data = cast[ptr UncheckedArray[int8]](alloc0(byteCount))', '  result.data = cast[ptr UncheckedArray[int8]](systemAllocate(1, csize_t(byteCount)))') if s.count(a)==1)
+    anchor = next(a for a in ('  result.data = cast[ptr UncheckedArray[int8]](alloc0(byteCount))', '  result.data = cast[ptr UncheckedArray[int8]](allocShared0(byteCount))', '  result.data = cast[ptr UncheckedArray[int8]](systemAllocate(1, csize_t(byteCount)))') if s.count(a)==1)
     assert s.count(anchor)==1
     s = s.replace(anchor, anchor+'\n  if byteCount >= 5242880:\n    stderr.writeLine("A " & $cast[uint](result.data) & " " & $byteCount)')
-    anchor = next(a for a in ('    dealloc(base)', '    systemRelease(base)') if s.count(a)==1)
+    anchor = next(a for a in ('    dealloc(base)', '    deallocShared(base)', '    systemRelease(base)') if s.count(a)==1)
     assert s.count(anchor)==1
     s = s.replace(anchor, '    stderr.writeLine("F " & $cast[uint](base))\n'+anchor)
     p.write_text('import std/syncio\n'+s)

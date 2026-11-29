@@ -1,0 +1,11 @@
+class Channels<T> {
+    function create(Int capacity) returns Channel<T> {
+        require { capacity >= 0; }
+        return ChannelState<T> {
+            limit = capacity; closed = false; sequence = 0;
+            buffered = ChannelQueue<T> { head = none; tail = none; entries = 0; };
+            senders = ChannelQueue<T> { head = none; tail = none; entries = 0; };
+            receivers = ChannelQueue<T> { head = none; tail = none; entries = 0; };
+        };
+    }
+}

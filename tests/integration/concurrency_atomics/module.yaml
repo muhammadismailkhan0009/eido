@@ -1,0 +1,2 @@
+module: concurrency_atomics_test
+sources: [Main.eido]

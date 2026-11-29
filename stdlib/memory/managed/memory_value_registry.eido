@@ -1,75 +1,117 @@
-// Generic live identity-value registry backed entirely by Storage.
-// The compiler reports lexical value lifetime; a selected memory policy may
-// interpret these slots as roots, retain/release sites, diagnostics, or ignore them.
+// Per-mutator free lists of stable root slots; shared chunks are published
+// only on refill. A token is the address of its slot and can migrate with a
+// continuation. The collector reads chunks only at a quiescent boundary.
 class MemoryValueRegistry {
-    Storage<Int> MemoryValueRegistry.values = Storage<Int>.allocate(64);
-    Storage<Bool> MemoryValueRegistry.active = Storage<Bool>.allocate(64);
-    Int MemoryValueRegistry.slotCapacity = 64;
-    Int MemoryValueRegistry.highWater = 0;
+    Int MemoryValueRegistry.chunks = 0;
+    Int MemoryValueRegistry.sharedFree = 0;
 
-    function grow() {
-        var newCapacity = MemoryValueRegistry.slotCapacity * 2;
-        var newValues = Storage<Int>.allocate(newCapacity);
-        var newActive = Storage<Bool>.allocate(newCapacity);
-        var index = 0;
-        while (index < MemoryValueRegistry.highWater) {
-            Storage<Int>.write(newValues, index, Storage<Int>.read(MemoryValueRegistry.values, index));
-            Storage<Bool>.write(newActive, index, Storage<Bool>.read(MemoryValueRegistry.active, index));
-            set index = index + 1;
-        }
-        Storage<Int>.release(MemoryValueRegistry.values);
-        Storage<Bool>.release(MemoryValueRegistry.active);
-        set MemoryValueRegistry.values = newValues;
-        set MemoryValueRegistry.active = newActive;
-        set MemoryValueRegistry.slotCapacity = newCapacity;
+    function read(Int address) returns Int {
+        return Storage<Int>.read(Storage<Int>.view(Storage<Byte>.borrowAddress(address, 1, 8), 0), 0);
     }
-
-    function enter(Int identity) returns Int {
-        var index = 0;
-        while (index < MemoryValueRegistry.highWater) {
-            if (not Storage<Bool>.read(MemoryValueRegistry.active, index)) {
-                Storage<Int>.write(MemoryValueRegistry.values, index, identity);
-                Storage<Bool>.write(MemoryValueRegistry.active, index, true);
-                return index;
+    function write(Int address, Int value) {
+        Storage<Int>.write(Storage<Int>.view(Storage<Byte>.borrowAddress(address, 1, 8), 0), 0, value);
+    }
+    function push(Int token) {
+        var first = NativeMemoryLocal.slot(0);
+        MemoryValueRegistry.write(token + 8, first);
+        if (first == 0) { NativeMemoryLocal.setSlot(1, token); }
+        NativeMemoryLocal.setSlot(0, token);
+        NativeMemoryLocal.setSlot(3, NativeMemoryLocal.slot(3) + 1);
+    }
+    function refill() {
+        NativeMemoryLocal.lock();
+        var first = MemoryValueRegistry.sharedFree + 0;
+        if (first != 0) {
+            var last = first + 0;
+            var count = 1;
+            while (count < 256 and MemoryValueRegistry.read(last + 8) != 0) {
+                set last = MemoryValueRegistry.read(last + 8);
+                set count = count + 1;
             }
-            set index = index + 1;
+            set MemoryValueRegistry.sharedFree = MemoryValueRegistry.read(last + 8);
+            MemoryValueRegistry.write(last + 8, 0);
+            NativeMemoryLocal.unlock();
+            NativeMemoryLocal.setSlot(0, first);
+            NativeMemoryLocal.setSlot(1, last);
+            NativeMemoryLocal.setSlot(3, count);
+            return;
         }
-        if (MemoryValueRegistry.highWater >= MemoryValueRegistry.slotCapacity) {
-            MemoryValueRegistry.grow();
-        }
-        var valueId = MemoryValueRegistry.highWater;
-        Storage<Int>.write(MemoryValueRegistry.values, valueId, identity);
-        Storage<Bool>.write(MemoryValueRegistry.active, valueId, true);
-        set MemoryValueRegistry.highWater = MemoryValueRegistry.highWater + 1;
-        return valueId;
-    }
-
-    function update(Int valueId, Int identity) {
-        require { valueId >= 0; valueId < MemoryValueRegistry.highWater; }
-        Storage<Int>.write(MemoryValueRegistry.values, valueId, identity);
-    }
-
-    function leave(Int valueId) {
-        require { valueId >= 0; valueId < MemoryValueRegistry.highWater; }
-        Storage<Int>.write(MemoryValueRegistry.values, valueId, 0);
-        Storage<Bool>.write(MemoryValueRegistry.active, valueId, false);
-    }
-
-    function highWaterMark() returns Int { return MemoryValueRegistry.highWater; }
-    function isActive(Int valueId) returns Bool { return Storage<Bool>.read(MemoryValueRegistry.active, valueId); }
-    function valueAt(Int valueId) returns Int { return Storage<Int>.read(MemoryValueRegistry.values, valueId); }
-
-    function clear() {
+        NativeMemoryLocal.unlock();
+        var backing = AlignedHeapBacking.allocate(1, 16 + 256 * 16, 16);
+        var chunk = Storage<Byte>.address(backing);
         var index = 0;
-        while (index < MemoryValueRegistry.highWater) {
-            Storage<Int>.write(MemoryValueRegistry.values, index, 0);
-            Storage<Bool>.write(MemoryValueRegistry.active, index, false);
+        while (index < 256) {
+            MemoryValueRegistry.push(chunk + 16 + index * 16);
             set index = index + 1;
         }
+        NativeMemoryLocal.lock();
+        MemoryValueRegistry.write(chunk, MemoryValueRegistry.chunks);
+        set MemoryValueRegistry.chunks = chunk;
+        NativeMemoryLocal.unlock();
     }
-
+    function take(Int value, Int mode) returns Int {
+        if (NativeMemoryLocal.slot(0) == 0) { MemoryValueRegistry.refill(); }
+        var token = NativeMemoryLocal.slot(0);
+        var next = MemoryValueRegistry.read(token + 8);
+        NativeMemoryLocal.setSlot(0, next);
+        NativeMemoryLocal.setSlot(3, NativeMemoryLocal.slot(3) - 1);
+        if (next == 0) { NativeMemoryLocal.setSlot(1, 0); }
+        MemoryValueRegistry.write(token, value);
+        MemoryValueRegistry.write(token + 8, mode);
+        return token;
+    }
+    function enter(Int identity) returns Int { return MemoryValueRegistry.take(identity, 0); }
+    function enterAddress(Int address) returns Int { return MemoryValueRegistry.take(address, 1); }
+    function update(Int token, Int identity) { MemoryValueRegistry.write(token, identity); }
+    function leave(Int token) {
+        MemoryValueRegistry.write(token, 0);
+        MemoryValueRegistry.push(token);
+        // A migrating task can release on a different worker. Bound the
+        // local free cache and return excess slots to the shared pool.
+        if (NativeMemoryLocal.slot(3) >= 1024) { MemoryValueRegistry.returnLocal(); }
+    }
+    function returnLocal() {
+        var first = NativeMemoryLocal.slot(0);
+        if (first == 0) { return; }
+        NativeMemoryLocal.lock();
+        MemoryValueRegistry.write(NativeMemoryLocal.slot(1) + 8, MemoryValueRegistry.sharedFree);
+        set MemoryValueRegistry.sharedFree = first;
+        NativeMemoryLocal.unlock();
+        NativeMemoryLocal.setSlot(0, 0);
+        NativeMemoryLocal.setSlot(1, 0);
+        NativeMemoryLocal.setSlot(3, 0);
+    }
+    function firstChunk() returns Int { return MemoryValueRegistry.chunks; }
+    function nextChunk(Int chunk) returns Int { return MemoryValueRegistry.read(chunk); }
+    function valueAt(Int token) returns Int {
+        var value = MemoryValueRegistry.read(token);
+        if (value != 0 and MemoryValueRegistry.read(token + 8) == 1) {
+            return MemoryValueRegistry.read(value);
+        }
+        return value;
+    }
+    function clear() {
+        var chunk = MemoryValueRegistry.chunks + 0;
+        while (chunk != 0) {
+            var index = 0;
+            while (index < 256) {
+                MemoryValueRegistry.write(chunk + 16 + index * 16, 0);
+                set index = index + 1;
+            }
+            set chunk = MemoryValueRegistry.nextChunk(chunk);
+        }
+    }
     function shutdown() {
-        Storage<Int>.release(MemoryValueRegistry.values);
-        Storage<Bool>.release(MemoryValueRegistry.active);
+        var chunk = MemoryValueRegistry.chunks + 0;
+        while (chunk != 0) {
+            var next = MemoryValueRegistry.nextChunk(chunk);
+            AlignedHeapBacking.releaseAddress(chunk);
+            set chunk = next;
+        }
+        set MemoryValueRegistry.chunks = 0;
+        set MemoryValueRegistry.sharedFree = 0;
+        NativeMemoryLocal.setSlot(0, 0);
+        NativeMemoryLocal.setSlot(1, 0);
+        NativeMemoryLocal.setSlot(3, 0);
     }
 }

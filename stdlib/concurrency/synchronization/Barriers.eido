@@ -1,0 +1,7 @@
+class Barriers {
+    function create(Int participants) returns Barrier {
+        require { participants > 0; }
+        return CyclicBarrier { participants = participants; arrived = 0; departing = 0;
+            released = false; broken = false; closed = false; };
+    }
+}

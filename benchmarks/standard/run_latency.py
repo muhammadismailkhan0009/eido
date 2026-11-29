@@ -113,8 +113,8 @@ def audit():
     support=BUILD/"small-audit-native"
     shutil.copytree(source,support,dirs_exist_ok=True)
     p=support/"eido_storage.nim";s=p.read_text()
-    a=next(x for x in ("  result.data = cast[ptr UncheckedArray[int8]](alloc0(byteCount))", "  result.data = cast[ptr UncheckedArray[int8]](systemAllocate(1, csize_t(byteCount)))") if s.count(x)==1)
-    b=next(x for x in ("    dealloc(base)", "    systemRelease(base)") if s.count(x)==1)
+    a=next(x for x in ("  result.data = cast[ptr UncheckedArray[int8]](alloc0(byteCount))", "  result.data = cast[ptr UncheckedArray[int8]](allocShared0(byteCount))", "  result.data = cast[ptr UncheckedArray[int8]](systemAllocate(1, csize_t(byteCount)))") if s.count(x)==1)
+    b=next(x for x in ("    dealloc(base)", "    deallocShared(base)", "    systemRelease(base)") if s.count(x)==1)
     assert s.count(a)==s.count(b)==1
     s=s.replace(a,a+'\n  if byteCount == 32: stderr.writeLine("A " & $cast[uint](result.data))')
     s=s.replace(b,'    stderr.writeLine("F " & $cast[uint](base))\n'+b)

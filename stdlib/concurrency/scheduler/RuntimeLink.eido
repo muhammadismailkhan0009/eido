@@ -1,0 +1,5 @@
+class RuntimeLink {
+ function absent() returns RuntimeLink? { return none; }
+ Int identity; RuntimeState state; RuntimeLink? next;
+ function putNext(RuntimeLink? value) { set self.next = ref value; }
+}

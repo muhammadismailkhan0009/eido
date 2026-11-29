@@ -1,0 +1,3 @@
+interface TaskBody<T> {
+    function run() returns TaskResult<T>;
+}

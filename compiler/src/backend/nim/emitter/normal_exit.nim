@@ -17,6 +17,7 @@ type
     invariantReceiver*: string
     ownerClassName*: string
     instrumentationEnabled*: bool
+    suppressBoundary*: bool
     identityValueIds*: seq[int]
     resultIdentityValueId*: int
     runtimeBindings*: RuntimeBindings

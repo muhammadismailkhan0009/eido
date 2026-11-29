@@ -1,10 +1,14 @@
 import eido.stdlib.storage.Storage;
-/// Hidden single-owner socket implementation; publish only as TcpConnection.
+/// Hidden socket implementation. A reader and a writer may coexist; leases
+/// keep the native descriptor alive until every in-flight operation returns.
 class OsTcpConnection implements TcpConnection {
     Int descriptor;
     Int readTimeoutMs;
     Int writeTimeoutMs;
     Bool writeClosed;
+    Bool closing;
+    Bool readBusy;
+    Bool writeBusy;
     SocketAddress local;
     SocketAddress remote;
 
@@ -25,47 +29,137 @@ class OsTcpConnection implements TcpConnection {
             readTimeoutMs = options.readTimeoutMs;
             writeTimeoutMs = options.writeTimeoutMs;
             writeClosed = false;
+            closing = false;
+            readBusy = false;
+            writeBusy = false;
             local = ref localEndpoint;
             remote = ref remoteEndpoint;
         };
         return TcpConnectionResult.opened(endpoint);
     }
-    function read(Storage<Byte> buffer) returns Int {
-        if (self.descriptor < 0) { return NetworkStatus.closed(); }
+
+    function beginOperation(Bool sending) returns Int {
+        NativeSockets.lock();
+        if (self.closing or self.descriptor < 0 or (sending and self.writeClosed)) {
+            NativeSockets.unlock(); return NetworkStatus.closed();
+        }
+        if ((sending and self.writeBusy) or (not sending and self.readBusy)) {
+            NativeSockets.unlock(); return NetworkStatus.busy();
+        }
+        if (sending) { set self.writeBusy = true; }
+        else { set self.readBusy = true; }
+        var handle = self.descriptor + 0;
+        NativeSockets.unlock();
+        return handle;
+    }
+
+    // Caller holds the socket/scheduler lock.
+    function closeWhenIdle() {
+        if (self.closing and not self.readBusy and not self.writeBusy and self.descriptor >= 0) {
+            var handle = self.descriptor + 0;
+            set self.descriptor = -1;
+            NativeSockets.close(handle);
+        }
+    }
+    function endOperation(Bool sending) {
+        NativeSockets.lock();
+        if (sending) { set self.writeBusy = false; }
+        else { set self.readBusy = false; }
+        self.closeWhenIdle();
+        NativeSockets.notifyChange();
+        NativeSockets.unlock();
+    }
+
+    // Only the lease owner calls this. All native transfers are immediate;
+    // waiting happens after the native lock is released.
+    function transfer(Int handle, Storage<Byte> buffer, Bool sending) returns Int {
         var count = Storage<Byte>.capacity(buffer);
-        if (count == 0 or Storage<Byte>.strideBytes(buffer) != 1) {
+        if (count == 0) {
+            if (sending) { return 0; }
             return NetworkStatus.invalidBuffer();
         }
-        return NativeSockets.receive(self.descriptor, Storage<Byte>.address(buffer), count, self.readTimeoutMs);
+        if (Storage<Byte>.strideBytes(buffer) != 1) { return NetworkStatus.invalidBuffer(); }
+        var timeout = self.readTimeoutMs + 0;
+        if (sending) { set timeout = self.writeTimeoutMs; }
+        var started = NativeSockets.monotonicMs();
+        var address = Storage<Byte>.address(buffer);
+        while (true) {
+            NativeSockets.lock();
+            if (self.closing) { NativeSockets.unlock(); return NetworkStatus.closed(); }
+            var observed = NativeSockets.generation();
+            var status = 0;
+            if (sending) { set status = NativeSockets.send(handle, address, count, -1); }
+            else { set status = NativeSockets.receive(handle, address, count, -1); }
+            NativeSockets.unlock();
+            if (status != NetworkStatus.wouldBlock()) { return status; }
+            var remaining = -1;
+            if (timeout > 0) {
+                set remaining = timeout - (NativeSockets.monotonicMs() - started);
+                if (remaining <= 0) { return NetworkStatus.timedOut(); }
+            }
+            var ready = NativeSockets.waitReady(handle, sending, observed, remaining);
+            if (ready != NetworkStatus.success() and ready != NetworkStatus.wouldBlock()) { return ready; }
+        }
+        return NetworkStatus.ioError();
+    }
+    function read(Storage<Byte> buffer) returns Int {
+        var handle = self.beginOperation(false);
+        if (handle < 0) { return handle; }
+        var status = self.transfer(handle, buffer, false);
+        self.endOperation(false);
+        return status;
     }
     function write(Storage<Byte> buffer) returns Int {
-        if (self.descriptor < 0 or self.writeClosed) { return NetworkStatus.closed(); }
-        var count = Storage<Byte>.capacity(buffer);
-        if (count == 0) { return 0; }
-        if (Storage<Byte>.strideBytes(buffer) != 1) { return NetworkStatus.invalidBuffer(); }
-        return NativeSockets.send(self.descriptor, Storage<Byte>.address(buffer), count, self.writeTimeoutMs);
+        var handle = self.beginOperation(true);
+        if (handle < 0) { return handle; }
+        var status = self.transfer(handle, buffer, true);
+        self.endOperation(true);
+        return status;
     }
-    function readExactly(Storage<Byte> buffer) returns TransferResult {
-        return TransferOperations.complete(self, buffer, false);
+    function complete(Storage<Byte> buffer, Bool sending) returns TransferResult {
+        var size = Storage<Byte>.capacity(buffer);
+        if (size == 0) { return TransferResult { status = 0; bytesTransferred = 0; }; }
+        var handle = self.beginOperation(sending);
+        if (handle < 0) { return TransferResult { status = handle; bytesTransferred = 0; }; }
+        var done = 0;
+        var code = 0;
+        while (done < size) {
+            var remaining = Storage<Byte>.slice(buffer, done, size - done);
+            var count = self.transfer(handle, remaining, sending);
+            if (count < 0) { set code = count; break; }
+            if (count == 0) {
+                set code = NetworkStatus.endOfStream();
+                if (sending) { set code = NetworkStatus.ioError(); }
+                break;
+            }
+            if (count > size - done) { set code = NetworkStatus.ioError(); break; }
+            set done = done + count;
+        }
+        self.endOperation(sending);
+        return TransferResult { status = code; bytesTransferred = done; };
     }
-    function writeAll(Storage<Byte> buffer) returns TransferResult {
-        return TransferOperations.complete(self, buffer, true);
-    }
+    function readExactly(Storage<Byte> buffer) returns TransferResult { return self.complete(buffer, false); }
+    function writeAll(Storage<Byte> buffer) returns TransferResult { return self.complete(buffer, true); }
     function localAddress() returns SocketAddress { return SocketAddress { host = self.local.host; port = self.local.port; }; }
     function remoteAddress() returns SocketAddress { return SocketAddress { host = self.remote.host; port = self.remote.port; }; }
     function shutdownWrite() returns Int {
-        if (self.descriptor < 0) { return NetworkStatus.closed(); }
-        if (self.writeClosed) { return NetworkStatus.success(); }
+        NativeSockets.lock();
+        if (self.closing or self.descriptor < 0) { NativeSockets.unlock(); return NetworkStatus.closed(); }
+        if (self.writeClosed) { NativeSockets.unlock(); return NetworkStatus.success(); }
+        if (self.writeBusy) { NativeSockets.unlock(); return NetworkStatus.busy(); }
         var code = NativeSockets.shutdownWrite(self.descriptor);
-        if (code == NetworkStatus.success()) { set self.writeClosed = true; }
+        if (code == NetworkStatus.success()) { set self.writeClosed = true; NativeSockets.notifyChange(); }
+        NativeSockets.unlock();
         return code;
     }
     function close() {
-        if (self.descriptor >= 0) {
-            var handle = self.descriptor;
-            set self.descriptor = -1;
+        NativeSockets.lock();
+        if (not self.closing) {
+            set self.closing = true;
             set self.writeClosed = true;
-            NativeSockets.close(handle);
+            NativeSockets.notifyChange();
+            self.closeWhenIdle();
         }
+        NativeSockets.unlock();
     }
 }

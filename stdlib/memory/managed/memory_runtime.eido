@@ -5,6 +5,12 @@ class MemoryRuntime {
     function memoryValueEnter(Int identity) returns Int {
         return MemoryValueRegistry.enter(identity);
     }
+    function memoryAddressEnter(Int address) returns Int {
+        return MemoryValueRegistry.enterAddress(address);
+    }
+    function memoryCollectionRequested() returns Bool {
+        return NativeMemoryLocal.requested();
+    }
     function memoryValueUpdate(Int valueId, Int identity) {
         MemoryValueRegistry.update(valueId, identity);
     }

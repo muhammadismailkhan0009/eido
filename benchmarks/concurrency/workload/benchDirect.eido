@@ -1,0 +1,1 @@
+function benchDirect(Int input) returns Int { return input - input / 7 * 7; }

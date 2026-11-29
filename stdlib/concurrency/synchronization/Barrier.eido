@@ -1,0 +1,5 @@
+interface Barrier {
+    function arriveAndWait() returns Int;
+    function arriveAndWaitFor(Int timeoutMs) returns Int;
+    function close() returns Int;
+}

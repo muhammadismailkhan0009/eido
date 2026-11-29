@@ -1,0 +1,11 @@
+interface Channel<T> {
+    function send(T value) returns Int;
+    function sendFor(T value, Int timeoutMs) returns Int;
+    function trySend(T value) returns Int;
+    function receive() returns ReceiveResult<T>;
+    function receiveFor(Int timeoutMs) returns ReceiveResult<T>;
+    function tryReceive() returns ReceiveResult<T>;
+    function capacity() returns Int;
+    function size() returns Int;
+    function close() returns Int;
+}

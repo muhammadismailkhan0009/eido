@@ -1,0 +1,5 @@
+class ExecutionLink {
+ function absent() returns ExecutionLink? { return none; }
+ Int identity; WorkItem item; ScopeState scope; ExecutionLink? next;
+ function putNext(ExecutionLink? value) { set self.next = ref value; }
+}

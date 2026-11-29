@@ -1,0 +1,13 @@
+// Internal worker records live in aligned, controller-owned Storage.
+// start/join are compiler-generated typed bridges with policy lifetime events.
+class NativeWorkers {
+    native function supported() returns Bool;
+    native function size() returns Int;
+    native function alignment() returns Int;
+    native function initialize(Int address);
+    native function start(Int address, WorkerEntry body) returns Bool;
+    native function join(Int address) returns Int;
+    native function park(Int address);
+    native function notify(Int address);
+    native function destroy(Int address);
+}

@@ -1,7 +1,10 @@
-/// Hidden listener; snapshot options, and transfer each accepted descriptor.
+/// Listener descriptor remains leased during accept. Closure rejects new
+/// operations, wakes the waiter and releases the descriptor after it returns.
 class OsTcpListener implements TcpListener {
     Int descriptor;
     Int acceptTimeoutMs;
+    Bool closing;
+    Bool acceptBusy;
     TcpConnectionOptions options;
     SocketAddress local;
 
@@ -14,6 +17,8 @@ class OsTcpListener implements TcpListener {
         var listener = OsTcpListener {
             descriptor = handle;
             acceptTimeoutMs = config.acceptTimeoutMs;
+            closing = false;
+            acceptBusy = false;
             options = TcpConnectionOptions {
                 readTimeoutMs = config.connectionOptions.readTimeoutMs;
                 writeTimeoutMs = config.connectionOptions.writeTimeoutMs;
@@ -24,18 +29,64 @@ class OsTcpListener implements TcpListener {
         };
         return TcpListenerResult.opened(listener);
     }
+    function beginAccept() returns Int {
+        NativeSockets.lock();
+        if (self.closing or self.descriptor < 0) { NativeSockets.unlock(); return NetworkStatus.closed(); }
+        if (self.acceptBusy) { NativeSockets.unlock(); return NetworkStatus.busy(); }
+        set self.acceptBusy = true;
+        var handle = self.descriptor + 0;
+        NativeSockets.unlock();
+        return handle;
+    }
+    function closeWhenIdle() {
+        if (self.closing and not self.acceptBusy and self.descriptor >= 0) {
+            var handle = self.descriptor + 0;
+            set self.descriptor = -1;
+            NativeSockets.close(handle);
+        }
+    }
+    function endAccept() {
+        NativeSockets.lock();
+        set self.acceptBusy = false;
+        self.closeWhenIdle();
+        NativeSockets.notifyChange();
+        NativeSockets.unlock();
+    }
+    function waitAccept(Int listener) returns Int {
+        var started = NativeSockets.monotonicMs();
+        while (true) {
+            NativeSockets.lock();
+            if (self.closing) { NativeSockets.unlock(); return NetworkStatus.closed(); }
+            var observed = NativeSockets.generation();
+            var handle = NativeSockets.accept(listener, -1);
+            NativeSockets.unlock();
+            if (handle != NetworkStatus.wouldBlock()) { return handle; }
+            var remaining = -1;
+            if (self.acceptTimeoutMs > 0) {
+                set remaining = self.acceptTimeoutMs - (NativeSockets.monotonicMs() - started);
+                if (remaining <= 0) { return NetworkStatus.timedOut(); }
+            }
+            var ready = NativeSockets.waitReady(listener, false, observed, remaining);
+            if (ready != NetworkStatus.success() and ready != NetworkStatus.wouldBlock()) { return ready; }
+        }
+        return NetworkStatus.ioError();
+    }
     function accept() returns TcpConnectionResult {
-        if (self.descriptor < 0) { return TcpConnectionResult.failed(NetworkStatus.closed()); }
-        var handle = NativeSockets.accept(self.descriptor, self.acceptTimeoutMs);
+        var listener = self.beginAccept();
+        if (listener < 0) { return TcpConnectionResult.failed(listener); }
+        var handle = self.waitAccept(listener);
+        self.endAccept();
         if (handle < 0) { return TcpConnectionResult.failed(handle); }
         return OsTcpConnection.open(handle, self.options);
     }
     function localAddress() returns SocketAddress { return SocketAddress { host = self.local.host; port = self.local.port; }; }
     function close() {
-        if (self.descriptor >= 0) {
-            var handle = self.descriptor;
-            set self.descriptor = -1;
-            NativeSockets.close(handle);
+        NativeSockets.lock();
+        if (not self.closing) {
+            set self.closing = true;
+            NativeSockets.notifyChange();
+            self.closeWhenIdle();
         }
+        NativeSockets.unlock();
     }
 }

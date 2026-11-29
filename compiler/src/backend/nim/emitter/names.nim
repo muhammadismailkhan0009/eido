@@ -34,7 +34,12 @@ proc functionName*(id: FunctionId, sourceName: string): string =
 ## Returns the source-local ABI name from a module-canonical semantic identity.
 ## Native providers are SDK-facing and keep their declared names stable across consuming projects.
 proc nativeLocalName(sourceName: string): string =
-  let separator = sourceName.rfind('.')
+  var separator = -1
+  var depth = 0
+  for index, character in sourceName:
+    if character == '<': inc depth
+    elif character == '>': dec depth
+    elif character == '.' and depth == 0: separator = index
   if separator < 0: sourceName else: sourceName[separator + 1 .. ^1]
 
 ## Builds the backend ABI symbol used by a top-level native Eido function.

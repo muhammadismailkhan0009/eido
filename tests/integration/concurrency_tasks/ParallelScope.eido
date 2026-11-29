@@ -1,0 +1,18 @@
+class ParallelScope implements ScopeBody<Int> {
+ AtomicInt arrived; AtomicBool released;
+ function run(TaskScope scope) returns TaskResult<Int> {
+  var body = Compute { arrived = self.arrived; released = self.released; };
+  var first = Tasks<Int>.start(scope, body, TaskOptions.defaults());
+  var second = Tasks<Int>.start(scope, body, TaskOptions.defaults());
+  if first.task exists {
+   if second.task exists {
+    while (self.arrived.load() < 2) { Execution.yield(); }
+    self.released.store(true);
+    if (first.task.wait() != 0 or second.task.wait() != 0) { return TaskResults<Int>.failed(10); }
+    var a = first.task.result(); var b = second.task.result();
+    if a.value exists { if b.value exists { return TaskResults<Int>.success(a.value + b.value); } }
+   }
+  }
+  return TaskResults<Int>.failed(11);
+ }
+}

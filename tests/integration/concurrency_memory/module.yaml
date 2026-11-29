@@ -1,0 +1,2 @@
+module: concurrency_memory_test
+sources: [.]

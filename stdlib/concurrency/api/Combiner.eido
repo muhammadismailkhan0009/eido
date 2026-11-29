@@ -1,0 +1,1 @@
+interface Combiner<A, B, R> { function run(A first, B second) returns TaskResult<R>; }

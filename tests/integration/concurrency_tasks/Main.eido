@@ -1,0 +1,54 @@
+function main() returns Int {
+ var minimal = minimalRuntime();
+ if (minimal != 0) { return minimal; }
+ var options = RuntimeOptions.defaults();
+ options.setComputeWorkers(2); options.setIoWorkers(0); options.setBlockingWorkers(0);
+ var opened = Runtimes.create(options);
+ if opened.runtime exists {
+  var runtime = opened.runtime;
+  var arrived = AtomicInts.create(0); var released = AtomicBools.create(false);
+  var body = ParallelScope { arrived = arrived; released = released; };
+  var result = Scopes<Int>.run(runtime, body, ScopeOptions.defaults());
+  var dependent = Scopes<Int>.run(runtime, DependencyScope { input = 21; policy = 0; }, ScopeOptions.defaults());
+  var zero = Scopes<Int>.run(runtime, ZeroFailureScope { code = 0; }, ScopeOptions.defaults());
+  var dedicatedDependency = Scopes<Int>.run(runtime, DependencyScope { input = 21; policy = 3; }, ScopeOptions.defaults());
+  var rules = Scopes<Int>.run(runtime, ScopeRules { runtime = runtime; }, ScopeOptions.defaults());
+  var cancelled = Scopes<Int>.run(runtime, CancelOuterScope { runtime = runtime; }, ScopeOptions.defaults());
+  var entered = AtomicBools.create(false);
+  var taskCancelled = Scopes<Int>.run(runtime, TaskCancellationScope { runtime = runtime; entered = entered; }, ScopeOptions.defaults());
+  entered.close();
+  if (runtime.shutdown() != 0 or runtime.shutdown() != 0) { return 1; }
+  arrived.close(); released.close();
+  if (rules.status != 0 or cancelled.status != TaskStatus.cancelled() or taskCancelled.status != 0) { return 8; }
+  var passed = false; if dedicatedDependency.value exists { set passed = dedicatedDependency.value == 63; }
+  if (not passed) { return 5; }
+  if (zero.status != -1 or zero.errorCode != 0) { return 4; }
+  if dependent.value exists {
+   if (dependent.value == 63) {
+    if result.value exists {
+     if (result.value == 999000) {
+      var limited = RuntimeOptions.defaults();
+      limited.setComputeWorkers(1); limited.setIoWorkers(0); limited.setBlockingWorkers(0); limited.setMaxDedicatedThreads(1);
+      var other = Runtimes.create(limited);
+      if other.runtime exists {
+       var a = AtomicInts.create(0); var b = AtomicBools.create(false);
+       var dedicated = Scopes<Int>.run(other.runtime, DedicatedScope { arrived = a; released = b; }, ScopeOptions.defaults());
+       var single = Scopes<Int>.run(other.runtime, DependencyScope { input = 21; policy = 0; }, ScopeOptions.defaults());
+       var cps = Scopes<Int>.run(other.runtime, CpsOuter { runtime = other.runtime; count = 128; }, ScopeOptions.defaults());
+       if (cps.status != 0) { return 9; }
+       var stopped = other.runtime.shutdown();
+       a.close(); b.close();
+       if (stopped != 0) { return 6; }
+       if dedicated.value exists { if (dedicated.value == 7) {
+        if single.value exists { if (single.value == 63) { return 0; } }
+       } }
+      }
+      return 7;
+     }
+    }
+   }
+  }
+  return 2;
+ }
+ return 3;
+}

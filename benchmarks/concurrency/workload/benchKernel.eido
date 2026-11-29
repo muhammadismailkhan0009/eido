@@ -1,0 +1,10 @@
+// No suspendable call or managed allocation in this arithmetic kernel.
+function benchKernel(Int iterations) returns Int {
+ var i = 0;
+ var sum = 0;
+ while (i < iterations) {
+  set sum = sum + benchDirect(i) + 1;
+  set i = i + 1;
+ }
+ return sum;
+}

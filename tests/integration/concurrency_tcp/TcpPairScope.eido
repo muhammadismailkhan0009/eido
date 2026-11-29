@@ -1,0 +1,28 @@
+class TcpPairScope implements ScopeBody<Int> {
+ TcpListener listener; Int port;
+ function run(TaskScope scope) returns TaskResult<Int> {
+  var i = 0;
+  while (i < 12) {
+   var a = Tasks<Int>.start(scope, TcpServerTask { listener = self.listener; }, TaskOptions.defaults());
+   var b = Tasks<Int>.start(scope, TcpClientTask { port = self.port; }, TaskOptions.defaults());
+   var cpu = Tasks<Int>.start(scope, TcpCpuTask { count = 10000; }, TaskOptions.defaults());
+   var cpuPassed = false;
+   if cpu.task exists {
+    if (cpu.task.waitFor(6000) == 0) {
+     var result = cpu.task.result();
+     if result.value exists { set cpuPassed = result.value == 49995000; }
+    }
+   }
+   if (not cpuPassed) { return TaskResults<Int>.failed(29); }
+   var passed = false;
+   if a.task exists { if b.task exists {
+    if (a.task.waitFor(6000) != 0 or b.task.waitFor(6000) != 0) { return TaskResults<Int>.failed(23); }
+    if (a.task.result().status != 0 or b.task.result().status != 0) { return TaskResults<Int>.failed(24); }
+    set passed = true;
+   } }
+   if (not passed) { return TaskResults<Int>.failed(25); }
+   set i = i + 1;
+  }
+  return TaskResults<Int>.success(i);
+ }
+}

@@ -1,0 +1,14 @@
+// Compiler-owned typed task frame bridge. Never exposed outside the SDK.
+class NativeTaskRunner<T> {
+ native function begin(TaskBody<T> body) returns Int;
+ native function canSuspend(TaskBody<T> body) returns Bool;
+ native function step(Int handle) returns Bool;
+ native function wakeAt(Int handle) returns Int;
+ native function ready(Int handle) returns Bool;
+ native function pollIo(Int handle) returns Bool;
+ native function takeJob(Int handle) returns Int;
+ native function hasJob(Int handle) returns Bool;
+ native function rejectJob(Int job);
+ native function outcome(Int handle) returns TaskResult<T>;
+ native function release(Int handle);
+}

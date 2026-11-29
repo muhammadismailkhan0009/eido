@@ -9,10 +9,11 @@ The SDK's default managed-memory policy and runtime, written in Eido. It is the 
 
 The runtime contains:
 
-- `MemoryValueRegistry` — Storage-backed live identity reports selected by this policy.
+- `MemoryValueRegistry` — Stable 256-slot root chunks with worker-local free lists, including direct-address roots for CPS frames.
 - `MemoryTypeRegistry` — Storage-backed generic field/layout facts.
-- `ManagedHeapAllocator` — managed-object backing over `Storage<Byte>`.
-- `ManagedGcRuntime` — private headers, heap links, mark/sweep, collection triggers, temporary protection, invariant depth, and shutdown.
+- `ManagedHeapAllocator` — Size-segregated, non-moving regions backed by `Storage<Byte>`; worker-local leases, reclaimed slots and epoch invalidation.
+- `ManagedGcRuntime` — private headers, iterative mark/sweep, allocation-triggered collection requests, temporary protection, invariant depth, and shutdown.
+- `NativeMemoryLocal` — private TLS slots, atomic epoch/request/counter operations, publication synchronization and byte clearing via the portable native provider.
 - `MemoryRuntime` — typed handlers bound by `policy.eido` to generic compiler events.
 
 The compiler knows none of those implementation classes or GC concepts. It exposes program/type metadata and neutral events such as binding enter/write/leave, object storage acquisition, temporary scopes, execution boundaries, invariant lifecycle, and program exit. The selected policy decides whether and how to use them.
@@ -20,3 +21,15 @@ The compiler knows none of those implementation classes or GC concepts. It expos
 A project may select another module with its own `policySources` and runtime sources instead. Such a module goes through the same compiler path as this standard policy and may acquire physical memory only through normal Eido capabilities such as `Storage<T>`.
 
 Runtime-backed identity currently points directly at object payload storage. This managed implementation keeps its private header before the payload and stores a Storage-backed header back-pointer immediately before the payload. Generated class/interface access therefore performs only representation glue; allocation and lifetime remain policy-owned Eido code.
+
+## Concurrent default collector (2026-11-28)
+
+The policy opts into parallel bindings, collection-request polling and stable
+address roots through the generic capability API. Ordinary root and allocation
+operations do not acquire a global policy mutex. Shared region/root-chunk
+publication still coordinates, and collection is stop-the-world at quiescent
+mutator boundaries. Collection may be deferred by unsafe or native execution;
+concurrent marking, parallel marking, write barriers and generational collection
+are not implemented. Region organization is inspired by Go and Immix, not a
+complete implementation of either. String lifetime remains separate. RC is
+retained for compatibility, but GC is the sole default optimization target.

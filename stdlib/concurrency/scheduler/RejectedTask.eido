@@ -1,0 +1,20 @@
+// Terminal handle for an admission failure. No work or runtime state is retained.
+class RejectedTask<T> implements Task<T> {
+ Int status;
+ function id() returns Int { return self.status - self.status; }
+ function isDone() returns Bool { return self.status != 0; }
+ function join() returns TaskResult<T> { return self.result(); }
+ function joinFor(Int timeoutMs) returns TaskResult<T> {
+  if (timeoutMs < -1) { return TaskResult<T> { status = TaskStatus.invalid(); errorCode = 0; value = none; }; }
+  return self.result();
+ }
+ function wait() returns Int { return self.id(); }
+ function waitFor(Int timeoutMs) returns Int {
+  if (timeoutMs < -1) { return TaskStatus.invalid(); }
+  return self.id();
+ }
+ function result() returns TaskResult<T> {
+  return TaskResult<T> { status = self.status; errorCode = 0; value = none; };
+ }
+ function cancel() returns Bool { return self.status == 0; }
+}

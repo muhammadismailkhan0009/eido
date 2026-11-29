@@ -1,0 +1,5 @@
+class AtomicInts {
+    function create(Int initial) returns AtomicInt {
+        return StorageAtomicInt.create(initial);
+    }
+}

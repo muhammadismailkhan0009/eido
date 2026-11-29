@@ -1,0 +1,8 @@
+class CrossScope implements ScopeBody<Int> {
+ Task<Int> source;
+ function run(TaskScope scope) returns TaskResult<Int> {
+  var attempt = Maps<Int, Int>.map(scope, self.source, DoubleMapper { factor = 2; }, TaskOptions.defaults());
+  if (attempt.status != TaskStatus.invalid()) { return TaskResults<Int>.failed(21); }
+  return TaskResults<Int>.success(1);
+ }
+}

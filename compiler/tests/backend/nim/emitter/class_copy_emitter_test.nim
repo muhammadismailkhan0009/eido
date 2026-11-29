@@ -8,6 +8,7 @@ suite "Class copy emission":
     check "Storage<Int>.view(" in BuiltinCopyRuntimeSource
     check "Storage<Byte>.compilerReleaseNativeAddress(" in BuiltinCopyRuntimeSource
     check "seq[" notin BuiltinCopyRuntimeSource
+    check "CopyRuntime.memoAddress" notin BuiltinCopyRuntimeSource
 
   test "emits a generated copier and copy call":
     let source = """
@@ -26,9 +27,9 @@ suite "Class copy emission":
     check "eido_copy_memo_begin()" in generated
     check "eido_copy_memo_lookup(" in generated
     check "eido_copy_memo_remember(" in generated
-    check "eido_copy_memo_end()" in generated
+    check "defer: eido_copy_memo_end(memo)" in generated
     check "seq[tuple" notin generated
-    check "eido_copy_context" notin generated
+    check "let memo = eido_copy_memo_begin()" in generated
 
   test "recursively copies class-valued fields":
     let source = """
@@ -44,8 +45,8 @@ suite "Class copy emission":
 
     let generated = emitSource(source)
 
-    check "eido_copy_Account_internal(" in generated
-    check "eido_copy_Order_internal(" in generated
-    check "eido_set_Order_account(result, eido_copy_Account_internal(" in generated
+    check "eido_copy_Account_internal(memo: int64, source:" in generated
+    check "eido_copy_Order_internal(memo: int64, source:" in generated
+    check "eido_set_Order_account(result, eido_copy_Account_internal(memo, " in generated
     check "context:" notin generated
     check ".add((source:" notin generated

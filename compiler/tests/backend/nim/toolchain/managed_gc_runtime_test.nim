@@ -20,8 +20,9 @@ suite "Managed GC runtime":
     check "Storage<Byte>.allocateRaw(" in BuiltinAlignedHeapBackingSource
     check "Storage<Byte>.compilerReleaseNativeAddress(" in BuiltinAlignedHeapBackingSource
 
-    check "Storage<Int>.allocate(" in BuiltinMemoryValueRegistrySource
-    check "Storage<Bool>.allocate(" in BuiltinMemoryValueRegistrySource
+    check "AlignedHeapBacking.allocate(" in BuiltinMemoryValueRegistrySource
+    check "NativeMemoryLocal.slot(" in BuiltinMemoryValueRegistrySource
+    check "function enterAddress(" in BuiltinMemoryValueRegistrySource
     check "function enter(" in BuiltinMemoryValueRegistrySource
     check "function update(" in BuiltinMemoryValueRegistrySource
     check "function leave(" in BuiltinMemoryValueRegistrySource
@@ -36,7 +37,8 @@ suite "Managed GC runtime":
     check "function memoryObjectAllocate(" in BuiltinMemoryRuntimeSource
     check "function memoryExecutionBoundary(" in BuiltinMemoryRuntimeSource
 
-    check "MemoryValueRegistry.highWaterMark()" in BuiltinManagedGcRuntimeSource
+    check "MemoryValueRegistry.firstChunk()" in BuiltinManagedGcRuntimeSource
+    check "ManagedHeapAllocator.firstRegion()" in BuiltinManagedGcRuntimeSource
     check "MemoryTypeRegistry.fieldContainsIdentity(" in BuiltinManagedGcRuntimeSource
     check "MemoryTypeRegistry.fieldOffset(" in BuiltinManagedGcRuntimeSource
     check "ManagedHeapAllocator.allocate(" in BuiltinManagedGcRuntimeSource

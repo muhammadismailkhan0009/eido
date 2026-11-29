@@ -1,0 +1,55 @@
+class ManualEvent implements Event {
+    Bool signalled;
+    Int generation;
+    Bool closed;
+    function observe(Int observedGeneration) returns Int {
+        NativeScheduler.acquire();
+        var status = -6;
+        if (self.closed) { set status = -5; }
+        else if (self.signalled or self.generation != observedGeneration) { set status = 0; }
+        NativeScheduler.release();
+        return status;
+    }
+    function wait() returns Int { return self.await(-1); }
+    function waitFor(Int timeoutMs) returns Int {
+        if (timeoutMs < 0) { return -7; }
+        return self.await(timeoutMs);
+    }
+    function await(Int timeoutMs) returns Int {
+        var started = SyncWait.now();
+        NativeScheduler.acquire();
+        var observedGeneration = self.generation + 0;
+        var observedSignal = self.signalled or false;
+        var observedClose = self.closed or false;
+        NativeScheduler.release();
+        if (observedClose) { return -5; }
+        if (observedSignal) { return 0; }
+        while (true) {
+            var change = NativeScheduler.generation();
+            if (Execution.isCancellationRequested()) { return -2; }
+            var status = self.observe(observedGeneration);
+            if (status != -6) { return status; }
+            set status = SyncWait.retry(started, timeoutMs, change);
+            if (status != 0) { return status; }
+        }
+        return -7;
+    }
+
+    function isSignalled() returns Bool {
+        NativeScheduler.acquire(); var value = self.signalled or false; NativeScheduler.release(); return value;
+    }
+    function signal() {
+        NativeScheduler.acquire();
+        if (not self.closed and not self.signalled) {
+            set self.generation = self.generation + 1;
+            set self.signalled = true; NativeScheduler.notifyChange();
+        }
+        NativeScheduler.release();
+    }
+    function reset() {
+        NativeScheduler.acquire(); if (not self.closed) { set self.signalled = false; } NativeScheduler.release();
+    }
+    function close() returns Int {
+        NativeScheduler.acquire(); set self.closed = true; NativeScheduler.notifyChange(); NativeScheduler.release(); return 0;
+    }
+}

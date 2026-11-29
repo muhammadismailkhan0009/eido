@@ -1,0 +1,15 @@
+class RuntimeOptions {
+ Int computeWorkers; Int ioWorkers; Int blockingWorkers;
+ Int maxPendingTasks; Int maxDedicatedThreads;
+ function defaults() returns RuntimeOptions {
+  var count = NativeSync.cpuCount() - 1;
+  if (count < 1) { set count = 1; }
+  return RuntimeOptions { computeWorkers = count; ioWorkers = 1; blockingWorkers = 4;
+   maxPendingTasks = 4096; maxDedicatedThreads = 32; };
+ }
+ function setComputeWorkers(Int count) { set self.computeWorkers = count; }
+ function setIoWorkers(Int count) { set self.ioWorkers = count; }
+ function setBlockingWorkers(Int count) { set self.blockingWorkers = count; }
+ function setMaxPendingTasks(Int count) { set self.maxPendingTasks = count; }
+ function setMaxDedicatedThreads(Int count) { set self.maxDedicatedThreads = count; }
+}
