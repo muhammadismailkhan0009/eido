@@ -1,0 +1,7 @@
+class Flag {
+    representation {
+        var shape = Representation.create();
+        shape.boolean();
+        return shape;
+    }
+}

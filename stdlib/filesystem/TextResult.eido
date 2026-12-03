@@ -1,0 +1,6 @@
+class TextResult {
+    Int status;
+    String value;
+    Int bytesTransferred;
+    invariant { self.status <= 0; self.bytesTransferred >= 0; }
+}

@@ -1,0 +1,61 @@
+function writeData(String path, Int value, ResourceGroup group) returns Int {
+    var opened = Files.open(path, FileOptions.createNew(), group);
+    if opened.handle exists {
+        var file = opened.handle;
+        var data = Storage<Byte>.allocate(3);
+        Storage<Byte>.write(data, 0, 17);
+        Storage<Byte>.write(data, 1, 23);
+        Storage<Byte>.write(data, 2, 42);
+        var result = Streams.writeAll(file.writer(), data);
+        Storage<Byte>.release(data);
+        if (result.status != 0 or result.bytesTransferred != 3) { return 100; }
+        if (file.syncData() != 0 or file.size().value != 3) { return 101; }
+        if (file.close() != 0) { return 102; }
+        return value;
+    }
+    return opened.status;
+}
+
+function readData(String path, ResourceGroup group) returns Int {
+    var opened = Files.open(path, FileOptions.readOnly(), group);
+    if opened.handle exists {
+        var file = opened.handle;
+        var data = Storage<Byte>.allocate(4);
+        var result = Streams.readExactly(file.reader(), data);
+        var valid = result.status == -15 and result.bytesTransferred == 3 and Storage<Byte>.read(data, 2) == 42;
+        Storage<Byte>.release(data);
+        if (file.close() != 0 or not valid) { return 103; }
+        return 0;
+    }
+    return opened.status;
+}
+
+function concurrentFiles(ExecutionRuntime runtime, String path, String other, ResourceGroup group) returns Int {
+    flow(runtime) {
+        var a = io writeData(path, 11, group);
+        var b = io writeData(other, 13, group);
+        return a + b;
+    }
+}
+
+function missingPool(ExecutionRuntime runtime, String path) returns Int {
+    flow(runtime) {
+        var written = io Files.writeText(path, "never created", FileOptions.createNew());
+        return written.status;
+    }
+}
+function missingPoolCheck(String path) returns Int {
+    var options = RuntimeOptions.defaults();
+    options.setComputeWorkers(1);
+    options.setIoWorkers(1);
+    options.setBlockingWorkers(0);
+    var opened = Runtimes.create(options);
+    if opened.runtime exists {
+        var absent = Paths.join(Paths.parent(path), "no-pool.bin");
+        var status = missingPool(opened.runtime, absent);
+        var stopped = opened.runtime.shutdown();
+        if (status != -17 or stopped != 0 or Files.isPresent(absent)) { return 68; }
+        return 0;
+    }
+    return 69;
+}

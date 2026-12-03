@@ -48,6 +48,7 @@ type
   FunctionSymbols* = object
     byName: Table[string, FunctionSymbol]
     expansionBudget: ref int
+    regionDepth*: ref int
     captureValidator*: TypedCaptureValidator
     expansionOwner*: string
     privateHelpers*: PrivateHelperState
@@ -55,6 +56,7 @@ type
 ## Creates an empty function-symbol registry. Example: program analysis starts with this before registering `main` and `add`.
 proc initFunctionSymbols*(validator: TypedCaptureValidator = nil): FunctionSymbols =
   result = FunctionSymbols(byName: initTable[string, FunctionSymbol](), captureValidator: validator)
+  new(result.regionDepth)
   new(result.expansionBudget)
   result.expansionBudget[] = 10000
 

@@ -1,0 +1,11 @@
+import eido.stdlib.storage.Storage;
+import eido.stdlib.io.Writer;
+import eido.stdlib.io.IoResult;
+class TcpStreamWriter implements Writer {
+    TcpConnection connection;
+    function write(Storage<Byte> buffer) returns IoResult {
+        var count = self.connection.write(buffer);
+        if (count < 0) { return IoResult { status = count; bytesTransferred = 0; }; }
+        return IoResult { status = 0; bytesTransferred = count; };
+    }
+}

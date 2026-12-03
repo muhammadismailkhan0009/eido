@@ -174,7 +174,7 @@ proc phaseFingerprint(
   $hash(content & "\n" & nativeSupport & "\n" &
     BuiltinStorageSource & BuiltinAlignmentSource & BuiltinStringRuntimeSource &
     BuiltinStorageSupportSource & "\n" & BuiltinNativeSupportSource &
-    BuiltinSocketSupportSource & BuiltinConcurrencySupportSource)
+    BuiltinSocketSupportSource & BuiltinConcurrencySupportSource & BuiltinFileSupportSource)
 
 ## Builds or reuses one cached build-machine executable for an Eido phase.
 proc materializePhaseExecutable(
@@ -295,7 +295,7 @@ proc workerToolchainIdentity(): string =
       "/etc/nim/nim.cfg", getCurrentDir() / "nim.cfg", getCurrentDir() / "config.nims"]:
     if fileExists(path): data.add "\n" & path & "\n" & readFile(path)
   let support = nativeSupportPath()
-  for name in ["eido_native.nim", "eido_storage.nim", "eido_native_sockets.nim", "eido_native_concurrency.nim"]:
+  for name in ["eido_native.nim", "eido_storage.nim", "eido_native_sockets.nim", "eido_native_concurrency.nim", "eido_native_files.nim"]:
     let path = support / name
     if fileExists(path): data.add "\n" & name & "\n" & readFile(path)
   $secureHash(data)

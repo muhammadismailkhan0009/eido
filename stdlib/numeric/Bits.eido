@@ -1,0 +1,18 @@
+class Bits<T> {
+    native function andBits(T a, T b) returns T;
+    native function orBits(T a, T b) returns T;
+    native function xorBits(T a, T b) returns T;
+    native function notBits(T value) returns T;
+    native function shiftLeft(T value, Int count) returns T;
+    native function shiftRightLogical(T value, Int count) returns T;
+    native function shiftRightArithmetic(T value, Int count) returns T;
+    native function rotateLeft(T value, Int count) returns T;
+    native function rotateRight(T value, Int count) returns T;
+    native function extract(T value, Int offset, Int width) returns Int;
+    native function insert(T value, Int offset, Int width, Int bits) returns T;
+    native function countOnes(T value) returns Int;
+    native function leadingZeros(T value) returns Int;
+    native function trailingZeros(T value) returns Int;
+    native function toBits(T value) returns Int;
+    native function fromBits(Int bits) returns T;
+}

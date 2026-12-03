@@ -73,3 +73,4 @@ type
     methods*: seq[FunctionDecl]
     ## Optional user-defined compile-time layout registration methods.
     layoutConfigMethods*: seq[FunctionDecl]
+    representationBody*: seq[Stmt]

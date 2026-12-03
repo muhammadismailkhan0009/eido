@@ -33,7 +33,7 @@ proc renderMethodCall*(call: hirExpressions.HirMethodCall): string =
       call.methodName == "write" and call.arguments.len == 3:
     let value = call.arguments[2]
     let storageOwner = call.ownerType.className
-    if value.kind == hirExpressions.hekConstruct and
+    if value.kind == hirExpressions.hekConstruct and value.typ.kind == etkClass and
         storageElementName(storageOwner) == value.constructedTypeName:
       var construction = storageMethodName(storageOwner, "writeConstruct") &
         "(" & renderExpr(call.arguments[0]) & ", " &
@@ -51,8 +51,27 @@ proc renderMethodCall*(call: hirExpressions.HirMethodCall): string =
         renderExpr(value.relatedValue) & ")"
       return protectIdentityTemporaries(copying, true)
 
-  let typedPayloadBridge = call.ownerType.className.startsWith("eido.stdlib.concurrency.TaskValues<") or
+  let typedPayloadBridge = call.ownerType.className.startsWith("eido.stdlib.resources.ResourceValues<") or
+    call.ownerType.className.startsWith("eido.stdlib.concurrency.TaskValues<") or
     call.ownerType.className.startsWith("eido.stdlib.concurrency.NativeTaskRunner<")
+  let numericFamily = numericSdkFamily(call.ownerType.className)
+  if call.isNative and numericFamily.len > 0:
+    let sourceType = if call.methodName == "fromBits": requiredType(call.result.typ)
+      else: call.arguments[0].typ
+    result = (if numericWidth(sourceType) > 64: "eidoWide" else: "eidoNumeric") & numericFamily & "_" & call.methodName &
+      "[" & renderType(sourceType)
+    if numericFamily != "Bits":
+      result.add ", " & renderType(requiredType(call.result.typ))
+    result.add "]("
+    for index, argument in call.arguments:
+      if index > 0: result.add ", "
+      result.add renderExpr(argument)
+    result.add ", int64(" & $numericWidth(sourceType) & ")"
+    if numericFamily != "Bits":
+      result.add ", int64(" & $numericWidth(requiredType(call.result.typ)) & ")"
+    result.add ")"
+    return
+
   let renderedName =
     if call.isNative and
         isConcreteStorageTypeName(call.ownerType.className):
@@ -61,9 +80,10 @@ proc renderMethodCall*(call: hirExpressions.HirMethodCall): string =
       let nativeName = nativeMethodName(call.ownerType.className, call.methodName)
       if call.ownerType.className == "eido.stdlib.concurrency.NativeScheduler" and
           call.methodName in ["pause", "waitWork", "waitChange", "waitPolicy"] or
+          call.ownerType.className == "eido.stdlib.resources.NativeResources" and call.methodName == "pause" or
           call.ownerType.className == "eido.stdlib.concurrency.NativeWorkers" and call.methodName == "park" or
           call.ownerType.className == "eido.stdlib.network.NativeSockets" and call.methodName == "waitReady" or
-          call.ownerType.className == "eido.stdlib.concurrency.NativeSocketJobs" and call.methodName == "run":
+          call.ownerType.className == "eido.stdlib.concurrency.NativeIoJobs" and call.methodName == "run":
         "eidoWorld_" & nativeName
       else: nativeName
     else:

@@ -1,0 +1,4 @@
+class BufferedReaderResult {
+    Int status;
+    Reader? reader;
+}

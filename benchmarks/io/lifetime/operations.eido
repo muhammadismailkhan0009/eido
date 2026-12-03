@@ -1,0 +1,22 @@
+function countDescriptors() returns Int {
+    var group = ResourceGroups.create();
+    var opened = Directories.open("/proc/self/fd", group);
+    var count = 0;
+    if opened.directory exists {
+        while (true) {
+            var entry = opened.directory.next();
+            if (entry.status == IoStatus.endOfStream()) { break; }
+            if (entry.status != 0) { set count = -1; break; }
+            set count = count + 1;
+        }
+    }
+    if (opened.status != 0 or group.close() != 0) { return -1; }
+    return count;
+}
+
+function acquireAndDrop(ExecutionRuntime runtime, String path, ResourceGroup group) returns Int {
+    flow(runtime) {
+        io Files.open(path, FileOptions.readOnly(), group);
+        return 0;
+    }
+}

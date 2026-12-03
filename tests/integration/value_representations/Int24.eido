@@ -1,0 +1,7 @@
+class Int24 {
+    representation {
+        var shape = Representation.create();
+        shape.signedInteger(24);
+        return shape;
+    }
+}

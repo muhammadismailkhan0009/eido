@@ -1,9 +1,10 @@
 ## Renders backend glue only for compiler-backed Storage operations.
 ## Normal typed Storage<T> behavior is implemented in SDK Eido source.
 
+import std/strutils
 import ../../../hir/declarations as hirDeclarations
 import ../../../compile_time/model
-import ../../../types/[function_result, model, storage]
+import ../../../types/[function_result, model, storage, numeric]
 import names
 import type_emitter
 
@@ -42,6 +43,25 @@ proc renderStorageClassSupport(
     if inlineClass: classPayloadName(element.className) else: elementType
 
   template methodNameFor(name: string): string = storageMethodName(owner, name)
+
+  # Raw bit methods use the existing byte capability, not a second allocator.
+  for operation in ["allocateBits", "capacityBits", "strideBits", "readBit",
+      "writeBit", "readBits", "writeBits", "fillBits", "copyBits"]:
+    if not classDecl.hasNativeMethod(operation): continue
+    let nativeName = "eidoStorage" & operation[0].toUpperAscii & operation[1..^1]
+    result.add "template " & methodNameFor(operation) & "(args: varargs[untyped]): untyped = " &
+      nativeName & "(args)\n\n"
+
+  let width = numericWidth(element)
+  if width > 0:
+    if classDecl.hasNativeMethod("allocatePacked"):
+      result.add "proc " & methodNameFor("allocatePacked") & "(count: int64): " & storageType &
+        " =\n  eidoStorageAllocatePacked[" & physicalType & "](count, int64(" & $width & "))\n\n"
+    if classDecl.hasNativeMethod("viewBits"):
+      result.add "proc " & methodNameFor("viewBits") & "(raw: " & rawType & ", offset, count, stride: int64): " &
+        storageType & " =\n  eidoStorageViewBits[" & physicalType & "](raw, offset, count, int64(" & $width & "), stride)\n\n"
+    if classDecl.hasNativeMethod("bitSize"):
+      result.add "proc " & methodNameFor("bitSize") & "(): int64 = int64(" & $width & ")\n\n"
 
   if classDecl.hasNativeMethod("allocate"):
     result.add "proc " & methodNameFor("allocate") & "(allocations: int64): " & storageType & " =\n"
@@ -112,6 +132,8 @@ proc renderStorageClassSupport(
       ", index: int64): " & elementType & " =\n"
     if inlineClass:
       result.add "  " & elementType & "(eidoStorageSlotIdentity(storage, index))\n\n"
+    elif element.isDefinedValue:
+      result.add "  eidoStorageReadValue[" & physicalType & "](storage, index, int64(" & $width & "))\n\n"
     else:
       result.add "  eidoStorageRead[" & physicalType & "](storage, index)\n\n"
 
@@ -123,6 +145,8 @@ proc renderStorageClassSupport(
       result.add "    raise newException(ValueError, \"cannot write absent class into inline Storage\")\n"
       result.add "  eidoStorageWrite[" & physicalType &
         "](storage, index, cast[ptr " & physicalType & "](uint(value))[])\n\n"
+    elif element.isDefinedValue:
+      result.add "  eidoStorageWriteValue[" & physicalType & "](storage, index, value, int64(" & $width & "))\n\n"
     else:
       result.add "  eidoStorageWrite[" & physicalType & "](storage, index, value)\n\n"
 
@@ -153,6 +177,8 @@ proc renderStorageClassSupport(
       ", index: int64): " & elementType & " =\n"
     if inlineClass:
       result.add "  " & elementType & "(eidoStorageSlotIdentity(storage, index))\n\n"
+    elif element.isDefinedValue:
+      result.add "  eidoStorageReadValue[" & physicalType & "](storage, index, int64(" & $width & "))\n\n"
     else:
       result.add "  eidoStorageRead[" & physicalType & "](storage, index)\n\n"
 
@@ -164,6 +190,8 @@ proc renderStorageClassSupport(
       result.add "    raise newException(ValueError, \"cannot write absent class into inline Storage\")\n"
       result.add "  eidoStorageWrite[" & physicalType &
         "](storage, index, cast[ptr " & physicalType & "](uint(value))[])\n\n"
+    elif element.isDefinedValue:
+      result.add "  eidoStorageWriteValue[" & physicalType & "](storage, index, value, int64(" & $width & "))\n\n"
     else:
       result.add "  eidoStorageWrite[" & physicalType & "](storage, index, value)\n\n"
 

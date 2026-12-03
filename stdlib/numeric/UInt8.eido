@@ -1,0 +1,7 @@
+class UInt8 {
+    representation {
+        var shape = Representation.create();
+        shape.unsignedInteger(8);
+        return shape;
+    }
+}

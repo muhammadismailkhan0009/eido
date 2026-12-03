@@ -8,7 +8,7 @@ import ../hir/program as hirProgram
 import ../hir/statements as hirStatements
 import ../pipeline/options
 import ../source/span
-import ../types/[method_kind, storage]
+import ../types/[method_kind, storage, model]
 import memory_metadata_phase
 import model
 
@@ -17,7 +17,7 @@ import model
 proc requiresObjectIdentity(
   classDecl: hirDeclarations.HirClass
 ): bool =
-  if isConcreteStorageTypeName(classDecl.sourceName) or
+  if classDecl.representation.kind != vrNone or isConcreteStorageTypeName(classDecl.sourceName) or
       classDecl.span.isHiddenRuntime:
     return false
   if classDecl.fields.len > 0:
@@ -43,8 +43,11 @@ proc objectConstruction(
 
   case expr.kind
   of hekConstruct:
-    if not isConcreteStorageTypeName(expr.constructedTypeName):
+    if not expr.typ.isDefinedValue and not isConcreteStorageTypeName(expr.constructedTypeName):
       return expr
+    for field in expr.fields:
+      let found = objectConstruction(field.value)
+      if not found.isNil: return found
   of hekOptionalSome, hekOptionalGet:
     return objectConstruction(expr.optionalValue)
   of hekCall:
@@ -212,5 +215,6 @@ proc runStandardCompileTimePhases*(
   # doesn't need an object-memory runtime. Validate them without causing
   # backend object acquisition or selecting a physical layout.
   if program.layouts.len > 0 or program.layoutSelections.len > 0:
-    discard runMemoryMetadataPhase(program)
+    let metadata = runMemoryMetadataPhase(program)
+    return CompileTimeMemoryMetadata(valueLayouts: metadata.valueLayouts)
   CompileTimeMemoryMetadata()

@@ -144,6 +144,9 @@ const
   BuiltinConcurrencySupportSource* = staticRead(
     "../../../stdlib/native/nim/eido_native_concurrency.nim"
   )
+  BuiltinFileSupportSource* = staticRead(
+    "../../../stdlib/native/nim/eido_native_files.nim"
+  )
   BuiltinStorageSupportSource* = staticRead(
     "../../../stdlib/native/nim/eido_storage.nim"
   )

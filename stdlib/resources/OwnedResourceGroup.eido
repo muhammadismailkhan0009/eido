@@ -1,0 +1,54 @@
+class OwnedResourceGroup implements ResourceGroup {
+    ResourceEntry? head;
+    Bool closing;
+    Bool draining;
+    Int failure;
+
+    function register(Resource resource) returns Int {
+        NativeResources.acquire();
+        if (self.closing) {
+            NativeResources.release();
+            return -3;
+        }
+        var entry = ResourceEntry { resource = resource; next = ref self.head; };
+        set self.head = ref entry;
+        NativeResources.release();
+        return 0;
+    }
+
+    /// Never invoke resource implementations while the state lock is held.
+    function close() returns Int {
+        NativeResources.acquire();
+        set self.closing = true;
+        if (self.draining) {
+            NativeResources.release();
+            return -18;
+        }
+        set self.draining = true;
+        NativeResources.release();
+        while (true) {
+            NativeResources.acquire();
+            var entry = ref self.head;
+            NativeResources.release();
+            if entry exists {
+                var status = entry.resource.close();
+                NativeResources.acquire();
+                if (status == -18) {
+                    set self.draining = false;
+                    NativeResources.release();
+                    return status;
+                }
+                if (status != 0 and self.failure == 0) { set self.failure = status; }
+                set self.head = ref entry.next;
+                NativeResources.release();
+                continue;
+            }
+            NativeResources.acquire();
+            var outcome = self.failure + 0;
+            set self.draining = false;
+            NativeResources.release();
+            return outcome;
+        }
+        return -16;
+    }
+}

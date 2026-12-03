@@ -1,0 +1,10 @@
+// Explicit numerical conversions; the backend implements the irreducible
+// representation operations. Unsupported combinations fail semantic analysis.
+class Convert<S, T> {
+    native function exact(S value) returns T;
+    native function tryExact(S value) returns T?;
+    native function saturating(S value) returns T;
+    native function truncateBits(S value) returns T;
+    native function rounded(S value, Int rounding) returns T;
+    native function tryRounded(S value, Int rounding) returns T?;
+}

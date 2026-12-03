@@ -41,6 +41,31 @@ proc storageLayoutOf*(typ: EidoType): StorageLayout =
     of ptChar:
       if optional: optionalLayout(uint16) else: requiredLayout(uint16)
 
+    of ptDefined:
+      let rep = typ.representation
+      let bytes = valueCarrierBytes(rep)
+      if rep.kind == vrComposite:
+        StorageLayout(size: int64(bytes + ord(optional)), alignment: 1)
+      elif rep.kind == vrBoolean:
+        if optional: optionalLayout(bool) else: requiredLayout(bool)
+      elif rep.kind == vrFloat:
+        if rep.width == 32:
+          if optional: optionalLayout(float32) else: requiredLayout(float32)
+        else:
+          if optional: optionalLayout(float64) else: requiredLayout(float64)
+      else:
+        case bytes
+        of 1:
+          if optional: optionalLayout(uint8) else: requiredLayout(uint8)
+        of 2:
+          if optional: optionalLayout(uint16) else: requiredLayout(uint16)
+        of 4:
+          if optional: optionalLayout(uint32) else: requiredLayout(uint32)
+        of 8:
+          if optional: optionalLayout(uint64) else: requiredLayout(uint64)
+        else:
+          StorageLayout(size: int64(bytes + ord(optional)), alignment: 1)
+
   of etkFunction:
     if optional: optionalLayout(int64) else: requiredLayout(int64)
 

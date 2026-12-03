@@ -2,6 +2,9 @@ class Tasks<T> {
  function start(TaskScope scope, TaskBody<T> body, TaskOptions options) returns TaskStartResult<T> {
   return TaskSubmission<T>.start(scope, body, options, 0, 0);
  }
+ function startAfter(TaskScope scope, TaskBody<T> body, TaskOptions options, TaskDependencies dependencies) returns TaskStartResult<T> {
+  return TaskSubmission<T>.startAfter(scope, body, options, dependencies, false);
+ }
  function cpu(ExecutionRuntime runtime, TaskBody<T> body) returns Task<T> {
   return TaskSubmission<T>.startRuntime(runtime, body, ExecutionPolicy.compute());
  }

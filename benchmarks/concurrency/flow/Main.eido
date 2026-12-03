@@ -1,0 +1,24 @@
+function main() returns Int {
+ var options = RuntimeOptions.defaults();
+ options.setComputeWorkers(2); options.setIoWorkers(1); options.setBlockingWorkers(0);
+ var opened = Runtimes.create(options);
+ if opened.runtime exists {
+  var runtime = opened.runtime;
+  var result = 0;
+  if (Process.argument(0) == "sequential") {
+   var a = delay(11);
+   var b = delay(13);
+   set result = a + b;
+  } else {
+   flow(runtime) {
+    var a = io delay(11);
+    var b = io delay(13);
+    var c = cpu add(a, b);
+    set result = c;
+   }
+  }
+  if (runtime.shutdown() != 0) { return -1; }
+  return result;
+ }
+ return -2;
+}

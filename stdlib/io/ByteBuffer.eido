@@ -1,0 +1,16 @@
+import eido.stdlib.storage.Storage;
+/// Owning fixed-capacity byte region. No raw owner or unrestricted view escapes.
+interface ByteBuffer {
+    function capacity() returns Int;
+    function length() returns Int;
+    function get(Int index) returns Byte;
+    function setAt(Int index, Byte value) returns Int;
+    function clear() returns Int;
+    function consume(Int count) returns Int;
+    function readAt(Int offset, Storage<Byte> destination) returns IoResult;
+    function writeAt(Int offset, Storage<Byte> source) returns IoResult;
+    function readFrom(Reader reader) returns IoResult;
+    function readToEndFrom(Reader reader) returns IoResult;
+    function writeTo(Writer writer) returns IoResult;
+    function close() returns Int;
+}

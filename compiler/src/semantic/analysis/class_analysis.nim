@@ -48,6 +48,7 @@ proc analyzeClass*(
   hirDeclarations.HirClass(
     span: source.span,
     sourceName: source.name,
+    representation: classes.getClass(source.name).representation,
     typ: classes.getClass(source.name).typ,
     implements: implementedInterfaces,
     fields: fields,

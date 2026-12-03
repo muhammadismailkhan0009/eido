@@ -5,6 +5,7 @@ class Layout {
     Int layoutId;
     Int cursor;
     Int requiredAlignment;
+    Int bitExtent;
 
     function alignUp(Int value, Int alignment) returns Int {
         return ((value + alignment - 1) / alignment) * alignment;
@@ -16,6 +17,7 @@ class Layout {
             layoutId = LayoutRuntime.currentLayout();
             cursor = 0;
             requiredAlignment = 1;
+            bitExtent = 0;
         };
     }
 
@@ -28,6 +30,7 @@ class Layout {
         set self.cursor = Layout.alignUp(self.cursor, alignment);
         LayoutRuntime.recordField(self.layoutId, field, self.cursor);
         set self.cursor = self.cursor + StorageInfo.sizeOf(fieldType);
+        set self.bitExtent = self.cursor * 8;
         if (alignment > self.requiredAlignment) {
             set self.requiredAlignment = alignment;
         }
@@ -40,12 +43,28 @@ class Layout {
         LayoutRuntime.checkAlignment(alignment);
         LayoutRuntime.recordField(self.layoutId, field, offset);
         var endOffset = offset + StorageInfo.sizeOf(fieldType);
+        if (endOffset * 8 > self.bitExtent) { set self.bitExtent = endOffset * 8; }
         if (endOffset > self.cursor) {
             set self.cursor = endOffset;
         }
         if (alignment > self.requiredAlignment) {
             set self.requiredAlignment = alignment;
         }
+    }
+
+    function fieldBits(String name, Int offset) {
+        require { offset >= 0; offset <= 1152921504606846975; }
+        var field = LayoutRuntime.findField(self.ownerType, name);
+        var width = StorageInfo.bitSizeOf(FieldInfo.typeOf(field));
+        LayoutRuntime.recordBitField(self.layoutId, field, offset);
+        var endBit = offset + width;
+        if (endBit > self.bitExtent) { set self.bitExtent = endBit; }
+        var endByte = (endBit + 7) / 8;
+        if (endByte > self.cursor) { set self.cursor = endByte; }
+    }
+
+    function bitSize() returns Int {
+        return self.bitExtent;
     }
 
     function align(Int bytes) {

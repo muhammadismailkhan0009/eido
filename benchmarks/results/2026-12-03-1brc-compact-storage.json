@@ -1,0 +1,42 @@
+{
+  "rows": 1000000,
+  "bytes": 19399734,
+  "repeats": 3,
+  "samples": {
+    "before": {
+      "sequential": [
+        2.1637458049999623,
+        2.2516714099999717,
+        2.267928602999973
+      ],
+      "parallel": [
+        1.7021173149998958,
+        1.2163015959999939,
+        1.292428953999888
+      ]
+    },
+    "after": {
+      "sequential": [
+        1.8835803699998905,
+        2.044732904000057,
+        1.8734071840001434
+      ],
+      "parallel": [
+        1.3468142669998997,
+        1.2440136499999426,
+        1.126358454000183
+      ]
+    }
+  },
+  "median_s": {
+    "before": {
+      "sequential": 2.2516714099999717,
+      "parallel": 1.292428953999888
+    },
+    "after": {
+      "sequential": 1.8835803699998905,
+      "parallel": 1.2440136499999426
+    }
+  },
+  "method": "Identical input, alternating binary order, independent output validation, process-inclusive wall time; no fixed CPU frequency/cache isolation."
+}

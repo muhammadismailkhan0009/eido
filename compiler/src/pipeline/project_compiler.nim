@@ -185,6 +185,10 @@ proc analyzeProject*(project: EidoProject, grammars: Table[string, OperatorRegis
   resolveModuleArchitecture(parsed, effectiveProject)
   var hasTypedExtensions = false
   for grammar in grammars.values:
+    for rule in grammar.registeredStatementProductions():
+      if not rule.typedBlockExpand.isNil:
+        hasTypedExtensions = true
+        break
     for rule in grammar.registeredProductions():
       if not rule.typedExpand.isNil:
         hasTypedExtensions = true

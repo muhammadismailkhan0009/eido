@@ -50,6 +50,10 @@ proc matchPatternImpl(parser: var Parser, pattern: GrammarPattern,
   of gpBlock:
     if blockParser.isNil or not parser.check(tkLBrace): return false
     try:
+      let previousRegions = parser.activeRegions
+      if pattern.region.len > 0:
+        parser.activeRegions = previousRegions & @[pattern.region]
+      defer: parser.activeRegions = previousRegions
       captures.add GrammarCapture(name: pattern.text, isBlock: true, body: blockParser(parser))
     except CompilerError as error:
       if error.diagnostic.code == GrammarErrorCode: raise
@@ -139,6 +143,7 @@ proc parseExtendedPrimary(parser: var Parser): Expr =
   var selected = parser
   var found = false
   for rule in rules:
+    if rule.region.len > 0 and rule.region notin parser.activeRegions: continue
     if not parser.startsPattern(rule.pattern): continue
     var candidate = parser
     inc candidate.grammarDepth

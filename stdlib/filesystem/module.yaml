@@ -1,0 +1,4 @@
+module: filesystem
+sources: [.]
+dependencies: [storage, resources, io]
+exports: [Files, FileHandle, Paths, Directories, DirectoryHandle, TemporaryFiles]

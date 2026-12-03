@@ -1,0 +1,15 @@
+function main() returns Int {
+ var total = 0;
+ audit {
+  bump total by marked [3];
+  audit {
+   bump total by typedMark [5];
+  }
+  bump total by marked(1);
+ }
+ inspect {
+  var local = 8;
+  set total = local + total;
+ }
+ return total + marked(2);
+}

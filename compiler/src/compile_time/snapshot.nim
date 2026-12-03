@@ -5,7 +5,7 @@ import std/json
 import ../hir/[declarations, program, statements]
 import ../semantic/symbols/ids
 import ../source/span
-import ../types/[function_result, method_kind, model, storage]
+import ../types/[function_result, method_kind, model, storage, numeric]
 import target_storage_layout
 
 type
@@ -82,12 +82,12 @@ proc addClass(
   snapshot: var CompileTimeSnapshot,
   classDecl: HirClass
 ) =
-  if isConcreteStorageTypeName(classDecl.sourceName) or
+  if classDecl.representation.kind notin {vrNone, vrComposite} or isConcreteStorageTypeName(classDecl.sourceName) or
       isSdkStorageUtilityClass(classDecl.sourceName, classDecl.span) or
       classDecl.span.isHiddenRuntime:
     return
 
-  let typeHandle = snapshot.ensureType(classDecl.typ)
+  let typeHandle = snapshot.ensureType(if classDecl.representation.kind == vrComposite: definedValueType(classDecl.sourceName, classDecl.representation) else: classDecl.typ)
   snapshot.types[int(typeHandle)].declarationName = classDecl.sourceName
   snapshot.declarations.add typeHandle
 
@@ -233,7 +233,7 @@ proc addMethod(
       callableHandle,
       methodDecl.receiverLocalId,
       "receiver",
-      methodDecl.ownerType
+      methodDecl.methodReceiverType
     )
     snapshot.callables[int(callableHandle)].parameters.add receiverHandle
 
@@ -358,6 +358,7 @@ proc toJson(snapshot: CompileTimeSnapshot): JsonNode =
       "identity": entry.identity,
       "name": entry.declarationName,
       "size": layout.size,
+      "bitSize": numericWidth(entry.typ),
       "alignment": layout.alignment,
       "fields": fields
     }

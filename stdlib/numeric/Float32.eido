@@ -1,0 +1,7 @@
+class Float32 {
+    representation {
+        var shape = Representation.create();
+        shape.floatingPoint(8, 23);
+        return shape;
+    }
+}

@@ -1,0 +1,37 @@
+function main() returns Int {
+ var mode = Process.argument(0);
+ var size = Process.argument(1);
+ var workers = Process.argument(2);
+ var options = RuntimeOptions.defaults();
+ options.setComputeWorkers(1); options.setIoWorkers(1); options.setBlockingWorkers(2); options.setMaxDedicatedThreads(0);
+ if (workers == "2") { options.setComputeWorkers(2); }
+ if (workers == "4") { options.setComputeWorkers(4); }
+ var opened = Runtimes.create(options);
+ if opened.runtime exists {
+  var runtime = opened.runtime;
+  var n = 1000000; var batches = 4; var kind = 0;
+  if (size == "large") { set n = 5000000; set batches = 4; }
+  if (size == "small") { set n = 100; set batches = 100; }
+  if (size == "tiny") { set n = 1; set batches = 200; }
+  if (size == "alloc") { set n = 2000; set batches = 2; set kind = 1; }
+  if (size == "chain") { set n = 1; set batches = 50; }
+  if (size == "tcp") { set kind = 35673; set batches = 4; }
+  var result = -1;
+  if (mode == "seq") { set result = seqRun(runtime,n,batches,kind); }
+  if (mode == "flow") { set result = flowRun(runtime,n,batches,kind); }
+  if (mode == "tasks") { set result = tasksRun(runtime,n,batches,kind); }
+  if (mode == "chain") { set result = chainRun(runtime,n,batches,kind); }
+  if (mode == "chainseq") { set result = chainseqRun(runtime,n,batches,kind); }
+  if (mode == "nested") { set result = nestedRun(runtime,n,batches,kind); }
+  if (mode == "nestedseq") { set result = nestedseqRun(runtime,n,batches,kind); }
+  if (mode == "tcp") { set result = tcpRun(runtime,n,batches,kind); }
+  if (mode == "tcpseq") { set result = tcpseqRun(runtime,n,batches,kind); }
+  if (mode == "mixed") { set result = mixedRun(runtime,n,batches,kind); }
+  if (mode == "mixedseq") { set result = mixedseqRun(runtime,n,batches,kind); }
+  if (mode == "fan") { set result = fanRun(runtime,n,batches,kind); }
+  if (mode == "fanseq") { set result = fanseqRun(runtime,n,batches,kind); }
+  if (runtime.shutdown() != 0) { return -2; }
+  return result;
+ }
+ return -3;
+}

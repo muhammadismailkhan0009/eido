@@ -1,14 +1,18 @@
 // A parent's admission owns the internal operation; do not increment the
 // public task count. Only a blocking worker executes this job.
-class SocketJob implements WorkItem {
- Int handle; Bool done;
+class IoJob implements WorkItem {
+ Int handle; Bool done; WorkItem parent;
  function ready() returns Bool { return not self.done; }
  function deadline() returns Int { return 0 + self.handle - self.handle; }
  function pollIo() returns Bool { return self.done and not self.done; }
  function terminal() returns Bool { return self.done; }
  function failStart() { set self.done = true; }
  function execute() returns Int {
-  NativeSocketJobs.run(self.handle);
+  NativeScheduler.acquire();
+  var cancelled = false;
+  if (self.parent.isCancellationRequested()) { set cancelled = NativeIoJobs.cancel(self.handle); }
+  NativeScheduler.release();
+  if (not cancelled) { NativeIoJobs.run(self.handle); }
   set self.done = true;
   return 0;
  }

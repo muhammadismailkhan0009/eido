@@ -1,0 +1,6 @@
+import eido.stdlib.resources.Resource;
+/// Bridge independent Resource and FileHandle interfaces without inheritance.
+class FileResource implements Resource {
+    FileHandle handle;
+    function close() returns Int { return self.handle.close(); }
+}

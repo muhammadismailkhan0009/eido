@@ -63,6 +63,7 @@ type
     span*: SourceSpan
 
   ClassSymbol* = object
+    representation*: ValueRepresentation
     name*: string
     moduleName*: string
     typ*: EidoType

@@ -53,7 +53,7 @@ suite "Module project loading":
     let project = loadModuleProject(root / "module.yaml", ptExecutable)
 
     check project.rootModule == "shop"
-    check project.modules.len == 18
+    check project.modules.len == 21
     check project.modules[0].canonicalName == "shop"
     check project.modules[1].canonicalName == "shop.payments"
 
@@ -71,17 +71,59 @@ suite "Module project loading":
       BuiltinRuntimeModuleName,
       "eido.stdlib.network",
       "eido.stdlib.concurrency",
-      "eido.stdlib.syntax"
+      "eido.stdlib.syntax",
+      "eido.stdlib.resources",
+      "eido.stdlib.filesystem",
+      "eido.stdlib.numeric"
     ]
     check project.modules[2].exports == @[
       "process.Process",
+      "resources.Resource",
+      "resources.ResourceGroup",
+      "resources.ResourceGroups",
+      "resources.ResourceBody",
+      "resources.Resources",
+      "filesystem.Files",
+      "filesystem.FileHandle",
+      "filesystem.Paths",
+      "filesystem.Directories",
+      "filesystem.DirectoryHandle",
+      "filesystem.TemporaryFiles",
       "io.Console",
+      "io.Reader",
+      "io.Writer",
+      "io.Seekable",
+      "io.RandomReader",
+      "io.RandomWriter",
+      "io.Flushable",
+      "io.SeekOrigin",
+      "io.IoStatus",
+      "io.Streams",
+      "io.ByteBuffer",
+      "io.ByteBuffers",
+      "io.MemoryStreams",
+      "io.BufferedReaders",
+      "io.BufferedWriter",
+      "io.BufferedWriters",
       "storage.Storage",
       "storage.Alignment",
+      "numeric.Convert",
+      "numeric.Bits",
+      "numeric.BitCast",
+      "numeric.Rounding",
+      "numeric.Int32",
+      "numeric.UInt8",
+      "numeric.UInt16",
+      "numeric.UInt32",
+      "numeric.UInt64",
+      "numeric.Float32",
       "collections.Array",
       "collections.Arrays",
       "network.NetworkStatus",
-      "network.Tcp", "network.TcpConnection", "network.TcpListener",
+      "network.Tcp",
+      "network.TcpConnection",
+      "network.TcpListener",
+      "network.TcpStreams",
       "concurrency.AtomicInt",
       "concurrency.AtomicInts",
       "concurrency.AtomicBool",
@@ -112,13 +154,52 @@ suite "Module project loading":
       "concurrency.Barriers",
       "concurrency.Channel",
       "concurrency.Channels",
-      "concurrency.Mapper", "concurrency.Combiner", "concurrency.Maps", "concurrency.Combinations"
-    ]
+      "concurrency.Mapper",
+      "concurrency.Combiner",
+      "concurrency.Maps",
+      "concurrency.Combinations",
+      "concurrency.FlowOps",
+      "concurrency.FlowScopes",
+      "concurrency.TaskDependencies",
+      "concurrency.TaskDependencySets"]
 
     check project.modules[3].canonicalName == BuiltinProcessModuleName
     check project.modules[3].sourcePaths == @[BuiltinProcessSourcePath]
     check project.modules[4].canonicalName == BuiltinIoModuleName
-    check project.modules[4].sourcePaths == @[BuiltinConsoleSourcePath]
+    check project.modules[4].sourcePaths == @[
+      "eido://stdlib/io/console.eido",
+      "eido://stdlib/io/BufferLease.eido",
+      "eido://stdlib/io/BufferReadBody.eido",
+      "eido://stdlib/io/BufferResource.eido",
+      "eido://stdlib/io/BufferWriteBody.eido",
+      "eido://stdlib/io/BufferedReaderResult.eido",
+      "eido://stdlib/io/BufferedReaderState.eido",
+      "eido://stdlib/io/BufferedReaders.eido",
+      "eido://stdlib/io/BufferedWriter.eido",
+      "eido://stdlib/io/BufferedWriterResource.eido",
+      "eido://stdlib/io/BufferedWriterResult.eido",
+      "eido://stdlib/io/BufferedWriterState.eido",
+      "eido://stdlib/io/BufferedWriters.eido",
+      "eido://stdlib/io/ByteBuffer.eido",
+      "eido://stdlib/io/ByteBufferResult.eido",
+      "eido://stdlib/io/ByteBuffers.eido",
+      "eido://stdlib/io/CopyResult.eido",
+      "eido://stdlib/io/Flushable.eido",
+      "eido://stdlib/io/IoResult.eido",
+      "eido://stdlib/io/IoStatus.eido",
+      "eido://stdlib/io/MemoryStreamReader.eido",
+      "eido://stdlib/io/MemoryStreamWriter.eido",
+      "eido://stdlib/io/MemoryStreams.eido",
+      "eido://stdlib/io/NativeBuffers.eido",
+      "eido://stdlib/io/OwnedByteBuffer.eido",
+      "eido://stdlib/io/PositionResult.eido",
+      "eido://stdlib/io/RandomReader.eido",
+      "eido://stdlib/io/RandomWriter.eido",
+      "eido://stdlib/io/Reader.eido",
+      "eido://stdlib/io/SeekOrigin.eido",
+      "eido://stdlib/io/Seekable.eido",
+      "eido://stdlib/io/Streams.eido",
+      "eido://stdlib/io/Writer.eido"]
     check project.modules[5].canonicalName == BuiltinStorageModuleName
     check project.modules[5].sourcePaths == @[
       BuiltinStorageSourcePath, BuiltinAlignmentSourcePath, BuiltinAlignedHeapBackingSourcePath
@@ -171,6 +252,9 @@ suite "Module project loading":
       "eido://stdlib/network/tcp/Tcp.eido",
       "eido://stdlib/network/tcp/TcpConnection.eido",
       "eido://stdlib/network/tcp/TcpListener.eido",
+      "eido://stdlib/network/tcp/TcpStreamReader.eido",
+      "eido://stdlib/network/tcp/TcpStreamWriter.eido",
+      "eido://stdlib/network/tcp/TcpStreams.eido",
       "eido://stdlib/network/tcp/TransferOperations.eido",
       "eido://stdlib/network/tcp/options/TcpClientOptions.eido",
       "eido://stdlib/network/tcp/options/TcpConnectionOptions.eido",
@@ -179,13 +263,13 @@ suite "Module project loading":
       "eido://stdlib/network/tcp/results/TcpListenerResult.eido",
       "eido://stdlib/network/tcp/results/TransferResult.eido"]
     check project.modules[11].sourcePaths == networkPaths
-    check project.modules[11].exports == @["NetworkStatus", "Tcp", "TcpConnection", "TcpListener"]
+    check project.modules[11].exports == @["NetworkStatus", "Tcp", "TcpConnection", "TcpListener", "TcpStreams"]
     check project.modules[11].allowsExternalImplementation == @["TcpConnection", "TcpListener"]
     check project.modules[2].allowsExternalImplementation.len == 0
     check BuiltinStorageModuleName in project.modules[11].dependencies
     check BuiltinStdlibModuleName in project.modules[0].dependencies
     check project.modules[12].canonicalName == "eido.stdlib.concurrency"
-    check project.modules[12].exports == @["AtomicInt", "AtomicInts", "AtomicBool", "AtomicBools", "TaskStatus", "ExecutionRuntime", "TaskResults", "Task", "Actions", "TaskBody", "TaskScope", "ExecutionPolicy", "Execution", "ActionBody", "Scopes", "Tasks", "ScopeBody", "Runtimes", "Mutex", "Mutexes", "Semaphore", "Semaphores", "Event", "Events", "Latch", "Latches", "Barrier", "Barriers", "Channel", "Channels", "Mapper", "Combiner", "Maps", "Combinations"]
+    check project.modules[12].exports == @["AtomicInt", "AtomicInts", "AtomicBool", "AtomicBools", "TaskStatus", "ExecutionRuntime", "TaskResults", "Task", "Actions", "TaskBody", "TaskScope", "ExecutionPolicy", "Execution", "ActionBody", "Scopes", "Tasks", "ScopeBody", "Runtimes", "Mutex", "Mutexes", "Semaphore", "Semaphores", "Event", "Events", "Latch", "Latches", "Barrier", "Barriers", "Channel", "Channels", "Mapper", "Combiner", "Maps", "Combinations", "FlowOps", "FlowScopes", "TaskDependencies", "TaskDependencySets"]
     check BuiltinStorageModuleName in project.modules[12].dependencies
     check project.modules[12].sourcePaths == @[
       "eido://stdlib/concurrency/TaskStatus.eido",
@@ -196,6 +280,10 @@ suite "Module project loading":
       "eido://stdlib/concurrency/api/Execution.eido",
       "eido://stdlib/concurrency/api/ExecutionPolicy.eido",
       "eido://stdlib/concurrency/api/ExecutionRuntime.eido",
+      "eido://stdlib/concurrency/api/FlowOps.eido",
+      "eido://stdlib/concurrency/api/FlowScopeStart.eido",
+      "eido://stdlib/concurrency/api/FlowScopes.eido",
+      "eido://stdlib/concurrency/api/FlowValue.eido",
       "eido://stdlib/concurrency/api/Mapper.eido",
       "eido://stdlib/concurrency/api/Maps.eido",
       "eido://stdlib/concurrency/api/RuntimeOptions.eido",
@@ -206,6 +294,10 @@ suite "Module project loading":
       "eido://stdlib/concurrency/api/Scopes.eido",
       "eido://stdlib/concurrency/api/Task.eido",
       "eido://stdlib/concurrency/api/TaskBody.eido",
+      "eido://stdlib/concurrency/api/TaskDependencies.eido",
+      "eido://stdlib/concurrency/api/TaskDependencyCursor.eido",
+      "eido://stdlib/concurrency/api/TaskDependencySetState.eido",
+      "eido://stdlib/concurrency/api/TaskDependencySets.eido",
       "eido://stdlib/concurrency/api/TaskOptions.eido",
       "eido://stdlib/concurrency/api/TaskResult.eido",
       "eido://stdlib/concurrency/api/TaskResults.eido",
@@ -226,9 +318,9 @@ suite "Module project loading":
       "eido://stdlib/concurrency/communication/Channels.eido",
       "eido://stdlib/concurrency/communication/ReceiveResult.eido",
       "eido://stdlib/concurrency/providers/NativeAtomics.eido",
+      "eido://stdlib/concurrency/providers/NativeIoJobs.eido",
       "eido://stdlib/concurrency/providers/NativeRuntimeIdentity.eido",
       "eido://stdlib/concurrency/providers/NativeScheduler.eido",
-      "eido://stdlib/concurrency/providers/NativeSocketJobs.eido",
       "eido://stdlib/concurrency/providers/NativeSync.eido",
       "eido://stdlib/concurrency/providers/NativeTaskRunner.eido",
       "eido://stdlib/concurrency/providers/NativeWorkers.eido",
@@ -238,6 +330,8 @@ suite "Module project loading":
       "eido://stdlib/concurrency/scheduler/DedicatedSlot.eido",
       "eido://stdlib/concurrency/scheduler/ExecutionLink.eido",
       "eido://stdlib/concurrency/scheduler/ExecutionRegistry.eido",
+      "eido://stdlib/concurrency/scheduler/FlowCompleted.eido",
+      "eido://stdlib/concurrency/scheduler/IoJob.eido",
       "eido://stdlib/concurrency/scheduler/MapTask.eido",
       "eido://stdlib/concurrency/scheduler/RejectedTask.eido",
       "eido://stdlib/concurrency/scheduler/RuntimeLink.eido",
@@ -246,9 +340,11 @@ suite "Module project loading":
       "eido://stdlib/concurrency/scheduler/ScopeLink.eido",
       "eido://stdlib/concurrency/scheduler/ScopeRegistry.eido",
       "eido://stdlib/concurrency/scheduler/ScopeState.eido",
-      "eido://stdlib/concurrency/scheduler/SocketJob.eido",
       "eido://stdlib/concurrency/scheduler/TaskCell.eido",
       "eido://stdlib/concurrency/scheduler/TaskDependency.eido",
+      "eido://stdlib/concurrency/scheduler/TaskDependencyId.eido",
+      "eido://stdlib/concurrency/scheduler/TaskPrerequisite.eido",
+      "eido://stdlib/concurrency/scheduler/TaskPrerequisites.eido",
       "eido://stdlib/concurrency/scheduler/TaskSubmission.eido",
       "eido://stdlib/concurrency/scheduler/TaskValues.eido",
       "eido://stdlib/concurrency/scheduler/WorkItem.eido",
@@ -272,37 +368,72 @@ suite "Module project loading":
       "eido://stdlib/concurrency/synchronization/Semaphores.eido",
       "eido://stdlib/concurrency/synchronization/SyncWait.eido",
       "eido://stdlib/concurrency/task/TaskTransitions.eido"]
-    check project.sources.len == 119
+    check project.modules[18].canonicalName == "eido.stdlib.resources"
+    check project.modules[18].sourcePaths == @[
+      "eido://stdlib/resources/NativeResources.eido",
+      "eido://stdlib/resources/OwnedResourceGroup.eido",
+      "eido://stdlib/resources/Resource.eido",
+      "eido://stdlib/resources/ResourceBody.eido",
+      "eido://stdlib/resources/ResourceEntry.eido",
+      "eido://stdlib/resources/ResourceGroup.eido",
+      "eido://stdlib/resources/ResourceGroups.eido",
+      "eido://stdlib/resources/ResourceRegistry.eido",
+      "eido://stdlib/resources/ResourceResult.eido",
+      "eido://stdlib/resources/ResourceScopeEntry.eido",
+      "eido://stdlib/resources/ResourceScopes.eido",
+      "eido://stdlib/resources/ResourceValues.eido",
+      "eido://stdlib/resources/Resources.eido"]
+    check project.modules[19].canonicalName == "eido.stdlib.filesystem"
+    check project.modules[19].sourcePaths == @[
+      "eido://stdlib/filesystem/CopyFileBody.eido",
+      "eido://stdlib/filesystem/Directories.eido",
+      "eido://stdlib/filesystem/DirectoryEntry.eido",
+      "eido://stdlib/filesystem/DirectoryHandle.eido",
+      "eido://stdlib/filesystem/DirectoryOpenResult.eido",
+      "eido://stdlib/filesystem/DirectoryResource.eido",
+      "eido://stdlib/filesystem/FileHandle.eido",
+      "eido://stdlib/filesystem/FileMetadata.eido",
+      "eido://stdlib/filesystem/FileOpenResult.eido",
+      "eido://stdlib/filesystem/FileOptions.eido",
+      "eido://stdlib/filesystem/FileResource.eido",
+      "eido://stdlib/filesystem/Files.eido",
+      "eido://stdlib/filesystem/NativeFiles.eido",
+      "eido://stdlib/filesystem/OsDirectory.eido",
+      "eido://stdlib/filesystem/OsFile.eido",
+      "eido://stdlib/filesystem/PathResult.eido",
+      "eido://stdlib/filesystem/Paths.eido",
+      "eido://stdlib/filesystem/ReadTextBody.eido",
+      "eido://stdlib/filesystem/TemporaryFileResult.eido",
+      "eido://stdlib/filesystem/TemporaryFiles.eido",
+      "eido://stdlib/filesystem/TextDecoder.eido",
+      "eido://stdlib/filesystem/TextResult.eido",
+      "eido://stdlib/filesystem/WriteBytesBody.eido",
+      "eido://stdlib/filesystem/WriteTextBody.eido"]
+    check project.sources.len == 213
     check project.sources[0].moduleName == "shop"
     check project.sources[1].moduleName == "shop.payments"
-    check project.sources[2].moduleName == BuiltinProcessModuleName
-    check project.sources[3].moduleName == BuiltinIoModuleName
-    for index in 4 .. 6:
-      check project.sources[index].moduleName == BuiltinStorageModuleName
-    for index in 7 .. 9:
-      check project.sources[index].moduleName == BuiltinCollectionsModuleName
-    for index in 10 .. 16:
-      check project.sources[index].moduleName == BuiltinManagedGcModuleName
-    check project.sources[17].moduleName == BuiltinTextModuleName
-    check project.sources[18].moduleName == BuiltinRuntimeModuleName
-    for index in 0 .. 9:
-      check project.sources[index].origin == soOrdinary
-      check project.sources[index].runtimeCapability == lrcNone
-    for index in 10 .. 16:
-      check project.sources[index].origin == soMemoryPolicyRuntime
-      check project.sources[index].runtimeCapability == lrcNone
-    check project.sources[17].origin == soLanguageRuntime
-    check project.sources[17].runtimeCapability == lrcString
-    check project.sources[18].origin == soLanguageRuntime
-    check project.sources[18].runtimeCapability == lrcClassCopy
-    for index in 19 .. 34:
-      check project.sources[index].moduleName == "eido.stdlib.network"
-      check project.sources[index].origin == soOrdinary
-      check project.sources[index].runtimeCapability == lrcNone
-    for index in 35 ..< project.sources.len:
-      check project.sources[index].moduleName == "eido.stdlib.concurrency"
-      check project.sources[index].origin == soOrdinary
-      check project.sources[index].runtimeCapability == lrcNone
+    var sourceIndex = 2
+    for moduleIndex in [3, 4, 5, 6, 8, 9, 10, 11, 12, 18, 19, 20]:
+      let module = project.modules[moduleIndex]
+      for path in module.sourcePaths:
+        let source = project.sources[sourceIndex]
+        check source.path == path
+        check source.moduleName == module.canonicalName
+        case moduleIndex
+        of 8:
+          check source.origin == soMemoryPolicyRuntime
+          check source.runtimeCapability == lrcNone
+        of 9:
+          check source.origin == soLanguageRuntime
+          check source.runtimeCapability == lrcString
+        of 10:
+          check source.origin == soLanguageRuntime
+          check source.runtimeCapability == lrcClassCopy
+        else:
+          check source.origin == soOrdinary
+          check source.runtimeCapability == lrcNone
+        inc sourceIndex
+    check sourceIndex == project.sources.len
     check project.sources.allIt(not it.path.endsWith("Ignored.eido"))
 
   test "rejects dependency cycles":

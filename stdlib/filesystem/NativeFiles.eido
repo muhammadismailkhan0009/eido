@@ -1,0 +1,32 @@
+/// Private primitive file ABI; the existing continuation bridge offloads
+/// potentially blocking operations to the runtime's blocking workers.
+class NativeFiles {
+    native function open(String path, Int access, Int creation, Bool append) returns Int;
+    native function transfer(Int handle, Int address, Int count, Bool writing) returns Int;
+    native function seek(Int handle, Int offset, Int origin) returns Int;
+    native function size(Int handle) returns Int;
+    native function truncate(Int handle, Int length) returns Int;
+    native function sync(Int handle, Bool dataOnly) returns Int;
+    native function close(Int handle) returns Int;
+    native function closeDirect(Int handle) returns Int;
+    native function textLength(String value) returns Int;
+    native function copyText(String value, Int address, Int capacity) returns Int;
+    native function validText(Int address, Int count) returns Bool;
+    native function decodeText(Int address, Int count) returns String;
+    native function pathLexical(String path, String other, Int operation) returns String;
+    native function pathAbsolute(String path) returns Bool;
+    native function resolvePath(String path, Bool canonical) returns Int;
+    native function takeText(Int handle) returns String;
+    native function pathOp(String path, String other, Int operation) returns Int;
+    native function stat(String path, Bool follow, Int address) returns Int;
+    native function dirOpen(String path) returns Int;
+    native function dirNext(Int handle) returns Int;
+    native function dirClose(Int handle) returns Int;
+    native function dirCloseDirect(Int handle) returns Int;
+    native function tempCandidate(String directory, String prefix) returns String;
+    native function tempOpen(String path) returns Int;
+    native function tempDirectory(String path) returns Int;
+    native function transferAt(Int handle, Int address, Int count, Int offset, Bool writing) returns Int;
+    native function lock();
+    native function unlock();
+}

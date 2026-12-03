@@ -1,3 +1,4 @@
+import ../../../types/[model, numeric]
 ## Emits representation-neutral class construction and field helpers.
 ## Construction semantics are compiler-owned; storage acquisition is delegated to Eido memory policy.
 
@@ -57,12 +58,16 @@ proc renderFieldAccessors(
 
   for field in classDecl.fields:
     var fieldOffset = int64(-1)
+    var packed = false
+    var bitOffset = 0'i64
     if runtimeBacked:
       for layout in metadata.types:
         if layout.className == classDecl.sourceName:
           for fieldInfo in layout.fields:
             if fieldInfo.fieldName == field.sourceName:
               fieldOffset = fieldInfo.offset
+              packed = fieldInfo.packed
+              bitOffset = fieldInfo.bitOffset
               break
     if runtimeBacked and fieldOffset < 0:
       raise newException(ValueError,
@@ -71,10 +76,13 @@ proc renderFieldAccessors(
     result.add "proc " & classFieldGetName(
       classDecl.sourceName,
       field.sourceName
-    ) & "(source: " & className(classDecl.sourceName) & "): var " &
+    ) & "(source: " & className(classDecl.sourceName) & "): " &
+      (if packed: "" else: "var ") &
       renderType(field.typ) & " =\n"
 
-    if runtimeBacked:
+    if packed:
+      result.add "  eidoReadLayoutBits[" & renderType(field.typ) & "](source, " & $bitOffset & ", " & $numericWidth(field.typ) & ")\n\n"
+    elif runtimeBacked:
       result.add "  cast[ptr " & renderType(field.typ) &
         "](cast[uint](source) + uint(" & $fieldOffset & "))[]\n\n"
     else:
@@ -86,7 +94,9 @@ proc renderFieldAccessors(
     ) & "(source: " & className(classDecl.sourceName) &
       ", value: " & renderType(field.typ) & ") =\n"
 
-    if runtimeBacked:
+    if packed:
+      result.add "  eidoWriteLayoutBits[" & renderType(field.typ) & "](source, " & $bitOffset & ", " & $numericWidth(field.typ) & ", value)\n\n"
+    elif runtimeBacked:
       result.add "  cast[ptr " & renderType(field.typ) &
         "](cast[uint](source) + uint(" & $fieldOffset & "))[] = value\n\n"
     else:
@@ -176,7 +186,31 @@ proc renderClassRuntimeSupport*(
   runtimeBindings: RuntimeBindings
 ): string =
   for classDecl in classes:
-    if isConcreteStorageTypeName(classDecl.sourceName):
+    if classDecl.representation.kind == vrComposite:
+      let carrier = representationCarrier(classDecl.representation)
+      var offset = 0
+      var constructor = "proc " & classConstructorName(classDecl.sourceName) & "("
+      var body = ""
+      for index, field in classDecl.fields:
+        let fieldCarrier = renderType(field.typ)
+        let width = numericWidth(field.typ)
+        var selectedOffset = int64(offset)
+        for layout in metadata.valueLayouts:
+          if layout.className == classDecl.sourceName:
+            for fieldLayout in layout.fields:
+              if fieldLayout.fieldName == field.sourceName:
+                selectedOffset = fieldLayout.bitOffset
+        let arg = "arg_" & fieldName(field.sourceName)
+        if index > 0: constructor.add ", "
+        constructor.add arg & ": " & fieldCarrier
+        body.add "  eidoWriteLayoutBits[" & fieldCarrier & "](cast[int64](addr result), " & $selectedOffset & ", " & $width & ", " & arg & ")\n"
+        result.add "proc " & classFieldGetName(classDecl.sourceName, field.sourceName) & "(source: " & carrier & "): " & fieldCarrier & " =\n"
+        result.add "  var local = source\n"
+        result.add "  eidoReadLayoutBits[" & fieldCarrier & "](cast[int64](addr local), " & $selectedOffset & ", " & $width & ")\n\n"
+        offset += width
+      result.add constructor & "): " & carrier & " =\n" & body & "\n"
+      continue
+    if classDecl.representation.kind != vrNone or isConcreteStorageTypeName(classDecl.sourceName):
       continue
 
     if metadata.hasObjectLayout(classDecl.sourceName):

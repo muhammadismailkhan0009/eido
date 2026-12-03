@@ -2,13 +2,26 @@
 ## Primitive/String/class identity is orthogonal to explicit optional state.
 
 type
+  ValueRepresentationKind* = enum
+    vrNone, vrUnsigned, vrSigned, vrFloat, vrBoolean, vrOpaque, vrComposite
+  ValueOperationBinding* = object
+    symbol*, methodName*: string
+    arity*: int
+  ValueRepresentation* = object
+    kind*: ValueRepresentationKind
+    width*: int
+    exponentBits*, fractionBits*: int
+    operations*: seq[ValueOperationBinding]
+    conversions*: seq[ValueOperationBinding]
+
   PrimitiveType* = enum
     ptBool,
     ptByte,
     ptShort,
     ptInt,
     ptFloat,
-    ptChar
+    ptChar,
+    ptDefined
 
   EidoTypeKind* = enum
     etkPrimitive,
@@ -22,6 +35,8 @@ type
     case kind*: EidoTypeKind
     of etkPrimitive:
       primitive*: PrimitiveType
+      valueName*: string
+      representation*: ValueRepresentation
     of etkString:
       discard
     of etkClass:
@@ -40,6 +55,30 @@ const
   etFloat* = EidoType(kind: etkPrimitive, primitive: ptFloat)
   etChar* = EidoType(kind: etkPrimitive, primitive: ptChar)
   etString* = EidoType(kind: etkString)
+
+proc definedValueType*(name: string, representation: ValueRepresentation): EidoType =
+  EidoType(kind: etkPrimitive, primitive: ptDefined, valueName: name,
+    representation: representation)
+
+proc isDefinedValue*(typ: EidoType): bool =
+  typ.kind == etkPrimitive and typ.primitive == ptDefined
+
+proc isDefinedInteger*(typ: EidoType): bool =
+  typ.isDefinedValue and typ.representation.kind in {vrUnsigned, vrSigned}
+
+proc isDefinedFloat*(typ: EidoType): bool =
+  typ.isDefinedValue and typ.representation.kind == vrFloat
+
+proc isDefinedBoolean*(typ: EidoType): bool =
+  typ.isDefinedValue and typ.representation.kind == vrBoolean
+
+proc valueCarrierBytes*(representation: ValueRepresentation): int =
+  if representation.kind == vrComposite: (representation.width + 7) div 8
+  elif representation.width <= 8: 1
+  elif representation.width <= 16: 2
+  elif representation.width <= 32: 4
+  elif representation.width <= 64: 8
+  else: (representation.width + 7) div 8
 
 ## Creates a nominal non-optional class type.
 ## Example: classType("Employee") identifies the declared Employee type.
@@ -81,7 +120,8 @@ proc `==`*(left, right: EidoType): bool =
 
   case left.kind
   of etkPrimitive:
-    left.primitive == right.primitive
+    left.primitive == right.primitive and
+      (left.primitive != ptDefined or left.valueName == right.valueName)
   of etkString:
     true
   of etkClass:
@@ -122,6 +162,7 @@ proc displayName*(typ: EidoType): string =
       of ptInt: "Int"
       of ptFloat: "Float"
       of ptChar: "Char"
+      of ptDefined: typ.valueName
 
   base & (if typ.isOptional: "?" else: "")
 
@@ -142,9 +183,9 @@ proc isIntegral*(typ: EidoType): bool =
 ## Reports whether a definitely-present type supports numeric arithmetic.
 proc isNumericArithmetic*(typ: EidoType): bool =
   not typ.isOptional and typ.kind == etkPrimitive and
-    typ.primitive in {ptInt, ptFloat}
+    (typ.primitive in {ptInt, ptFloat} or typ.isDefinedInteger or typ.isDefinedFloat)
 
 ## Reports whether a definitely-present type supports ordered numeric comparison.
 proc isNumeric*(typ: EidoType): bool =
   not typ.isOptional and typ.kind == etkPrimitive and
-    typ.primitive in {ptByte, ptShort, ptInt, ptFloat}
+    (typ.primitive in {ptByte, ptShort, ptInt, ptFloat} or typ.isDefinedInteger or typ.isDefinedFloat)

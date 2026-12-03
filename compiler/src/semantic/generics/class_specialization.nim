@@ -4,7 +4,7 @@
 import std/[sets, tables]
 import ../../diagnostics/errors
 import ../../frontend/ast/[declarations, expressions, program, statements, type_references]
-import ../../types/storage
+import ../../types/[storage, numeric]
 import storage_specialization
 
 type
@@ -330,6 +330,7 @@ proc specializeStmt(
   of skVar:
     Stmt(
       kind: skVar,
+      flowPolicy: source.flowPolicy,
       span: source.span,
       name: source.name,
       initializer: specializeExpr(context, source.initializer, bindings)
@@ -344,6 +345,7 @@ proc specializeStmt(
   of skCall:
     Stmt(
       kind: skCall,
+      flowPolicy: source.flowPolicy,
       span: source.span,
       call: specializeExpr(context, source.call, bindings)
     )
@@ -372,6 +374,8 @@ proc specializeStmt(
       elseBranch.add specializeStmt(context, statement, bindings)
     Stmt(
       kind: skIf,
+      flowRegion: source.flowRegion,
+      typedRegionExpansion: source.typedRegionExpansion,
       span: source.span,
       condition: specializeExpr(context, source.condition, bindings),
       thenBranch: thenBranch,
@@ -470,6 +474,11 @@ proc specializeClass(
   arguments: seq[TypeRef],
   name: string
 ): ClassDecl =
+  if source.span.embeddedSdk and numericSdkFamily(source.name).len > 0:
+    for argument in arguments:
+      if argument.isOptional or (argument.name notin ["Bool", "Byte", "Short", "Int", "Float", "Char"] and
+          (argument.name notin context.templates or context.templates[argument.name].representationBody.len == 0)):
+        failAt(argument.span, "numeric representation API requires a non-optional supported value type")
   var bindings = initTable[string, TypeRef]()
   for index, parameter in source.typeParameters:
     bindings[parameter.name] = arguments[index]
@@ -499,10 +508,13 @@ proc specializeClass(
         not (
           isSdkStorageDeclaration(source.moduleName, source.name) and
           methodDecl.name in ["size", "alignment"] or
+          source.span.embeddedSdk and numericSdkFamily(source.name).len > 0 or
           (source.span.embeddedSdk and source.name == "eido.stdlib.concurrency.TaskValues" and
-          methodDecl.name in ["present", "optional"] or
+          methodDecl.name in ["present", "optional", "unreachable"] or
+          source.span.embeddedSdk and source.name == "eido.stdlib.resources.ResourceValues" and
+          methodDecl.name == "present" or
           source.span.embeddedSdk and source.name == "eido.stdlib.concurrency.NativeTaskRunner" and
-          methodDecl.name in ["begin", "canSuspend", "step", "wakeAt", "ready", "pollIo", "takeJob", "hasJob", "rejectJob", "outcome", "release"])
+          methodDecl.name in ["begin", "runDirect", "faultStatus", "faultCode", "canSuspend", "step", "wakeAt", "ready", "pollIo", "takeJob", "hasJob", "rejectJob", "outcome", "release"])
         ):
       failAt(
         methodDecl.span,
@@ -524,7 +536,8 @@ proc specializeClass(
     implements: implementedInterfaces,
     fields: fields,
     invariants: invariants,
-    methods: methods
+    methods: methods,
+    representationBody: source.representationBody
   )
 
 ## Materializes one concrete interface AST from a generic interface template.
@@ -770,10 +783,13 @@ proc validateTemplateShape(
         not (
           isSdkStorageDeclaration(source.moduleName, source.name) and
           methodDecl.name in ["size", "alignment"] or
+          source.span.embeddedSdk and numericSdkFamily(source.name).len > 0 or
           (source.span.embeddedSdk and source.name == "eido.stdlib.concurrency.TaskValues" and
-          methodDecl.name in ["present", "optional"] or
+          methodDecl.name in ["present", "optional", "unreachable"] or
+          source.span.embeddedSdk and source.name == "eido.stdlib.resources.ResourceValues" and
+          methodDecl.name == "present" or
           source.span.embeddedSdk and source.name == "eido.stdlib.concurrency.NativeTaskRunner" and
-          methodDecl.name in ["begin", "canSuspend", "step", "wakeAt", "ready", "pollIo", "takeJob", "hasJob", "rejectJob", "outcome", "release"])
+          methodDecl.name in ["begin", "runDirect", "faultStatus", "faultCode", "canSuspend", "step", "wakeAt", "ready", "pollIo", "takeJob", "hasJob", "rejectJob", "outcome", "release"])
         ):
       failAt(
         methodDecl.span,
@@ -874,7 +890,7 @@ proc specializeLayout(
 
 ## Lowers generic source templates/applications into concrete nominal declarations.
 ## Example: Box<Int> and Readable<Int> become ordinary specialized nominals before normal semantics.
-proc specializeGenericClasses*(source: Program): Program =
+proc specializeGenericClasses*(source: Program, extraTypes: seq[TypeRef] = @[]): Program =
   var context = SpecializationContext(
     templates: initTable[string, ClassDecl](),
     interfaceTemplates: initTable[string, InterfaceDecl](),
@@ -936,6 +952,9 @@ proc specializeGenericClasses*(source: Program): Program =
       result.layouts.add specializeLayout(
         context, layout, layout.name, layout.targetType.name, emptyBindings
       )
+
+  for typ in extraTypes:
+    discard specializeTypeRef(context, typ, emptyBindings)
 
   var index = 0
   while index < context.queue.len:

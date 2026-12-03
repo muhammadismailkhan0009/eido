@@ -173,6 +173,25 @@ proc specializeRawStorageClass*(
     makeMethod("alignment", @[], FunctionResultRef(kind: frrSingle, typeRef: intRef))
   ]
 
+  let boolRef = TypeRef(span: span, name: "Bool")
+  template arg(n: string, t: TypeRef): Parameter =
+    Parameter(span: span, name: n, typeRef: t)
+  template single(t: TypeRef): FunctionResultRef =
+    FunctionResultRef(kind: frrSingle, typeRef: t)
+  let noResult = FunctionResultRef(kind: frrNone)
+  methods.add makeMethod("allocatePacked", @[arg("count", intRef)], single(rawType))
+  methods.add makeMethod("viewBits", @[arg("raw", rawType), arg("offset", intRef), arg("count", intRef), arg("stride", intRef)], single(rawType))
+  methods.add makeMethod("bitSize", @[], single(intRef))
+  methods.add makeMethod("allocateBits", @[arg("bitCount", intRef)], single(rawType))
+  methods.add makeMethod("capacityBits", @[arg("storage", rawType)], single(intRef))
+  methods.add makeMethod("strideBits", @[arg("storage", rawType)], single(intRef))
+  methods.add makeMethod("readBit", @[arg("storage", rawType), arg("offset", intRef)], single(boolRef))
+  methods.add makeMethod("writeBit", @[arg("storage", rawType), arg("offset", intRef), arg("value", boolRef)], noResult)
+  methods.add makeMethod("readBits", @[arg("storage", rawType), arg("offset", intRef), arg("count", intRef)], single(intRef))
+  methods.add makeMethod("writeBits", @[arg("storage", rawType), arg("offset", intRef), arg("count", intRef), arg("value", intRef)], noResult)
+  methods.add makeMethod("fillBits", @[arg("storage", rawType), arg("offset", intRef), arg("count", intRef), arg("value", boolRef)], noResult)
+  methods.add makeMethod("copyBits", @[arg("source", rawType), arg("sourceOffset", intRef), arg("destination", rawType), arg("destinationOffset", intRef), arg("count", intRef)], noResult)
+
   ClassDecl(
     span: span,
     name: concreteName,
@@ -195,6 +214,17 @@ proc addTypedStorageBridges*(
   let intRef = intType(span)
   let typedRef = storageType(span, source.name)
   let rawRef = storageType(span, rawConcreteName)
+
+  template arg(n: string, t: TypeRef): Parameter =
+    Parameter(span: span, name: n, typeRef: t)
+  template single(t: TypeRef): FunctionResultRef =
+    FunctionResultRef(kind: frrSingle, typeRef: t)
+  source.methods.add storageMethod(span, source.moduleName, "allocatePacked",
+    @[arg("count", intRef)], single(typedRef))
+  source.methods.add storageMethod(span, source.moduleName, "viewBits",
+    @[arg("raw", rawRef), arg("offset", intRef), arg("count", intRef), arg("stride", intRef)], single(typedRef))
+  source.methods.add storageMethod(span, source.moduleName, "bitSize", @[], single(intRef))
+
 
   source.methods.add storageMethod(
     span,

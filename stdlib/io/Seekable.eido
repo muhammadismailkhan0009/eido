@@ -1,0 +1,4 @@
+interface Seekable {
+    function seek(Int offset, Int origin) returns PositionResult;
+    function position() returns PositionResult;
+}

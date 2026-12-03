@@ -1,0 +1,13 @@
+class SampleValue {
+    representation {
+        var shape = Representation.create();
+        shape.value();
+        return shape;
+    }
+    UInt6 temperature;
+    UInt6 humidity;
+    Flag active;
+    function humidityValue() returns UInt6 {
+        return self.humidity;
+    }
+}

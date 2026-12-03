@@ -1,0 +1,7 @@
+class Int32 {
+    representation {
+        var shape = Representation.create();
+        shape.signedInteger(32);
+        return shape;
+    }
+}

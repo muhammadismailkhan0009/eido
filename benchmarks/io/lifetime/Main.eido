@@ -1,0 +1,29 @@
+function main() returns Int {
+    var path = Process.argument(0);
+    var options = RuntimeOptions.defaults();
+    options.setComputeWorkers(1);
+    options.setIoWorkers(1);
+    options.setBlockingWorkers(1);
+    var opened = Runtimes.create(options);
+    if opened.runtime exists {
+        var runtime = opened.runtime;
+        var before = countDescriptors();
+        var i = 0;
+        var result = 0;
+        while (i < 100) {
+            var group = ResourceGroups.create();
+            var acquired = acquireAndDrop(runtime, path, group);
+            if (acquired != 0 or group.close() != 0) { set result = 81; break; }
+            var value = Files.readText(path, 64);
+            if (value.status != 0 or value.value != "lifetime") { set result = 82; break; }
+            var missing = Files.open(path + ".missing", FileOptions.readOnly(), group);
+            if (missing.status != -21) { set result = 83; break; }
+            set i = i + 1;
+        }
+        var after = countDescriptors();
+        if (before < 0 or before != after) { set result = 84; }
+        if (runtime.shutdown() != 0) { return 85; }
+        return result;
+    }
+    return 86;
+}

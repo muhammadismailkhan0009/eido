@@ -49,3 +49,43 @@ arithmetic is close to native after bounded safepoint polling, while allocation
 churn and mixed TCP regress; overall performance acceptance remains open.
 
 For a preserved pre-minimal-API CLI, use compare.py --legacy-baseline-join: the driver makes temporary copies of the baseline workload/TCP fixture and translates only completion-only .task.wait()/waitFor() calls back to their former join()/joinFor() spellings. Work and checksums are unchanged; the report records this compatibility adaptation.
+
+
+## Structured flow matrix (2026-11-29)
+
+`python3 benchmarks/concurrency/flow_matrix.py --cli /path/to/release/eido --output report.json`
+builds a single GC-default release executable and runs 11 workload groups with
+one warmup and five measured repetitions per configuration. Sequential and
+concurrent cases use the same runtime configuration; timings include process and
+runtime startup/shutdown. Result checks precede timing acceptance. The TCP cases
+use a local threaded Python echo server (fixed loopback port 35673); the delayed
+case adds 15 ms server-side response latency, not an Eido sleep. All Eido
+workloads are sleep-free. Raw samples and medians are stored in
+`benchmarks/results/2026-11-29-flow-matrix.json`.
+
+Linux i5-1135G7 (4 physical cores, 8 logical CPUs), powersave governor,
+ordinary desktop load, no exclusive CPU isolation: 67 configurations,
+335 measured successful runs, zero failures. At four CPU workers, compared
+with sequential execution using the same runtime configuration:
+
+| Workload | Sequential ms | Flow ms | Speedup |
+|---|---:|---:|---:|
+| 32M arithmetic iterations | 126.82 | 52.30 | 2.43x |
+| 160M arithmetic iterations | 574.15 | 226.73 | 2.53x |
+| 800 small calls (100 iterations each) | 2.17 | 49.31 | 0.044x |
+| 1600 tiny calls (one iteration each) | 1.75 | 109.04 | 0.016x |
+| 16 allocation-heavy calls (32K objects) | 64.97 | 70.82 | 0.92x |
+| 50 chains of 16 dependent increments | 1.93 | 90.33 | 0.021x |
+| Fan-in tree, 32M arithmetic iterations | 115.60 | 57.73 | 2.00x |
+| Nested flows, 32M arithmetic iterations | 125.52 | 56.84 | 2.21x |
+| 32 immediate TCP round trips | 6.53 | 11.67 | 0.56x |
+| 32 TCP round trips, 15ms server latency | 510.76 | 72.59 | 7.04x |
+| Mixed delayed TCP and arithmetic | 359.31 | 72.36 | 4.97x |
+
+The direct Tasks API is included for five arithmetic/allocation groups, not
+all groups. At four workers it takes 55.31 ms for medium CPU work and 213.13
+ms for large CPU work, versus flow at 52.30 and 226.73 ms respectively.
+Small and dependent tasks have significant scheduling overhead; the matrix
+does not isolate GC, locking, allocations or dependency lookup costs.
+The measurements demonstrate overlap/scaling on these workloads, not universal
+speedup, cross-platform acceptance, or a complete performance characterization.

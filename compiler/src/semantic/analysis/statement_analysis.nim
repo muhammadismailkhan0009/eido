@@ -15,6 +15,7 @@ import ../symbols/scope
 import expression_analysis
 import storage_value_provenance
 import optional_paths
+import typed_region_facts
 
 ## Checks one AST statement and lowers it to HIR.
 ## Example: conditional branches recursively reuse the same statement-analysis entry point.
@@ -60,7 +61,7 @@ proc storageBorrowOwner(
 
 
 ## Checks one AST statement and lowers it to HIR. Example: `set b = a;` verifies `b` exists, checks types, and stores resolved mutation HIR.
-proc analyzeStmt*(
+proc analyzeCoreStmt(
   stmt: astStatements.Stmt,
   locals: var LocalScope,
   functions: FunctionSymbols,
@@ -271,6 +272,8 @@ proc analyzeStmt*(
           "instance field mutation requires a self.<field> target"
         )
 
+      if target.kind == hekFieldAccess and target.target.typ.isDefinedValue:
+        failAt(stmt.span, "inline value receiver is immutable; return a new value instead")
       if target.kind != hekFieldAccess or target.target.kind != hekLocal:
         raise newException(
           ValueError,
@@ -428,3 +431,28 @@ proc analyzeStmt*(
 
   of astStatements.skBreak, astStatements.skContinue:
     analyzeLoopControl(stmt, loopDepth)
+
+## Flow annotations are not part of ordinary value typing. The checked calls
+## are lowered into task submissions before effects, reachability or emission.
+proc analyzeStmt*(stmt: astStatements.Stmt, locals: var LocalScope,
+    functions: FunctionSymbols, classes: NominalSymbols,
+    functionResult: FunctionResult, loopDepth: int): hirStatements.HirStmt =
+  if not stmt.typedRegionExpansion.isNil:
+    if functions.regionDepth.isNil or functions.regionDepth[] != 0:
+      failAt(stmt.span, "nested typed block expansion is not supported in this slice")
+    if not functions.consumeExpansion():
+      failAt(stmt.span, "typed expansion budget exceeded")
+    inc functions.regionDepth[]
+    defer: dec functions.regionDepth[]
+    var provisional = locals.fork()
+    let checked = analyzeScopedStatementBlock(stmt.thenBranch, provisional,
+      functions, classes, functionResult, loopDepth)
+    let facts = typedRegionFacts(checked, functions, stmt.span)
+    let replacement = stmt.typedRegionExpansion(stmt.thenBranch, facts, stmt.span)
+    if replacement.isNil: failAt(stmt.span, "empty typed block replacement")
+    # Analyze the generated ordinary statement against the original scope;
+    # neither provisional locals nor its HIR become executable output.
+    return analyzeStmt(replacement, locals, functions, classes, functionResult, loopDepth)
+  result = analyzeCoreStmt(stmt, locals, functions, classes, functionResult, loopDepth)
+  result.flowPolicy = stmt.flowPolicy
+  result.flowRegion = stmt.flowRegion

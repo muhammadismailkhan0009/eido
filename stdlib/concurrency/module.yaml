@@ -1,6 +1,6 @@
 module: concurrency
 sources: [.]
-dependencies: [storage]
+dependencies: [storage, eido.stdlib.resources]
 adopts:
   - TaskStatus
   - atomic.AtomicInt
@@ -22,6 +22,11 @@ adopts:
   - api.ScopeBody
   - api.ScopeOptions
   - api.Scopes
+  - api.FlowScopes
+  - api.FlowScopeStart
+  - api.FlowValue
+  - api.FlowOps
+  - scheduler.FlowCompleted
   - api.Task
   - api.TaskBody
   - api.TaskOptions
@@ -30,6 +35,13 @@ adopts:
   - api.TaskScope
   - api.TaskStartResult
   - api.Tasks
+  - api.TaskDependencies
+  - api.TaskDependencyCursor
+  - api.TaskDependencySets
+  - api.TaskDependencySetState
+  - scheduler.TaskDependencyId
+  - scheduler.TaskPrerequisite
+  - scheduler.TaskPrerequisites
   - api.Mapper
   - api.Combiner
   - api.Maps
@@ -51,8 +63,8 @@ adopts:
   - scheduler.TaskValues
   - scheduler.TaskCell
   - scheduler.WorkItem
-  - scheduler.SocketJob
-  - providers.NativeSocketJobs
+  - scheduler.IoJob
+  - providers.NativeIoJobs
   - scheduler.WorkNode
   - scheduler.WorkQueue
   - scheduler.DedicatedSlot
@@ -83,5 +95,5 @@ adopts:
   - synchronization.LogicalMutex
   - synchronization.ManualEvent
   - synchronization.PermitSemaphore
-exports: [AtomicInt, AtomicInts, AtomicBool, AtomicBools, TaskStatus, ExecutionRuntime, TaskResults, Task, Actions, TaskBody, TaskScope, ExecutionPolicy, Execution, ActionBody, Scopes, Tasks, ScopeBody, Runtimes, Mutex, Mutexes, Semaphore, Semaphores, Event, Events, Latch, Latches, Barrier, Barriers, Channel, Channels, Mapper, Combiner, Maps, Combinations]
+exports: [AtomicInt, AtomicInts, AtomicBool, AtomicBools, TaskStatus, ExecutionRuntime, TaskResults, Task, Actions, TaskBody, TaskScope, ExecutionPolicy, Execution, ActionBody, Scopes, Tasks, ScopeBody, Runtimes, Mutex, Mutexes, Semaphore, Semaphores, Event, Events, Latch, Latches, Barrier, Barriers, Channel, Channels, Mapper, Combiner, Maps, Combinations, FlowOps, FlowScopes, TaskDependencies, TaskDependencySets]
 allowsExternalImplementation: [TaskBody, ScopeBody, ActionBody, Mapper, Combiner]

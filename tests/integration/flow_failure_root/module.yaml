@@ -1,0 +1,2 @@
+module: flow_failure_root_test
+sources: [.]

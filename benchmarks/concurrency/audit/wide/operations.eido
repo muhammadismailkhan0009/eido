@@ -1,0 +1,26 @@
+function one() returns Int { return 1; }
+function record(Int value, AtomicInt total) { total.fetchAdd(value); }
+function runWide(ExecutionRuntime runtime, Int n, Bool dependent) returns Int {
+ var total = AtomicInts.create(0);
+ if (dependent) {
+  flow(runtime) {
+   var seed = cpu one();
+   var i = 0;
+   while (i < n) {
+    cpu record(seed, total);
+    set i = i + 1;
+   }
+  }
+ } else {
+  flow(runtime) {
+   var i = 0;
+   while (i < n) {
+    cpu record(1, total);
+    set i = i + 1;
+   }
+  }
+ }
+ var result = total.load();
+ total.close();
+ return result;
+}

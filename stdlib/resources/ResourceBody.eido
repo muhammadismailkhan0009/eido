@@ -1,0 +1,3 @@
+interface ResourceBody<T> {
+    function run(ResourceGroup group) returns T;
+}

@@ -14,6 +14,8 @@ type
     grammarBudget*: ref int
     grammarDepth*: int
     bindingDepth*: int
+    flowDepth*: int
+    activeRegions*: seq[string]
 
 ## Creates a parser positioned at the first token. Example: the token list for `function main...` starts with current index 0.
 proc initParser*(tokens: seq[Token], operators: OperatorRegistry = nil): Parser =
@@ -93,3 +95,31 @@ proc consumeOperator*(parser: var Parser, count: int): Token =
     let next = parser.advance()
     result.lexeme.add next.lexeme
     result.span.endOffset = next.span.endOffset
+
+## Distinguish contextual flow(runtime) { ... } from an ordinary flow(...) call.
+proc startsFlowRegion*(parser: Parser): bool =
+  if parser.peek.kind != tkIdentifier or parser.peek.lexeme != "flow": return false
+  if parser.checkNext(tkLBrace): return true
+  if not parser.checkNext(tkLParen): return false
+  var depth = 0
+  for i in parser.current + 1 ..< parser.tokens.len:
+    case parser.tokens[i].kind
+    of tkLParen: inc depth
+    of tkRParen:
+      dec depth
+      if depth == 0:
+        return i + 1 < parser.tokens.len and parser.tokens[i + 1].kind == tkLBrace
+    of tkEof, tkSemicolon: return false
+    else: discard
+  false
+
+## Policies are contextual only in a region and only before a call expression.
+proc flowPolicy*(parser: Parser): int =
+  if parser.flowDepth == 0 or parser.peek.kind != tkIdentifier or
+      not (parser.checkNext(tkIdentifier) or parser.checkNext(tkSelf)): return 0
+  case parser.peek.lexeme
+  of "cpu": 1
+  of "io": 2
+  of "blocking": 3
+  of "dedicated": 4
+  else: 0

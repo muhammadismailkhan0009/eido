@@ -70,6 +70,14 @@ class Storage<T> {
         return Storage<Byte>.strideBytes(Storage<T>.compilerRaw(storage));
     }
 
+    function capacityBits(Storage<T> storage) returns Int {
+        return Storage<Byte>.capacityBits(Storage<T>.compilerRaw(storage));
+    }
+
+    function strideBits(Storage<T> storage) returns Int {
+        return Storage<Byte>.strideBits(Storage<T>.compilerRaw(storage));
+    }
+
     function address(Storage<T> storage) returns Int {
         return Storage<Byte>.address(Storage<T>.compilerRaw(storage));
     }

@@ -2,12 +2,43 @@ module: io
 
 sources:
   - console.eido
+  - BufferLease.eido
+  - BufferReadBody.eido
+  - BufferResource.eido
+  - BufferWriteBody.eido
+  - BufferedReaderResult.eido
+  - BufferedReaderState.eido
+  - BufferedReaders.eido
+  - BufferedWriter.eido
+  - BufferedWriterResource.eido
+  - BufferedWriterResult.eido
+  - BufferedWriterState.eido
+  - BufferedWriters.eido
+  - ByteBuffer.eido
+  - ByteBufferResult.eido
+  - ByteBuffers.eido
+  - CopyResult.eido
+  - Flushable.eido
+  - IoResult.eido
+  - IoStatus.eido
+  - MemoryStreamReader.eido
+  - MemoryStreamWriter.eido
+  - MemoryStreams.eido
+  - NativeBuffers.eido
+  - OwnedByteBuffer.eido
+  - PositionResult.eido
+  - RandomReader.eido
+  - RandomWriter.eido
+  - Reader.eido
+  - SeekOrigin.eido
+  - Seekable.eido
+  - Streams.eido
+  - Writer.eido
 
 children: []
-dependencies: []
+dependencies: [storage, resources]
 
-exports:
-  - Console
-
+exports: [Console, Reader, Writer, Seekable, RandomReader, RandomWriter, Flushable, SeekOrigin, IoStatus, Streams, ByteBuffer, ByteBuffers, MemoryStreams, BufferedReaders, BufferedWriter, BufferedWriters]
+allowsExternalImplementation: [Reader, Writer, Seekable, RandomReader, RandomWriter, Flushable]
 provides: {}
 adopts: []

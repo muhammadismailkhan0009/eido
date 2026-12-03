@@ -1,0 +1,4 @@
+class Writer {
+ AtomicInt count;
+ function store(Int value) { self.count.fetchAdd(value); }
+}

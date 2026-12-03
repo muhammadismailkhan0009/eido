@@ -3,7 +3,7 @@
 
 import ../hir/program as hirProgram
 import ../hir/declarations as hirDeclarations
-import ../types/model
+import ../types/[model, numeric]
 import ../types/storage
 import ../source/span
 import target_storage_layout
@@ -12,7 +12,7 @@ import model
 ## Counts ordinary class declarations that receive generic object-layout metadata.
 proc expectedClassLayouts(program: hirProgram.HirProgram): int =
   for classDecl in program.classes:
-    if not isConcreteStorageTypeName(classDecl.sourceName) and
+    if classDecl.representation.kind in {vrNone, vrComposite} and not isConcreteStorageTypeName(classDecl.sourceName) and
         not isSdkStorageUtilityClass(classDecl.sourceName, classDecl.span) and
         not classDecl.span.isHiddenRuntime:
       inc result
@@ -41,6 +41,18 @@ proc validateTypeLayout(
     raise newException(ValueError,
       label & ": must place every instance field exactly once")
 
+  # Value layouts are physical permutations of the canonical dense bit
+  # representation. They cannot change its width or standalone alignment.
+  if sourceClass.representation.kind == vrComposite:
+    if layout.size != int64(valueCarrierBytes(sourceClass.representation)) or layout.alignment != 1:
+      raise newException(ValueError, label & ": inline value layout must retain fixed width and alignment")
+    for field in layout.fields:
+      if not field.packed:
+        raise newException(ValueError, label & ": inline value layout requires fieldBits placement")
+      for declared in sourceClass.fields:
+        if declared.sourceName == field.fieldName and
+            (field.bitOffset < 0 or field.bitOffset > int64(sourceClass.representation.width - numericWidth(declared.typ))):
+          raise newException(ValueError, label & ": inline field exceeds logical representation")
   for field in layout.fields:
     var matched = false
     var fieldType: EidoType
@@ -54,13 +66,22 @@ proc validateTypeLayout(
         label & ": unknown field '" & field.fieldName & "'")
 
     let requirements = storageLayoutOf(fieldType)
-    if field.offset < 0 or
+    if layout.size > high(int64) div 8:
+      raise newException(ValueError, label & ": layout too large")
+    if field.packed:
+      let width = int64(numericWidth(fieldType))
+      if width <= 0 or fieldType.isOptional or field.containsIdentity or
+          field.bitOffset < 0 or field.bitOffset > layout.size * 8 - width:
+        raise newException(ValueError, label & ": invalid bit placement for '" & field.fieldName & "'")
+    elif field.offset < 0 or
         field.offset > high(int64) - requirements.size or
         field.offset mod requirements.alignment != 0 or
         field.offset + requirements.size > layout.size or
         requirements.alignment > layout.alignment:
       raise newException(ValueError,
         label & ": invalid placement for '" & field.fieldName & "'")
+    let start = if field.packed: field.bitOffset else: field.offset * 8
+    let extent = if field.packed: int64(numericWidth(fieldType)) else: requirements.size * 8
 
     for other in layout.fields:
       if other.fieldName == field.fieldName:
@@ -74,11 +95,12 @@ proc validateTypeLayout(
           break
       if not otherFound:
         raise newException(ValueError, label & ": unknown field '" & other.fieldName & "'")
-      let otherSize = storageLayoutOf(otherType).size
-      if requirements.size > 0 and otherSize > 0 and
-          other.offset >= 0 and other.offset <= high(int64) - otherSize and
-          field.offset < other.offset + otherSize and
-          other.offset < field.offset + requirements.size:
+      if other.offset < 0 or other.offset > layout.size: continue
+      let otherStart = if other.packed: other.bitOffset else: other.offset * 8
+      let otherExtent = if other.packed: int64(numericWidth(otherType)) else: storageLayoutOf(otherType).size * 8
+      if otherStart >= 0 and otherExtent > 0 and
+          otherStart <= high(int64)-otherExtent and
+          start < otherStart + otherExtent and otherStart < start + extent:
         raise newException(ValueError,
           label & ": overlapping fields '" & field.fieldName & "' and '" &
             other.fieldName & "'")

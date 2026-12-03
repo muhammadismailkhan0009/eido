@@ -1,5 +1,7 @@
 # Metaprogramming and language extensibility
 
+**2026-12-02 priority update:** Unfinished work is deferred; implemented functionality remains supported. See [deferred metaprogramming and grammar recommendations](metaprogramming-deferred.md).
+
 Status: research and architectural direction approved 2026-11-29. Bounded v0 implementation; see the chronological implementation ledger and closure scope below. SDK signatures and individual standard-library notation remain experimental, not frozen public compatibility contracts. Concurrency baseline: 5f65406. Do not commit implementation without explicit approval.
 
 ## Objective
@@ -699,3 +701,28 @@ assertion was updated for qualified rule attribution and rerun successfully.
 All seven Linux concurrency integration suites passed. Full regression and
 performance benchmarks were not rerun for this closure; native non-Linux
 execution remains unverified.
+
+## Lexical grammar and bounded checked regions — 2026-12-01
+
+The in-progress flow migration adds provider-local grammar regions.
+Grammar.regionBlock(captureName, regionName) activates rules only while
+parsing the captured braced block; regionProduction, typedRegionProduction
+and regionStatementProduction restrict existing production kinds to that
+region. Ordinary expansion semantics and explicit activation/trust remain.
+These rules expand individually, not retained markers for an enclosing
+typed transform.
+
+Grammar.typedBlockProduction(identity, pattern, bodyCapture) initially
+accepts exactly one ordinary block. The compiler analyzes the block
+provisionally, then sends a bounded, recursive snapshot to the worker.
+Semantic.regionRoot/regionKind/regionRole/regionType/regionCallable/
+regionBinding/regionChildCount/regionChildAt inspect checked structure.
+Binding tokens are equality-only and request-scoped. The provider returns a
+conditional statement recipe through finishStatementExpansion; it may reuse
+the entire original block and introduce hygienic locals/ordinary expressions.
+The replacement undergoes ordinary checking in the original lexical context.
+No nested typed block transformations, arbitrary subtree rewriting, new
+loop barriers, retained marker annotations or new typed nominal declarations
+in this slice. This is not the completed flow migration.
+See tests/integration/lexical_syntax/provider/Extension.eido and
+flow-metaprogramming-implementation-plan.md.

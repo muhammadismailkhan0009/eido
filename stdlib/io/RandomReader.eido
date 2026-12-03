@@ -1,0 +1,4 @@
+import eido.stdlib.storage.Storage;
+interface RandomReader {
+    function readAt(Int offset, Storage<Byte> buffer) returns IoResult;
+}

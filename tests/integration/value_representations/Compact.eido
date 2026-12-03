@@ -1,0 +1,6 @@
+layout Compact for Sensor {
+    var shape = Layout.create();
+    shape.fieldBits("temperature", 0);
+    shape.fieldBits("humidity", 6);
+    return shape;
+}

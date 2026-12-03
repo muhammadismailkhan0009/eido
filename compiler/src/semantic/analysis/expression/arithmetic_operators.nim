@@ -15,6 +15,15 @@ proc analyzeArithmetic(
   if left.typ != right.typ:
     failAt(expr.span, "binary operands must have matching types")
 
+  let symbol = case expr.op
+    of astExpressions.boAdd: "+"
+    of astExpressions.boSubtract: "-"
+    of astExpressions.boMultiply: "*"
+    of astExpressions.boDivide: "/"
+    else: ""
+  let custom = customValueOperator(expr, symbol, @[left, right], classes)
+  if not custom.isNil: return custom
+
   let isStringConcatenation =
     expr.op == astExpressions.boAdd and left.typ == etString
   if not left.typ.isNumericArithmetic and not isStringConcatenation:

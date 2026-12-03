@@ -1,0 +1,20 @@
+// Completed replacement for a mutable deferred local; no worker or ID.
+class FlowCompleted<T> implements Task<FlowValue<T>> {
+ TaskResult<FlowValue<T>> outcome;
+ function id() returns Int { return self.outcome.status; }
+ function isDone() returns Bool { return self.outcome.status == 0; }
+ function join() returns TaskResult<FlowValue<T>> { return self.result(); }
+ function joinFor(Int timeoutMs) returns TaskResult<FlowValue<T>> {
+  if (timeoutMs < -1) { return TaskResult<FlowValue<T>> { status = TaskStatus.invalid(); errorCode = 0; value = none; }; }
+  return self.result();
+ }
+ function wait() returns Int { return self.outcome.status; }
+ function waitFor(Int timeoutMs) returns Int {
+  if (timeoutMs < -1) { return TaskStatus.invalid(); }
+  return self.wait();
+ }
+ function result() returns TaskResult<FlowValue<T>> {
+  return TaskResult<FlowValue<T>> { status = self.outcome.status; errorCode = self.outcome.errorCode; value = TaskValues<FlowValue<T>>.optional(self.outcome.value); };
+ }
+ function cancel() returns Bool { return self.outcome.status != 0; }
+}

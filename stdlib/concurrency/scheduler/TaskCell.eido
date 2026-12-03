@@ -1,8 +1,8 @@
 class TaskCell<T> implements Task<T>, WorkItem {
  Int identity; Int policy; ScopeState scope; TaskBody<T> body;
- Bool done; Bool cancelled; TaskResult<T>? outcome;
+ Bool done; Bool cancelled; Bool flowOwned; TaskResult<T>? outcome;
  Int runner; Int wakeAt;
- TaskDependency record; TaskDependency? first; TaskDependency? second;
+ TaskDependency record; TaskDependency? first; TaskDependency? second; TaskPrerequisite? prerequisites;
  function id() returns Int { return self.identity; }
  function isDone() returns Bool {
   NativeScheduler.acquire(); var value = self.done; NativeScheduler.release(); return value;
@@ -22,6 +22,16 @@ class TaskCell<T> implements Task<T>, WorkItem {
   if a exists { if (not a.done) { return false; } }
   var b = ref self.second;
   if b exists { if (not b.done) { return false; } }
+  var prerequisite = ref self.prerequisites;
+  while (true) {
+   var present = false;
+   if prerequisite exists {
+    set present = true;
+    if (not prerequisite.record.done) { return false; }
+    set prerequisite = ref prerequisite.next;
+   }
+   if (not present) { break; }
+  }
   return true;
  }
  function deadline() returns Int { return self.wakeAt; }
@@ -34,6 +44,7 @@ class TaskCell<T> implements Task<T>, WorkItem {
    self.scope.putFailure(result.errorCode);
    self.scope.putCancelled(true);
   }
+  if (self.flowOwned and result.status == -2) { self.scope.putCancelled(true); }
   self.scope.putActive(self.scope.active - 1);
   self.scope.runtime.putOutstanding(self.scope.runtime.outstanding - 1);
   if (self.policy == 3) { self.scope.runtime.putDedicatedActive(self.scope.runtime.dedicatedActive - 1); }
@@ -61,18 +72,23 @@ class TaskCell<T> implements Task<T>, WorkItem {
      if (job != 0) {
       NativeScheduler.acquire();
       if (self.scope.runtime.blocking == 0) { NativeTaskRunner<T>.rejectJob(job); }
-      else { self.scope.runtime.requeue(SocketJob { handle = job; done = false; }, 2); }
+      else { self.scope.runtime.requeue(IoJob { handle = job; done = false; parent = self; }, 2); }
       NativeScheduler.release();
      }
      NativeScheduler.swapId(previous);
      return TaskStatus.wouldBlock();
     }
-    set result = NativeTaskRunner<T>.outcome(self.runner);
+    var fault = NativeTaskRunner<T>.faultStatus(self.runner);
+    if (fault == -1) { set result = TaskResults<T>.failed(NativeTaskRunner<T>.faultCode(self.runner)); }
+    else {
+     if (fault == -2) { set result = TaskResults<T>.cancelled(); }
+     else { set result = NativeTaskRunner<T>.outcome(self.runner); }
+    }
     NativeTaskRunner<T>.release(self.runner);
     set self.runner = 0;
    }
   } else {
-   if (not skip) { set result = self.body.run(); }
+   if (not skip) { set result = NativeTaskRunner<T>.runDirect(self.body); }
   }
   // Validate user-provided envelopes before publication.
   if (result.status == 0) {

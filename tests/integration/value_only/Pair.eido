@@ -1,0 +1,12 @@
+class Pair {
+    representation {
+        var shape = Representation.create();
+        shape.value();
+        return shape;
+    }
+    Byte first;
+    Byte second;
+    function total() returns Int {
+        return Convert<Byte, Int>.exact(self.first) + Convert<Byte, Int>.exact(self.second);
+    }
+}

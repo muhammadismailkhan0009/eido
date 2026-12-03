@@ -9,8 +9,8 @@ class TcpClientTask implements TaskBody<Int> {
    var c = connected.connection;
    var buf = Storage<Byte>.allocate(1);
    Storage<Byte>.write(buf, 0, 71);
-   var written = c.writeAll(buf);
-   var read = c.readExactly(buf);
+   var written = Streams.writeAll(TcpStreams.writer(c), buf);
+   var read = Streams.readExactly(TcpStreams.reader(c), buf);
    var value = Storage<Byte>.read(buf, 0);
    c.close(); Storage<Byte>.release(buf);
    if (written.status == 0 and read.status == 0 and value == 71) { return TaskResults<Int>.success(71); }

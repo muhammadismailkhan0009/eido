@@ -100,10 +100,16 @@ proc runTests() =
       prefix & cliPath & " " & quoteShell(integrationRoot / "eido_cli_dogfood_test.nim")
     integrationCommands["Integration::LSP server"] =
       prefix & compilerPath & lspPath & " " & quoteShell(integrationRoot / "lsp_server_test.nim")
+    integrationCommands["Integration::Value representations"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "value_representations_test.nim")
+    integrationCommands["Integration::Unified I/O"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "unified_io_test.nim")
     integrationCommands["Integration::TCP networking"] =
       prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "tcp_networking_test.nim")
     integrationCommands["Integration::Library-defined syntax"] =
       prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "syntax_extensions_test.nim")
+    integrationCommands["Integration::Lexical and typed block syntax"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "lexical_syntax_test.nim")
     integrationCommands["Integration::Embedded syntax providers"] =
       prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "sdk_syntax_test.nim")
     integrationCommands["Integration::Definition-site quotation"] =
@@ -126,6 +132,8 @@ proc runTests() =
       prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "concurrency_workers_test.nim")
     integrationCommands["Integration::Concurrency tasks"] =
       prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "concurrency_tasks_test.nim")
+    integrationCommands["Integration::Concurrency flow"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "concurrency_flow_test.nim")
     integrationCommands["Integration::Concurrency sync"] =
       prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "concurrency_sync_test.nim")
     integrationCommands["Integration::Concurrent memory"] =

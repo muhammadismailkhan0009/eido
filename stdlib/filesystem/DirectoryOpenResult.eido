@@ -1,0 +1,4 @@
+class DirectoryOpenResult {
+    Int status;
+    DirectoryHandle? directory;
+}

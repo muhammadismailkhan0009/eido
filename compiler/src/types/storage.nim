@@ -4,6 +4,7 @@
 
 import std/strutils
 import ../source/span
+import numeric
 
 const
   StorageTypeConstructorName* = "Storage"
@@ -71,10 +72,10 @@ proc isStorageInternalMethodName*(name: string): bool =
 
 ## SDK utility classes carry no managed object representation.
 proc isSdkStorageUtilityClass*(name: string, span: SourceSpan): bool =
-  span.embeddedSdk and name in [
+  span.embeddedSdk and (numericSdkFamily(name).len > 0 or name == NumericSdkPrefix & "Rounding" or name in [
     "Alignment", "eido.stdlib.storage.Alignment",
     "AlignedHeapBacking", "eido.stdlib.storage.AlignedHeapBacking"
-  ]
+  ])
 
 ## Only compiler-injected embedded sources can use private representation bridges.
 proc isStorageSdkSource*(span: SourceSpan): bool =

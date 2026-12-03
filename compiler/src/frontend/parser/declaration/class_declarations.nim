@@ -106,11 +106,22 @@ proc parseClass*(parser: var Parser): ClassDecl =
   var invariantSeen = false
   var methods: seq[FunctionDecl]
   var layoutConfigMethods: seq[FunctionDecl]
+  var representationBody: seq[Stmt]
   while not parser.check(tkRBrace):
     if parser.check(tkEof):
       failAt(parser.peek.span, "expected '}' after class body")
 
-    if parser.check(tkInvariant):
+    if parser.check(tkIdentifier) and parser.peek.lexeme == "representation" and parser.checkNext(tkLBrace):
+      if representationBody.len > 0:
+        failAt(parser.peek.span, "duplicate representation declaration")
+      discard parser.advance()
+      discard parser.consume(tkLBrace, "expected representation body")
+      while not parser.check(tkRBrace):
+        if parser.check(tkEof): failAt(parser.peek.span, "unterminated representation")
+        representationBody.add parser.parseStatement()
+      discard parser.consume(tkRBrace, "expected representation closing brace")
+      if representationBody.len == 0: failAt(name.span, "empty representation declaration")
+    elif parser.check(tkInvariant):
       if invariantSeen:
         failAt(parser.peek.span, "class may declare only one invariant section")
       invariantSeen = true
@@ -136,5 +147,6 @@ proc parseClass*(parser: var Parser): ClassDecl =
     fields: fields,
     invariants: invariants,
     methods: methods,
-    layoutConfigMethods: layoutConfigMethods
+    layoutConfigMethods: layoutConfigMethods,
+    representationBody: representationBody
   )

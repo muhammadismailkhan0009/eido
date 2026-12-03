@@ -52,7 +52,10 @@ proc containsNominal*(symbols: NominalSymbols, name: string): bool =
 ## Resolves a registered nominal name to its semantic type.
 proc nominalType*(symbols: NominalSymbols, name: string, span: SourceSpan): EidoType =
   if symbols.containsClass(name):
-    return symbols.getClass(name).typ
+    let owner = symbols.getClass(name)
+    if owner.representation.kind != vrNone:
+      return definedValueType(name, owner.representation)
+    return owner.typ
   if symbols.containsInterface(name):
     return symbols.getInterface(name).typ
   failAt(span, "unknown type '" & name & "'")

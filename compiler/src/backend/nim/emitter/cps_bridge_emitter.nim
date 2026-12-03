@@ -17,6 +17,8 @@ const
   executionOwner = "eido.stdlib.concurrency.Execution"
   schedulerOwner = "eido.stdlib.concurrency.NativeScheduler"
   socketOwner = "eido.stdlib.network.NativeSockets"
+  resourcesOwner = "eido.stdlib.resources.NativeResources"
+  fileOwner = "eido.stdlib.filesystem.NativeFiles"
   cpsRuntimeSource = staticRead("../../../../../stdlib/native/nim/eido_cps.nim")
 
 ## cpsName participates in cps bridge emitter processing.
@@ -78,8 +80,10 @@ proc renderCpsBridge*(program: HirProgram, bindings: RuntimeBindings,
       if owner.sourceName == executionOwner and meth.sourceName == "checkpoint":
         checkpoint = methodName(meth.methodId, owner.sourceName, meth.sourceName)
       if (owner.sourceName == schedulerOwner and meth.sourceName in ["pause", "waitChange"]) or
+          (owner.sourceName == resourcesOwner and meth.sourceName == "pause") or
           (owner.sourceName == executionOwner and meth.sourceName in ["yield", "sleep"]) or
-          (owner.sourceName == socketOwner and meth.sourceName in ["waitReady", "connect", "listen"]):
+          (owner.sourceName == socketOwner and meth.sourceName in ["waitReady", "connect", "listen"]) or
+          (owner.sourceName == fileOwner and meth.sourceName in ["open", "transfer", "seek", "size", "truncate", "sync", "close", "pathOp", "stat", "resolvePath", "dirOpen", "dirNext", "dirClose", "tempOpen", "tempDirectory", "transferAt"]):
         seeds.add key
         primitives[key] = meth.sourceName
   if checkpoint.len == 0:
@@ -187,7 +191,22 @@ proc eidoCpsSocketJob(raw: ptr CpsFrame, host: string, port, option: int64,
   if $CHECKPOINT() != 0:
     if destination != nil: destination[] = -2
     return caContinue
-  raw.wait[].nativeJob = eidoSocketJobCreate(host, port, option, listening)
+  raw.wait[].nativeJob = eidoIoJobCreate(if listening: 1 else: 0, host, port, option, 0, false)
+  raw.wait[].jobSubmitted = false
+  raw.wait[].socketPending = false
+  raw.wait[].changePending = false
+  raw.wait[].statusPending = true
+  raw.wait[].statusDestination = destination
+  raw.wait[].wakeAt = high(int64)
+  caPark
+
+proc eidoCpsFileJob(raw: ptr CpsFrame, operation: int64, path: string,
+    a, b, c: int64, flag: bool, destination: ptr int64, other = "", d = 0'i64): CpsAction =
+  if operation notin [8'i64, 14'i64] and $CHECKPOINT() != 0:
+    if destination != nil:
+      destination[] = if operation in [3'i64, 17'i64]: packFileTransfer(-2, 0) else: -2
+    return caContinue
+  raw.wait[].nativeJob = eidoIoJobCreate(operation, path, a, b, c, flag, other, d)
   raw.wait[].jobSubmitted = false
   raw.wait[].socketPending = false
   raw.wait[].changePending = false
@@ -201,6 +220,7 @@ type EidoTaskRunner = object
   current: ptr CpsFrame
   value: int64
   valueRoot: int64
+  faultStatus, faultCode: int64
   wait: CpsWait
   arena: CpsArena
 
@@ -216,14 +236,18 @@ proc eidoTaskRunnerStep(handle: int64): bool =
     let frame = runner.current
     let status = $CHECKPOINT()
     if frame.wait[].nativeJob != 0:
-      let value = eidoSocketJobConsume(frame.wait[].nativeJob, status != 0)
+      let value = eidoIoJobConsume(frame.wait[].nativeJob, status != 0, frame.wait[].statusDestination == nil)
       frame.wait[].nativeJob = 0
       if frame.wait[].statusDestination != nil: frame.wait[].statusDestination[] = value
-      elif value >= 0: eido_native_method_NativeSockets_close(value)
     elif frame.wait[].statusDestination != nil: frame.wait[].statusDestination[] = status
     frame.wait[].statusPending = false
     frame.wait[].statusDestination = nil
-  result = runCps(runner.current$BOUNDARYARG)
+  try:
+    result = runCps(runner.current$BOUNDARYARG)
+  except EidoFlowFault as fault:
+    runner.faultStatus = fault.status
+    runner.faultCode = fault.errorCode
+    result = true
   $SYNCRUNNER
 
 proc eidoTaskRunnerRelease(handle: int64) =
@@ -255,6 +279,83 @@ proc eidoTaskRunnerRelease(handle: int64) =
         target = cpsDispatch(call.ownerType.interfaceName, call.methodName)
       elif k in primitives:
         let name = primitives[k]
+        if call.ownerType.className == fileOwner:
+          var a = "int64(0)"
+          var b = "int64(0)"
+          var c = "int64(0)"
+          var d = "int64(0)"
+          var path = "\"\""
+          var other = "\"\""
+          var flag = "false"
+          var operation = 0
+          case name
+          of "open":
+            operation = 2
+            path = stringToNativeName() & "(" & renderExpr(call.arguments[0]) & ")"
+            a = renderExpr(call.arguments[1])
+            b = renderExpr(call.arguments[2])
+            flag = renderExpr(call.arguments[3])
+          of "transfer":
+            operation = 3
+            a = renderExpr(call.arguments[0])
+            b = renderExpr(call.arguments[1])
+            c = renderExpr(call.arguments[2])
+            flag = renderExpr(call.arguments[3])
+          of "seek":
+            operation = 4
+            a = renderExpr(call.arguments[0])
+            b = renderExpr(call.arguments[1])
+            c = renderExpr(call.arguments[2])
+          of "size":
+            operation = 5
+            a = renderExpr(call.arguments[0])
+          of "truncate":
+            operation = 6
+            a = renderExpr(call.arguments[0])
+            b = renderExpr(call.arguments[1])
+          of "sync":
+            operation = 7
+            a = renderExpr(call.arguments[0])
+            flag = renderExpr(call.arguments[1])
+          of "close":
+            operation = 8
+            a = renderExpr(call.arguments[0])
+          of "pathOp":
+            operation = 9
+            path = stringToNativeName() & "(" & renderExpr(call.arguments[0]) & ")"
+            other = stringToNativeName() & "(" & renderExpr(call.arguments[1]) & ")"
+            a = renderExpr(call.arguments[2])
+          of "stat":
+            operation = 10
+            path = stringToNativeName() & "(" & renderExpr(call.arguments[0]) & ")"
+            flag = renderExpr(call.arguments[1])
+            a = renderExpr(call.arguments[2])
+          of "resolvePath":
+            operation = 11
+            path = stringToNativeName() & "(" & renderExpr(call.arguments[0]) & ")"
+            flag = renderExpr(call.arguments[1])
+          of "dirOpen":
+            operation = 12
+            path = stringToNativeName() & "(" & renderExpr(call.arguments[0]) & ")"
+          of "dirNext":
+            operation = 13
+            a = renderExpr(call.arguments[0])
+          of "dirClose":
+            operation = 14
+            a = renderExpr(call.arguments[0])
+          of "tempOpen", "tempDirectory":
+            operation = if name == "tempOpen": 15 else: 16
+            path = stringToNativeName() & "(" & renderExpr(call.arguments[0]) & ")"
+          of "transferAt":
+            operation = 17
+            a = renderExpr(call.arguments[0])
+            b = renderExpr(call.arguments[1])
+            c = renderExpr(call.arguments[2])
+            d = renderExpr(call.arguments[3])
+            flag = renderExpr(call.arguments[4])
+          else: raise newException(ValueError, "unknown file completion primitive")
+          return "return eidoCpsFileJob(raw, int64(" & $operation & "), " & path &
+            ", " & a & ", " & b & ", " & c & ", " & flag & ", " & destination & ", " & other & ", " & d & ")"
         if name in ["connect", "listen"]:
           return "return eidoCpsSocketJob(raw, " & stringToNativeName() & "(" &
             renderExpr(call.arguments[0]) & "), " & renderExpr(call.arguments[1]) & ", " &
@@ -355,6 +456,26 @@ proc eidoTaskRunnerRelease(handle: int64) =
   for owner in program.classes:
     if not owner.sourceName.startsWith(runnerPrefix): continue
     let bodyInterface = taskPrefix & owner.sourceName[runnerPrefix.len..^1]
+    let resultOwner = "eido.stdlib.concurrency.TaskResults<" & owner.sourceName[runnerPrefix.len..^1]
+    var failure, cancelled, outcomeType: string
+    for candidate in program.classes:
+      if candidate.sourceName == resultOwner:
+        for meth in candidate.methods:
+          if meth.sourceName == "failed": failure = methodName(meth.methodId, resultOwner, meth.sourceName)
+          if meth.sourceName == "cancelled": cancelled = methodName(meth.methodId, resultOwner, meth.sourceName)
+          if meth.sourceName == "failed": outcomeType = renderType(meth.result.typ)
+    if failure.len == 0 or cancelled.len == 0:
+      raise newException(ValueError, "missing typed task result factory")
+    result.add "proc " & nativeMethodName(owner.sourceName, "runDirect") &
+      "(body: " & interfaceName(bodyInterface) & "): " & outcomeType & " =\n" &
+      "  try: return " & interfaceDispatchName(bodyInterface, "run") & "(body)\n" &
+      "  except EidoFlowFault as fault:\n" &
+      "    if fault.status == -2: return " & cancelled & "()\n" &
+      "    return " & failure & "(fault.errorCode)\n"
+    result.add "proc " & nativeMethodName(owner.sourceName, "faultStatus") &
+      "(handle: int64): int64 = eidoTaskRunnerAt(handle).faultStatus\n"
+    result.add "proc " & nativeMethodName(owner.sourceName, "faultCode") &
+      "(handle: int64): int64 = eidoTaskRunnerAt(handle).faultCode\n"
     let can = nativeMethodName(owner.sourceName, "canSuspend")
     result.add "proc " & can & "(body: " & interfaceName(bodyInterface) & "): bool =\n"
     let entry: InterfaceCallKey = (bodyInterface, "run")
@@ -392,7 +513,7 @@ proc eidoTaskRunnerRelease(handle: int64) =
     result.add "proc " & nativeMethodName(owner.sourceName, "ready") &
       "(handle: int64): bool =\n" &
       "  let frame = eidoTaskRunnerAt(handle).current\n" &
-      "  if frame != nil and frame.wait[].nativeJob != 0: return eidoSocketJobDone(frame.wait[].nativeJob)\n" &
+      "  if frame != nil and frame.wait[].nativeJob != 0: return eidoIoJobDone(frame.wait[].nativeJob)\n" &
       "  frame == nil or (frame.wait[].socketPending and frame.wait[].socketReady) or (frame.wait[].changePending and frame.wait[].observedGeneration != eido_native_method_NativeScheduler_generation()) or frame.wait[].wakeAt <= eido_native_method_NativeSync_monotonicTicks() div 1000000\n"
     result.add "proc " & nativeMethodName(owner.sourceName, "pollIo") &
       "(handle: int64): bool =\n" &
@@ -410,7 +531,7 @@ proc eidoTaskRunnerRelease(handle: int64) =
       "  let frame = eidoTaskRunnerAt(handle).current\n" &
       "  frame != nil and frame.wait[].nativeJob != 0\n"
     result.add "proc " & nativeMethodName(owner.sourceName, "rejectJob") &
-      "(job: int64) = eidoSocketJobReject(job)\n"
+      "(job: int64) = eidoIoJobReject(job)\n"
     result.add "proc " & nativeMethodName(owner.sourceName, "outcome") &
       "(handle: int64): int64 = eidoTaskRunnerAt(handle).value\n"
     result.add "proc " & nativeMethodName(owner.sourceName, "release") &

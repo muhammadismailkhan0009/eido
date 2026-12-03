@@ -36,6 +36,17 @@ class ScopeState implements TaskScope {
   }
   return none;
  }
+ // Only previously submitted tasks in a lexical ancestor owned by the same
+ // logical context are visible. Never admit arbitrary foreign task IDs.
+ function findVisibleTask(Int taskId) returns TaskDependency? {
+  var found = self.findTask(taskId);
+  if found exists { return TaskValues<TaskDependency>.present(found); }
+  var ancestor = ref self.parent;
+  if ancestor exists {
+   if (ancestor.owner == self.owner) { return ancestor.findVisibleTask(taskId); }
+  }
+  return none;
+ }
  function addTask(TaskDependency record) { set self.tasks = ref record; }
  function clearTasks() {
   var node = ref self.tasks;

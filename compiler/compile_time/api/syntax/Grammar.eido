@@ -10,6 +10,11 @@ class Grammar {
     native function expression(String captureName) returns Int;
     native function identifier(String captureName) returns Int;
     native function block(String captureName) returns Int;
+    // Region-local forms use the same validated expansion protocol as global forms.
+    native function regionBlock(String captureName, String regionName) returns Int;
+    native function regionProduction(String regionName, String identity, Int pattern);
+    native function typedRegionProduction(String regionName, String identity, Int pattern);
+    native function regionStatementProduction(String regionName, String identity, Int pattern);
     native function typeReference(String captureName) returns Int;
     native function category(String name) returns Int;
     native function sequence(Int first, Int second) returns Int;
@@ -25,6 +30,8 @@ class Grammar {
     native function scopedProduction(String identity, Int pattern, String parameters,
         String bindings, String values, String body);
     native function statementProduction(String identity, Int pattern);
+    // Initial checked-block production: one ordinary lexical block capture.
+    native function typedBlockProduction(String identity, Int pattern, String bodyCapture);
     native function typeProduction(String identity, Int pattern);
     native function declarationProduction(String identity, Int pattern);
     function left() returns Int { return 0; }

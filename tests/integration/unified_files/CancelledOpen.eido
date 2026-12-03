@@ -1,0 +1,11 @@
+class CancelledOpen implements TaskBody<Int> {
+    String path;
+    ResourceGroup group;
+    AtomicBool entered;
+    function run() returns TaskResult<Int> {
+        self.entered.store(true);
+        var opened = Files.open(self.path, FileOptions.createNew(), self.group);
+        if (opened.status == IoStatus.cancelled()) { return TaskResults<Int>.cancelled(); }
+        return TaskResults<Int>.success(opened.status);
+    }
+}

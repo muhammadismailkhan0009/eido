@@ -147,6 +147,22 @@ eido --version
 - `break`, `continue`, and `return`.
 - Optional values with explicit presence handling.
 
+### Unified I/O
+
+Shared byte-stream contracts, fixed leased byte buffers, scoped resource groups,
+filesystem paths/files/directories and borrowed TCP adapters work with the
+existing scheduler. See [unified I/O](docs/features/unified-io.md) for API
+examples, ownership rules and platform limits.
+
+### Structured concurrency
+
+Explicit `flow(runtime) { ... }` regions let ordinary typed calls run concurrently:
+`var a = io fetchUser(id);` and `var b = cpu process(a);` establish a
+dependency without a source-level join. Nested `flow { ... }` inherits the active
+runtime. Regions drain their children on exit; ordinary calls stay sequential,
+and shared mutable state still needs synchronization. See
+[concurrency semantics and limits](docs/features/concurrency.md#structured-flow-regions--implemented-2026-11-29).
+
 ### Optional library-defined syntax
 
 Eido has an experimental, explicitly activated compile-time extension SDK:

@@ -1,0 +1,5 @@
+class ResourceGroups {
+    function create() returns ResourceGroup {
+        return OwnedResourceGroup { head = none; closing = false; draining = false; failure = 0; };
+    }
+}

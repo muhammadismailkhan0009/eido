@@ -1,0 +1,16 @@
+function main() returns Int {
+ var options = RuntimeOptions.defaults();
+ options.setComputeWorkers(1);
+ options.setIoWorkers(1);
+ options.setBlockingWorkers(1);
+ var opened = Runtimes.create(options);
+ if opened.runtime exists {
+  var runtime = opened.runtime;
+  var outcome = explicitRun(runtime);
+  var stopped = runtime.shutdown();
+  if (outcome != 20 or stopped != 0) { return 1; }
+  if (not failureCheck()) { return 2; }
+  return 0;
+ }
+ return 3;
+}

@@ -1,0 +1,44 @@
+function main() {
+ while (MacroHost.next()) {
+  if (MacroHost.registration()) {
+   Grammar.typedBlockProduction("inspect", Grammar.sequence(Grammar.literal("inspect"), Grammar.block("body")), "body");
+   Grammar.statementProduction("audit", Grammar.sequence(Grammar.literal("audit"), Grammar.regionBlock("body", "Audit")));
+   var marked = Grammar.sequence(Grammar.literal("marked"), Grammar.sequence(Grammar.literal("["), Grammar.sequence(Grammar.expression("value"), Grammar.literal("]"))));
+   Grammar.regionProduction("Audit", "marked", marked);
+   var typed = Grammar.sequence(Grammar.literal("typedMark"), Grammar.sequence(Grammar.literal("["), Grammar.sequence(Grammar.expression("value"), Grammar.literal("]"))));
+   Grammar.typedRegionProduction("Audit", "typedMark", typed);
+   var update = Grammar.sequence(Grammar.literal("bump"), Grammar.sequence(Grammar.identifier("target"), Grammar.sequence(Grammar.literal("by"), Grammar.sequence(Grammar.expression("amount"), Grammar.literal(";")))));
+   Grammar.regionStatementProduction("Audit", "bump", update);
+   MacroHost.finishRegistration();
+  } else {
+   if (MacroHost.expanding("inspect")) {
+    var root = Semantic.regionRoot();
+    if (Semantic.regionKind(root) != "block" or Semantic.regionChildCount(root) != 2) { MacroHost.reject("unexpected region structure"); }
+    var declared = Semantic.regionChildAt(root, 0);
+    var assigned = Semantic.regionChildAt(root, 1);
+    var initializer = Semantic.regionChildAt(declared, 0);
+    if (Semantic.regionKind(declared) != "hskVar" or Semantic.regionType(declared) != "Int" or Semantic.regionType(initializer) != "Int") { MacroHost.reject("expected checked Int local"); }
+    var value = Semantic.regionChildAt(assigned, 0);
+    var use = Semantic.regionChildAt(value, 0);
+    if (Semantic.regionKind(use) != "hekLocal" or Semantic.regionBinding(use) != Semantic.regionBinding(declared)) { MacroHost.reject("binding identity lost"); }
+    MacroHost.finishStatementExpansion(Syntax.ifElse(Syntax.boolean(true), Syntax.captureAt("body", 0), Syntax.emptyBlock()));
+   } else {
+   if (MacroHost.expanding("audit")) {
+    MacroHost.finishStatementExpansion(Syntax.ifElse(Syntax.boolean(true), Syntax.captureAt("body", 0), Syntax.emptyBlock()));
+   } else {
+    if (MacroHost.expanding("marked")) {
+     MacroHost.finishExpansion(Syntax.binary("+", Syntax.captureAt("value", 0), Syntax.integer(1)));
+    } else {
+     if (MacroHost.expanding("typedMark")) {
+      if (Semantic.typeName(Syntax.captureAt("value", 0)) != "Int") { MacroHost.reject("typedMark expects Int"); }
+      MacroHost.finishExpansion(Syntax.binary("+", Syntax.captureAt("value", 0), Syntax.integer(2)));
+     } else {
+      var target = Syntax.captureAt("target", 0);
+      MacroHost.finishStatementExpansion(Syntax.assignment(target, Syntax.binary("+", target, Syntax.captureAt("amount", 0))));
+     }
+    }
+   }
+   }
+  }
+ }
+}

@@ -1,0 +1,5 @@
+// Read-only immutable cursor; scheduler records are not exposed.
+interface TaskDependencyCursor {
+ function taskId() returns Int;
+ function nextDependency() returns TaskDependencyCursor?;
+}

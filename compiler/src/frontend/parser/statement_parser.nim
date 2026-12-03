@@ -18,7 +18,11 @@ proc parseVarStmt*(parser: var Parser): Stmt =
   let start = parser.consume(tkVar, "expected 'var'")
   let name = parser.consume(tkIdentifier, "expected variable name")
   discard parser.consume(tkEqual, "expected '=' after variable name")
+  let policy = parser.flowPolicy()
+  if policy != 0: discard parser.advance()
   let initializer = parser.parseExpression()
+  if policy != 0 and initializer.kind notin {ekCall, ekMethodCall}:
+    failAt(initializer.span, "flow submission requires an ordinary function or method call")
   let semicolon = parser.consume(
     tkSemicolon,
     "expected ';' after variable declaration"
@@ -26,6 +30,7 @@ proc parseVarStmt*(parser: var Parser): Stmt =
 
   Stmt(
     kind: skVar,
+    flowPolicy: policy,
     span: coverSpan(start.span, semicolon.span),
     name: name.lexeme,
     initializer: initializer
@@ -94,7 +99,12 @@ proc parseSetStmt*(parser: var Parser): Stmt =
 
 ## Parses a standalone function call statement. Example: `notify(10);` becomes `skCall` and may later discard a returned value.
 proc parseCallStmt*(parser: var Parser): Stmt =
+  let policy = parser.flowPolicy()
+  let start = parser.peek.span
+  if policy != 0: discard parser.advance()
   let call = parser.parseExpression()
+  if policy != 0 and call.kind notin {ekCall, ekMethodCall}:
+    failAt(call.span, "flow submission requires an ordinary function or method call")
   if call.kind notin {ekCall, ekMethodCall, ekExtension}:
     failAt(call.span, "only a function or method call may be used as an expression statement")
 
@@ -105,7 +115,8 @@ proc parseCallStmt*(parser: var Parser): Stmt =
 
   Stmt(
     kind: skCall,
-    span: coverSpan(call.span, semicolon.span),
+    flowPolicy: policy,
+    span: coverSpan(start, semicolon.span),
     call: call
   )
 
@@ -136,6 +147,22 @@ include statement/loop_control_statements
 ## Parses one statement by dispatching to its semantic statement family.
 ## Example: `if (ready) { return; }` and `while (ready) { ... }` delegate to focused parsers.
 proc parseCoreStatement(parser: var Parser): Stmt =
+  if parser.startsFlowRegion():
+    let start = parser.advance()
+    var runtime: Expr
+    if parser.check(tkLParen):
+      discard parser.advance()
+      runtime = parser.parseExpression()
+      discard parser.consume(tkRParen, "expected ')' after flow runtime")
+    inc parser.flowDepth
+    let blockResult = parser.parseBracedStatementBlock("flow region")
+    dec parser.flowDepth
+    return Stmt(kind: skIf, flowRegion: true,
+      span: coverSpan(start.span, blockResult.closeBrace.span),
+      condition: runtime, thenBranch: blockResult.body)
+  if parser.flowPolicy() != 0:
+    return parser.parseCallStmt()
+
   if parser.check(tkVar):
     return parser.parseVarStmt()
 
@@ -189,6 +216,7 @@ proc parseStatement*(parser: var Parser): Stmt =
   let start = parser.peek.span
   var selected = parser
   for rule in rules:
+    if rule.region.len > 0 and rule.region notin parser.activeRegions: continue
     if not parser.startsPattern(rule.pattern): continue
     var candidate = parser
     inc candidate.grammarDepth

@@ -1,0 +1,19 @@
+import eido.stdlib.resources.ResourceGroup;
+/// Borrow the destination. Register after the buffer so group closure flushes
+/// before releasing backing. The caller serializes write, flush and close.
+class BufferedWriters {
+    function create(Writer destination, Int capacity, ResourceGroup group) returns BufferedWriterResult {
+        if (capacity <= 0) { return BufferedWriterResult { status = IoStatus.invalidBuffer(); writer = none; }; }
+        var allocated = ByteBuffers.create(group, capacity);
+        if allocated.buffer exists {
+            var writer = BufferedWriterState { destination = destination; buffer = allocated.buffer; closed = false; closeStatus = 0; };
+            var registered = group.register(BufferedWriterResource { writer = writer; });
+            if (registered != 0) {
+                writer.close();
+                return BufferedWriterResult { status = registered; writer = none; };
+            }
+            return BufferedWriterResult { status = 0; writer = writer; };
+        }
+        return BufferedWriterResult { status = allocated.status; writer = none; };
+    }
+}

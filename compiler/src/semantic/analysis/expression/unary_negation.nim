@@ -10,7 +10,10 @@ proc analyzeUnaryNegation(
   classes: NominalSymbols
 ): hirExpressions.HirExpr =
   let operand = analyzeExpr(expr.operand, locals, functions, classes)
-  if operand.typ != etInt and operand.typ != etFloat:
+  let custom = customValueOperator(expr, "-", @[operand], classes)
+  if not custom.isNil: return custom
+  if operand.typ != etInt and operand.typ != etFloat and
+      not (not operand.typ.isOptional and (operand.typ.isDefinedInteger or operand.typ.isDefinedFloat)):
     failAt(
       expr.span,
       "unary '-' requires Int or Float but got " & operand.typ.displayName

@@ -1,0 +1,27 @@
+function main() returns Int {
+    var mode = Process.argument(0);
+    var root = Process.argument(1);
+    var options = RuntimeOptions.defaults();
+    options.setComputeWorkers(2);
+    options.setIoWorkers(1);
+    options.setBlockingWorkers(2);
+    var opened = Runtimes.create(options);
+    if opened.runtime exists {
+        var runtime = opened.runtime;
+        var a = Paths.join(root, "first.bin");
+        var b = Paths.join(root, "second.bin");
+        var total = 0;
+        var iteration = 0;
+        while (iteration < 8) {
+            var next = 0;
+            if (mode == "flow") { set next = mixed(runtime, a, b); }
+            else { set next = copyFile(a) + copyFile(b) + kernel(); }
+            if (next != 2600180) { runtime.shutdown(); return -1; }
+            set total = total + next;
+            set iteration = iteration + 1;
+        }
+        if (runtime.shutdown() != 0) { return -2; }
+        return total;
+    }
+    return -3;
+}

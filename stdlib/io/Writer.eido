@@ -1,0 +1,5 @@
+import eido.stdlib.storage.Storage;
+/// Writes borrowed contiguous bytes; provider must not retain or release them.
+interface Writer {
+    function write(Storage<Byte> buffer) returns IoResult;
+}

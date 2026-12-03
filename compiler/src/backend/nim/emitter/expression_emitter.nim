@@ -3,10 +3,11 @@
 
 import std/strutils
 import ../../../hir/expressions as hirExpressions
-import ../../../types/[function_result, model, method_kind, storage]
+import ../../../types/[function_result, model, method_kind, storage, numeric]
 import ../../../semantic/symbols/ids
 import names
 import type_emitter
+import representation_support
 
 # Code generation is scoped per emitNim invocation.
 var explicitCallRoots* {.threadvar.}: bool
@@ -185,7 +186,11 @@ proc renderExpr*(expr: hirExpressions.HirExpr): string =
   of hirExpressions.hekUnary:
     case expr.unaryOp
     of hirExpressions.huoNegate:
-      result = "(-" & renderExpr(expr.operand) & ")"
+      if expr.typ.isDefinedInteger:
+        result = valueArithmeticName(expr.typ, "sub") & "(" & renderType(expr.typ) &
+          "(0), " & renderExpr(expr.operand) & ")"
+      else:
+        result = "(-" & renderExpr(expr.operand) & ")"
     of hirExpressions.huoNot:
       result = renderBooleanNot(expr)
   of hirExpressions.hekBinary:
@@ -196,6 +201,16 @@ proc renderExpr*(expr: hirExpressions.HirExpr): string =
     if expr.op in {hirExpressions.hboEqual, hirExpressions.hboNotEqual} and
         expr.left.typ == etString and expr.right.typ == etString:
       return renderStringEquality(expr)
+
+    if expr.typ.isDefinedInteger and expr.op in {hboAdd, hboSubtract, hboMultiply, hboDivide}:
+      let operation = case expr.op
+        of hboAdd: "add"
+        of hboSubtract: "sub"
+        of hboMultiply: "mul"
+        of hboDivide: "div"
+        else: ""
+      return valueArithmeticName(expr.typ, operation) & "(" &
+        renderExpr(expr.left) & ", " & renderExpr(expr.right) & ")"
 
     let operator =
       case expr.op

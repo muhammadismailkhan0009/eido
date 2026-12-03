@@ -37,7 +37,7 @@ proc renderMethodSignature*(methodDecl: hirDeclarations.HirMethod): string =
   var hasPreviousParameter = false
   if methodDecl.kind == mkInstance:
     result.add localName(methodDecl.receiverLocalId, "receiver") &
-      ": " & renderType(methodDecl.ownerType)
+      ": " & renderType(methodDecl.methodReceiverType)
     hasPreviousParameter = true
 
   for index, parameter in methodDecl.parameters:

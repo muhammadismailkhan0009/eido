@@ -1,0 +1,10 @@
+class WaitingReader implements Reader {
+    AtomicBool entered;
+    AtomicBool proceed;
+    function read(Storage<Byte> destination) returns IoResult {
+        self.entered.store(true);
+        while (not self.proceed.load()) { Execution.sleep(1); }
+        Storage<Byte>.write(destination, 0, 42);
+        return IoResult { status = 0; bytesTransferred = 1; };
+    }
+}

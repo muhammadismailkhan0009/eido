@@ -1,0 +1,65 @@
+// The stack is indexed by logical execution identity, never worker thread.
+class ResourceRegistry {
+    ResourceScopeEntry? ResourceRegistry.head = none;
+
+    function enter(ResourceGroup group) {
+        var owner = NativeResources.currentId();
+        NativeResources.acquire();
+        var entry = ResourceScopeEntry { owner = owner; group = group; next = ref ResourceRegistry.head; };
+        set ResourceRegistry.head = ref entry;
+        NativeResources.release();
+    }
+
+    /// Remove the innermost registration of this execution.
+    function pop() returns ResourceGroup? {
+        var owner = NativeResources.currentId();
+        NativeResources.acquire();
+        var entry = ref ResourceRegistry.head;
+        var previous = ResourceScopeEntry.absent();
+        while (true) {
+            var present = false;
+            if entry exists {
+                set present = true;
+                if (entry.owner == owner) {
+                    var hasPrevious = false;
+                    if previous exists {
+                        set hasPrevious = true;
+                        previous.putNext(entry.next);
+                    }
+                    if (not hasPrevious) { set ResourceRegistry.head = ref entry.next; }
+                    var group = entry.group;
+                    NativeResources.release();
+                    return group;
+                }
+                set previous = ref entry;
+                set entry = ref entry.next;
+            }
+            if (not present) { break; }
+        }
+        NativeResources.release();
+        return none;
+    }
+
+    /// Wait for leased resources to finish, even if cancellation was requested.
+    function drain(ResourceGroup group) returns Int {
+        while (true) {
+            var status = group.close();
+            if (status != -18) { return status; }
+            NativeResources.pause(1);
+        }
+        return -16;
+    }
+
+    /// Called after owned flow scopes drain, before the fault leaves this execution.
+    function unwind() {
+        while (true) {
+            var group = ResourceRegistry.pop();
+            if group exists {
+                var status = ResourceRegistry.drain(group);
+                if (status != 0) { NativeResources.reportCleanupFailure(status); }
+                continue;
+            }
+            break;
+        }
+    }
+}

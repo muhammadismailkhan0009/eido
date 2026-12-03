@@ -1,0 +1,6 @@
+// Construct an opaque, caller-serialized dependency set.
+class TaskDependencySets {
+ function create() returns TaskDependencies {
+  return TaskDependencySetState { head = none; count = 0; };
+ }
+}

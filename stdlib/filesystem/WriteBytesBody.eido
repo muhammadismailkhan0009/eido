@@ -1,0 +1,14 @@
+import eido.stdlib.resources.ResourceBody;
+import eido.stdlib.resources.ResourceGroup;
+import eido.stdlib.io.ByteBuffer;
+import eido.stdlib.io.IoResult;
+class WriteBytesBody implements ResourceBody<IoResult> {
+    String path;
+    ByteBuffer buffer;
+    FileOptions options;
+    function run(ResourceGroup group) returns IoResult {
+        var opened = Files.open(self.path, self.options, group);
+        if opened.handle exists { return self.buffer.writeTo(opened.handle.writer()); }
+        return IoResult { status = opened.status; bytesTransferred = 0; };
+    }
+}

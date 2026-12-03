@@ -1,0 +1,5 @@
+class ByteBufferResult {
+    Int status;
+    ByteBuffer? buffer;
+    invariant { self.status <= 0; }
+}

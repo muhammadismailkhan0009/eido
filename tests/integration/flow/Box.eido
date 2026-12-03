@@ -1,0 +1,4 @@
+class Box<T> {
+ T value;
+ function get() returns T { return self.value; }
+}

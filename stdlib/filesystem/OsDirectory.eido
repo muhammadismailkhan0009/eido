@@ -1,0 +1,43 @@
+import eido.stdlib.io.IoStatus;
+class OsDirectory implements DirectoryHandle {
+    Int handle;
+    Bool busy;
+    Bool closing;
+    Int closeStatus;
+    function next() returns DirectoryEntry {
+        NativeFiles.lock();
+        if (self.closing or self.handle <= 0) { NativeFiles.unlock(); return DirectoryEntry { status = IoStatus.closed(); name = ""; }; }
+        if (self.busy) { NativeFiles.unlock(); return DirectoryEntry { status = IoStatus.busy(); name = ""; }; }
+        var descriptor = self.handle + 0;
+        set self.busy = true;
+        NativeFiles.unlock();
+        var value = NativeFiles.dirNext(descriptor);
+        NativeFiles.lock();
+        set self.busy = false;
+        NativeFiles.unlock();
+        if (value < 0) { return DirectoryEntry { status = value; name = ""; }; }
+        return DirectoryEntry { status = 0; name = NativeFiles.takeText(value); };
+    }
+    function close() returns Int {
+        NativeFiles.lock();
+        set self.closing = true;
+        if (self.busy) { NativeFiles.unlock(); return IoStatus.busy(); }
+        if (self.handle <= 0) {
+            var previous = self.closeStatus + 0;
+            NativeFiles.unlock();
+            return previous;
+        }
+        var descriptor = self.handle + 0;
+        set self.handle = 0;
+        set self.busy = true;
+        NativeFiles.unlock();
+        var status = NativeFiles.dirClose(descriptor);
+        if (status == IoStatus.unsupported()) { set status = NativeFiles.dirCloseDirect(descriptor); }
+        if (status == IoStatus.busy()) { set status = IoStatus.ioError(); }
+        NativeFiles.lock();
+        set self.closeStatus = status;
+        set self.busy = false;
+        NativeFiles.unlock();
+        return status;
+    }
+}

@@ -1,0 +1,5 @@
+module: resources
+sources: [.]
+dependencies: []
+exports: [Resource, ResourceGroup, ResourceGroups, ResourceBody, Resources, ResourceScopes]
+allowsExternalImplementation: [Resource, ResourceBody]

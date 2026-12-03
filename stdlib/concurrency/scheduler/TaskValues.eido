@@ -2,4 +2,5 @@
 class TaskValues<T> {
  native function present(T value) returns T;
  native function optional(T? value) returns T?;
+ native function unreachable() returns T;
 }

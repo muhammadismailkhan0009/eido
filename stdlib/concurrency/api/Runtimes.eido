@@ -1,4 +1,24 @@
 class Runtimes {
+ // Resolve the lexical scope first, then the currently executing task's runtime.
+ // No implicit runtime creation or process-global default.
+ function current() returns ExecutionRuntime? {
+  NativeScheduler.acquire();
+  var owner = Execution.currentId();
+  var scope = ScopeRegistry.current(owner);
+  if scope exists {
+   var runtime = ref scope.runtime;
+   NativeScheduler.release();
+   return TaskValues<ExecutionRuntime>.present(runtime);
+  }
+  var execution = ExecutionRegistry.find(owner);
+  if execution exists {
+   var runtime = ref execution.scope.runtime;
+   NativeScheduler.release();
+   return TaskValues<ExecutionRuntime>.present(runtime);
+  }
+  NativeScheduler.release();
+  return none;
+ }
  function create(RuntimeOptions options) returns RuntimeResult {
   if (not NativeWorkers.supported()) { return RuntimeResult { status = -9; runtime = none; }; }
   if (options.computeWorkers < 1 or options.ioWorkers < 0 or options.blockingWorkers < 0 or

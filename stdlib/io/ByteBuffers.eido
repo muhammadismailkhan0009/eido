@@ -1,0 +1,14 @@
+import eido.stdlib.storage.Storage;
+import eido.stdlib.resources.ResourceGroup;
+class ByteBuffers {
+    function create(ResourceGroup group, Int capacity) returns ByteBufferResult {
+        if (capacity < 0) { return ByteBufferResult { status = IoStatus.invalidBuffer(); buffer = none; }; }
+        var buffer = OwnedByteBuffer { backing = Storage<Byte>.allocate(capacity); extent = capacity; used = 0; busy = false; closing = false; closed = false; };
+        var status = group.register(BufferResource { buffer = buffer; });
+        if (status != 0) {
+            buffer.close();
+            return ByteBufferResult { status = status; buffer = none; };
+        }
+        return ByteBufferResult { status = 0; buffer = buffer; };
+    }
+}

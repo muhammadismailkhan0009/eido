@@ -25,5 +25,6 @@ suite "Installed native support":
 
     check fileExists(path / "eido_native.nim")
     check fileExists(path / "eido_native_sockets.nim")
+    check fileExists(path / "eido_native_files.nim")
     check fileExists(path / "eido_native_concurrency.nim")
     check readFile(path / "eido_native.nim").contains("eido_native_method_Console_writeLine")

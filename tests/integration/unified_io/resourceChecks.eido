@@ -1,0 +1,15 @@
+function resourceChecks() returns Int {
+    var sequence = AtomicInts.create(0);
+    var group = ResourceGroups.create();
+    if (group.register(TrackedResource { sequence = sequence; digit = 1; busyOnce = false; closed = false; terminal = 0; }) != 0) { return 11; }
+    if (group.register(TrackedResource { sequence = sequence; digit = 2; busyOnce = true; closed = false; terminal = -16; }) != 0) { return 12; }
+    if (group.close() != -18 or sequence.load() != 0) { return 13; }
+    if (group.close() != -16 or sequence.load() != 21) { return 14; }
+    if (group.close() != -16 or sequence.load() != 21) { return 15; }
+    var resource = TrackedResource { sequence = sequence; digit = 3; busyOnce = false; closed = false; terminal = 0; };
+    if (group.register(resource) != -3) { return 16; }
+    resource.close();
+    if (sequence.load() != 213) { return 17; }
+    sequence.close();
+    return 0;
+}

@@ -1,0 +1,7 @@
+class ResourceScopeEntry {
+    Int owner;
+    ResourceGroup group;
+    ResourceScopeEntry? next;
+    function absent() returns ResourceScopeEntry? { return none; }
+    function putNext(ResourceScopeEntry? entry) { set self.next = ref entry; }
+}

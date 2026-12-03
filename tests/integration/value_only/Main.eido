@@ -1,0 +1,4 @@
+function main() returns Int {
+    var pair = Pair { first = 17; second = 25; };
+    return pair.total();
+}

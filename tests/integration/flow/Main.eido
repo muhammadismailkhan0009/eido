@@ -1,0 +1,21 @@
+function main() returns Int {
+ var options = RuntimeOptions.defaults();
+ options.setComputeWorkers(1); options.setIoWorkers(1); options.setBlockingWorkers(1); options.setMaxDedicatedThreads(1);
+ var opened = Runtimes.create(options);
+ if opened.runtime exists {
+  var runtime = opened.runtime;
+  var outcome = exercise(runtime);
+  var count = AtomicInts.create(0);
+  var writer = Writer { count = count; };
+  var result = hierarchy(runtime, writer);
+  var recorded = count.load();
+  count.close();
+  var policyResult = policies(runtime);
+  if (runtime.shutdown() != 0) { return -1; }
+  if (outcome != 20 or result != 46 or recorded != 95) { return -3; }
+  if (policyResult != 16) { return -4; }
+  if (not failureTest()) { return -5; }
+  return 0;
+ }
+ return -2;
+}

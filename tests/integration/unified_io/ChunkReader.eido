@@ -1,0 +1,18 @@
+class ChunkReader implements Reader {
+    Int remaining;
+    Int terminal;
+    function read(Storage<Byte> buffer) returns IoResult {
+        var count = Storage<Byte>.capacity(buffer);
+        if (count > 2) { set count = 2; }
+        if (count > self.remaining) { set count = self.remaining; }
+        var i = 0;
+        while (i < count) {
+            Storage<Byte>.write(buffer, i, 42);
+            set i = i + 1;
+        }
+        set self.remaining = self.remaining - count;
+        var status = 0;
+        if (self.remaining == 0) { set status = self.terminal; }
+        return IoResult { status = status; bytesTransferred = count; };
+    }
+}

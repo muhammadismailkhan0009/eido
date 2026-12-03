@@ -217,6 +217,25 @@ proc eido_native_method_Grammar_identifier*(captureName: string): int64 =
 proc eido_native_method_Grammar_block*(captureName: string): int64 =
   pattern("block", captureName, [])
 
+## Capture a block with provider-local grammar activation.
+proc eido_native_method_Grammar_regionBlock*(captureName, regionName: string): int64 =
+  if regionName.len == 0: failSdk("empty grammar region name")
+  result = pattern("block", captureName, [])
+  patterns[int(patternIndex(result) - 1)]["region"] = %regionName
+
+## Restrict existing expression and statement production kinds lexically.
+proc eido_native_method_Grammar_regionProduction*(regionName, identity: string, child: int64) =
+  productions.add %*{"id": identity, "pattern": patternIndex(child),
+    "category": "expression", "typed": false, "region": regionName}
+
+proc eido_native_method_Grammar_typedRegionProduction*(regionName, identity: string, child: int64) =
+  productions.add %*{"id": identity, "pattern": patternIndex(child),
+    "category": "expression", "typed": true, "region": regionName}
+
+proc eido_native_method_Grammar_regionStatementProduction*(regionName, identity: string, child: int64) =
+  productions.add %*{"id": identity, "pattern": patternIndex(child),
+    "category": "statement", "typed": false, "region": regionName}
+
 proc eido_native_method_Grammar_typeReference*(captureName: string): int64 =
   pattern("type", captureName, [])
 
@@ -259,6 +278,12 @@ proc eido_native_method_Grammar_scopedProduction*(identity: string, child: int64
 
 proc eido_native_method_Grammar_statementProduction*(identity: string, child: int64) =
   productions.add %*{"id": identity, "pattern": patternIndex(child), "category": "statement", "typed": false}
+
+## Register a checked region with a single ordinary block projection.
+proc eido_native_method_Grammar_typedBlockProduction*(identity: string, child: int64, bodyCapture: string) =
+  if bodyCapture.len == 0: failSdk("typed block requires a capture name")
+  productions.add %*{"id": identity, "pattern": patternIndex(child),
+    "category": "typedBlock", "body": bodyCapture}
 
 proc eido_native_method_Grammar_declarationProduction*(identity: string, child: int64) =
   productions.add %*{"id": identity, "pattern": patternIndex(child), "category": "declaration", "typed": false}
@@ -571,3 +596,46 @@ proc eido_native_method_MacroHost_finishTypeExpansion*(typ: int64) =
   requireUntyped()
   if not request["typeExpansion"].getBool(): failSdk("type result requires type expansion")
   eido_native_method_MacroHost_finishExpansion(typ)
+
+
+# Region fact handles use the upper half of the existing request index space,
+# disjoint from AST recipe handles. Binding tokens are equality-only negatives.
+proc regionFactIndex(handle: int64): int =
+  requireRequest(false)
+  if not request.hasKey("regionFacts"): failSdk("region query outside typed block expansion")
+  if handle mod HandleStride <= 4096: failSdk("invalid typed region node handle")
+  int(indexFor(handle - 4096, request["regionFacts"].len, "region node") - 1)
+
+proc regionFact(handle: int64): JsonNode =
+  request["regionFacts"][regionFactIndex(handle)]
+
+proc eido_native_method_Semantic_regionRoot*(): int64 =
+  requireRequest(false)
+  if not request.hasKey("regionFacts") or request["regionFacts"].len == 0:
+    failSdk("region query outside typed block expansion")
+  handleFor(4097)
+
+proc eido_native_method_Semantic_regionKind*(handle: int64): string =
+  regionFact(handle)["kind"].getStr()
+
+proc eido_native_method_Semantic_regionRole*(handle: int64): string =
+  regionFact(handle)["role"].getStr()
+
+proc eido_native_method_Semantic_regionType*(handle: int64): string =
+  regionFact(handle)["typeName"].getStr()
+
+proc eido_native_method_Semantic_regionCallable*(handle: int64): string =
+  regionFact(handle)["callableName"].getStr()
+
+proc eido_native_method_Semantic_regionBinding*(handle: int64): int64 =
+  let binding = regionFact(handle)["binding"].getBiggestInt().int64
+  if binding == 0: return 0
+  -handleFor(binding)
+
+proc eido_native_method_Semantic_regionChildCount*(handle: int64): int64 =
+  regionFact(handle)["children"].len.int64
+
+proc eido_native_method_Semantic_regionChildAt*(handle, index: int64): int64 =
+  let children = regionFact(handle)["children"]
+  if index < 0 or index >= children.len.int64: failSdk("invalid region child index")
+  handleFor(4096 + children[int(index)].getBiggestInt().int64)

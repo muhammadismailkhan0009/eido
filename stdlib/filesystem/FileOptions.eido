@@ -1,0 +1,28 @@
+/// Access: 0 read, 1 write, 2 read/write. Creation: 0 existing, 1 exclusive,
+/// 2 open/create, 3 truncate existing, 4 create/truncate. Append is distinct.
+class FileOptions {
+    Int access;
+    Int creation;
+    Bool appendMode;
+    function readOnly() returns FileOptions {
+        return FileOptions { access = 0; creation = 0; appendMode = false; };
+    }
+    function readWrite() returns FileOptions {
+        return FileOptions { access = 2; creation = 0; appendMode = false; };
+    }
+    function createNew() returns FileOptions {
+        return FileOptions { access = 1; creation = 1; appendMode = false; };
+    }
+    function openOrCreate() returns FileOptions {
+        return FileOptions { access = 2; creation = 2; appendMode = false; };
+    }
+    function truncateExisting() returns FileOptions {
+        return FileOptions { access = 1; creation = 3; appendMode = false; };
+    }
+    function createOrTruncate() returns FileOptions {
+        return FileOptions { access = 1; creation = 4; appendMode = false; };
+    }
+    function append() returns FileOptions {
+        return FileOptions { access = 1; creation = 2; appendMode = true; };
+    }
+}

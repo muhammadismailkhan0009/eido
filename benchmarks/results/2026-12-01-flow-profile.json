@@ -1,0 +1,1503 @@
+{
+  "method": "temporary generated-source instrumentation; summed thread elapsed times overlap and instrumentation perturbs them; no production changes",
+  "sites": {
+    "world_pause": 1,
+    "world_resume": 1,
+    "world_slow": 1,
+    "root_refill": 1,
+    "root_enter": 1,
+    "root_update": 1,
+    "root_leave": 1,
+    "heap_region": 1,
+    "gc_allocate": 1,
+    "gc_roots": 1,
+    "gc_trace": 1,
+    "gc_rebuild": 1,
+    "gc_sweep": 1,
+    "gc_collect": 1,
+    "scope_open": 1,
+    "scope_finish": 1,
+    "execution_find": 1,
+    "scope_find": 1,
+    "dependency_lookup": 1,
+    "dependency_visible": 1,
+    "queue_push": 1,
+    "queue_pop": 1,
+    "queue_remove": 1,
+    "flow_demand": 1,
+    "flow_ready_value": 1,
+    "task_publish": 2,
+    "task_ready": 2,
+    "task_execute": 2,
+    "world_retry": 1,
+    "scheduler_acquire": 1,
+    "scheduler_release": 1,
+    "policy_wait": 1,
+    "policy_notify": 1,
+    "scheduler_notify": 1,
+    "scheduler_wait": 1,
+    "memory_lock": 1
+  },
+  "cases": {
+    "seq-tiny-4": {
+      "gc_allocate": {
+        "count": 28,
+        "sum_ns": 0
+      },
+      "gc_collect": {
+        "count": 1,
+        "sum_ns": 95401
+      },
+      "gc_rebuild": {
+        "count": 1,
+        "sum_ns": 5023
+      },
+      "gc_roots": {
+        "count": 1,
+        "sum_ns": 71180
+      },
+      "gc_trace": {
+        "count": 1,
+        "sum_ns": 50
+      },
+      "gc_sweep": {
+        "count": 1,
+        "sum_ns": 16740
+      },
+      "heap_region": {
+        "count": 2,
+        "sum_ns": 0
+      },
+      "root_enter": {
+        "count": 150,
+        "sum_ns": 0
+      },
+      "root_leave": {
+        "count": 147,
+        "sum_ns": 0
+      },
+      "root_update": {
+        "count": 5,
+        "sum_ns": 0
+      },
+      "root_refill": {
+        "count": 9,
+        "sum_ns": 0
+      },
+      "world_slow": {
+        "count": 276,
+        "sum_ns": 0
+      },
+      "world_pause": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "world_resume": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "scope_open": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scope_finish": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "task_publish": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "task_execute": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "task_ready": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "dependency_lookup": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "dependency_visible": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "queue_push": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "queue_pop": {
+        "count": 14,
+        "sum_ns": 0
+      },
+      "queue_remove": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scope_find": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "execution_find": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "flow_demand": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "flow_ready_value": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scheduler_acquire": {
+        "count": 21,
+        "sum_ns": 157285
+      },
+      "scheduler_release": {
+        "count": 21,
+        "sum_ns": 0
+      },
+      "scheduler_notify": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scheduler_wait": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "policy_notify": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "policy_wait": {
+        "count": 8,
+        "sum_ns": 0
+      },
+      "memory_lock": {
+        "count": 42,
+        "sum_ns": 3746
+      },
+      "world_retry": {
+        "count": 0,
+        "sum_ns": 0
+      }
+    },
+    "flow-tiny-1": {
+      "gc_allocate": {
+        "count": 23622,
+        "sum_ns": 0
+      },
+      "gc_collect": {
+        "count": 76,
+        "sum_ns": 30865107
+      },
+      "gc_rebuild": {
+        "count": 76,
+        "sum_ns": 5748818
+      },
+      "gc_roots": {
+        "count": 76,
+        "sum_ns": 4685653
+      },
+      "gc_trace": {
+        "count": 76,
+        "sum_ns": 2725156
+      },
+      "gc_sweep": {
+        "count": 76,
+        "sum_ns": 17632026
+      },
+      "heap_region": {
+        "count": 228,
+        "sum_ns": 0
+      },
+      "root_enter": {
+        "count": 198524,
+        "sum_ns": 0
+      },
+      "root_leave": {
+        "count": 198521,
+        "sum_ns": 0
+      },
+      "root_update": {
+        "count": 6896,
+        "sum_ns": 0
+      },
+      "root_refill": {
+        "count": 6,
+        "sum_ns": 0
+      },
+      "world_slow": {
+        "count": 6452,
+        "sum_ns": 0
+      },
+      "world_pause": {
+        "count": 1441,
+        "sum_ns": 0
+      },
+      "world_resume": {
+        "count": 1441,
+        "sum_ns": 0
+      },
+      "scope_open": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "scope_finish": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "task_publish": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "task_execute": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "task_ready": {
+        "count": 3200,
+        "sum_ns": 0
+      },
+      "dependency_lookup": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "dependency_visible": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "queue_push": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "queue_pop": {
+        "count": 2015,
+        "sum_ns": 0
+      },
+      "queue_remove": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scope_find": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "execution_find": {
+        "count": 304,
+        "sum_ns": 0
+      },
+      "flow_demand": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "flow_ready_value": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scheduler_acquire": {
+        "count": 13825,
+        "sum_ns": 40971796
+      },
+      "scheduler_release": {
+        "count": 13825,
+        "sum_ns": 0
+      },
+      "scheduler_notify": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "scheduler_wait": {
+        "count": 104,
+        "sum_ns": 0
+      },
+      "policy_notify": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "policy_wait": {
+        "count": 1207,
+        "sum_ns": 0
+      },
+      "memory_lock": {
+        "count": 411,
+        "sum_ns": 28508
+      },
+      "world_retry": {
+        "count": 118,
+        "sum_ns": 0
+      }
+    },
+    "flow-tiny-4": {
+      "gc_allocate": {
+        "count": 23628,
+        "sum_ns": 0
+      },
+      "gc_collect": {
+        "count": 59,
+        "sum_ns": 46025903
+      },
+      "gc_rebuild": {
+        "count": 59,
+        "sum_ns": 10688515
+      },
+      "gc_roots": {
+        "count": 59,
+        "sum_ns": 6413325
+      },
+      "gc_trace": {
+        "count": 59,
+        "sum_ns": 2942483
+      },
+      "gc_sweep": {
+        "count": 59,
+        "sum_ns": 25865426
+      },
+      "heap_region": {
+        "count": 353,
+        "sum_ns": 0
+      },
+      "root_enter": {
+        "count": 204237,
+        "sum_ns": 0
+      },
+      "root_leave": {
+        "count": 204234,
+        "sum_ns": 0
+      },
+      "root_update": {
+        "count": 7371,
+        "sum_ns": 0
+      },
+      "root_refill": {
+        "count": 9,
+        "sum_ns": 0
+      },
+      "world_slow": {
+        "count": 7027,
+        "sum_ns": 0
+      },
+      "world_pause": {
+        "count": 3849,
+        "sum_ns": 0
+      },
+      "world_resume": {
+        "count": 3849,
+        "sum_ns": 0
+      },
+      "scope_open": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "scope_finish": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "task_publish": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "task_execute": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "task_ready": {
+        "count": 3200,
+        "sum_ns": 0
+      },
+      "dependency_lookup": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "dependency_visible": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "queue_push": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "queue_pop": {
+        "count": 4280,
+        "sum_ns": 0
+      },
+      "queue_remove": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scope_find": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "execution_find": {
+        "count": 241,
+        "sum_ns": 0
+      },
+      "flow_demand": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "flow_ready_value": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scheduler_acquire": {
+        "count": 16113,
+        "sum_ns": 156079815
+      },
+      "scheduler_release": {
+        "count": 16113,
+        "sum_ns": 0
+      },
+      "scheduler_notify": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "scheduler_wait": {
+        "count": 41,
+        "sum_ns": 0
+      },
+      "policy_notify": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "policy_wait": {
+        "count": 3618,
+        "sum_ns": 0
+      },
+      "memory_lock": {
+        "count": 541,
+        "sum_ns": 51458
+      },
+      "world_retry": {
+        "count": 337,
+        "sum_ns": 0
+      }
+    },
+    "tasks-tiny-4": {
+      "gc_allocate": {
+        "count": 22428,
+        "sum_ns": 0
+      },
+      "gc_collect": {
+        "count": 57,
+        "sum_ns": 42285411
+      },
+      "gc_rebuild": {
+        "count": 57,
+        "sum_ns": 10056255
+      },
+      "gc_roots": {
+        "count": 57,
+        "sum_ns": 5857793
+      },
+      "gc_trace": {
+        "count": 57,
+        "sum_ns": 2836836
+      },
+      "gc_sweep": {
+        "count": 57,
+        "sum_ns": 23430619
+      },
+      "heap_region": {
+        "count": 341,
+        "sum_ns": 0
+      },
+      "root_enter": {
+        "count": 177787,
+        "sum_ns": 0
+      },
+      "root_leave": {
+        "count": 177784,
+        "sum_ns": 0
+      },
+      "root_update": {
+        "count": 4990,
+        "sum_ns": 0
+      },
+      "root_refill": {
+        "count": 9,
+        "sum_ns": 0
+      },
+      "world_slow": {
+        "count": 6815,
+        "sum_ns": 0
+      },
+      "world_pause": {
+        "count": 5110,
+        "sum_ns": 0
+      },
+      "world_resume": {
+        "count": 5110,
+        "sum_ns": 0
+      },
+      "scope_open": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scope_finish": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "task_publish": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "task_execute": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "task_ready": {
+        "count": 3200,
+        "sum_ns": 0
+      },
+      "dependency_lookup": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "dependency_visible": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "queue_push": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "queue_pop": {
+        "count": 5465,
+        "sum_ns": 0
+      },
+      "queue_remove": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scope_find": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "execution_find": {
+        "count": 21,
+        "sum_ns": 0
+      },
+      "flow_demand": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "flow_ready_value": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scheduler_acquire": {
+        "count": 17776,
+        "sum_ns": 141873417
+      },
+      "scheduler_release": {
+        "count": 17776,
+        "sum_ns": 0
+      },
+      "scheduler_notify": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "scheduler_wait": {
+        "count": 21,
+        "sum_ns": 0
+      },
+      "policy_notify": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "policy_wait": {
+        "count": 4921,
+        "sum_ns": 0
+      },
+      "memory_lock": {
+        "count": 525,
+        "sum_ns": 56708
+      },
+      "world_retry": {
+        "count": 218,
+        "sum_ns": 0
+      }
+    },
+    "chain-chain-4": {
+      "gc_allocate": {
+        "count": 14528,
+        "sum_ns": 0
+      },
+      "gc_collect": {
+        "count": 37,
+        "sum_ns": 30818316
+      },
+      "gc_rebuild": {
+        "count": 37,
+        "sum_ns": 6884771
+      },
+      "gc_roots": {
+        "count": 37,
+        "sum_ns": 4087043
+      },
+      "gc_trace": {
+        "count": 37,
+        "sum_ns": 3615078
+      },
+      "gc_sweep": {
+        "count": 37,
+        "sum_ns": 16161214
+      },
+      "heap_region": {
+        "count": 222,
+        "sum_ns": 0
+      },
+      "root_enter": {
+        "count": 224656,
+        "sum_ns": 0
+      },
+      "root_leave": {
+        "count": 224653,
+        "sum_ns": 0
+      },
+      "root_update": {
+        "count": 16739,
+        "sum_ns": 0
+      },
+      "root_refill": {
+        "count": 9,
+        "sum_ns": 0
+      },
+      "world_slow": {
+        "count": 7495,
+        "sum_ns": 0
+      },
+      "world_pause": {
+        "count": 4249,
+        "sum_ns": 0
+      },
+      "world_resume": {
+        "count": 4249,
+        "sum_ns": 0
+      },
+      "scope_open": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "scope_finish": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "task_publish": {
+        "count": 800,
+        "sum_ns": 0
+      },
+      "task_execute": {
+        "count": 800,
+        "sum_ns": 0
+      },
+      "task_ready": {
+        "count": 7503,
+        "sum_ns": 0
+      },
+      "dependency_lookup": {
+        "count": 750,
+        "sum_ns": 0
+      },
+      "dependency_visible": {
+        "count": 750,
+        "sum_ns": 0
+      },
+      "queue_push": {
+        "count": 1525,
+        "sum_ns": 0
+      },
+      "queue_pop": {
+        "count": 3305,
+        "sum_ns": 0
+      },
+      "queue_remove": {
+        "count": 725,
+        "sum_ns": 0
+      },
+      "scope_find": {
+        "count": 800,
+        "sum_ns": 0
+      },
+      "execution_find": {
+        "count": 495,
+        "sum_ns": 0
+      },
+      "flow_demand": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "flow_ready_value": {
+        "count": 750,
+        "sum_ns": 0
+      },
+      "scheduler_acquire": {
+        "count": 9807,
+        "sum_ns": 89641847
+      },
+      "scheduler_release": {
+        "count": 9807,
+        "sum_ns": 0
+      },
+      "scheduler_notify": {
+        "count": 800,
+        "sum_ns": 0
+      },
+      "scheduler_wait": {
+        "count": 445,
+        "sum_ns": 0
+      },
+      "policy_notify": {
+        "count": 1525,
+        "sum_ns": 0
+      },
+      "policy_wait": {
+        "count": 3754,
+        "sum_ns": 0
+      },
+      "memory_lock": {
+        "count": 358,
+        "sum_ns": 32284
+      },
+      "world_retry": {
+        "count": 51,
+        "sum_ns": 0
+      }
+    },
+    "seq-alloc-4": {
+      "gc_allocate": {
+        "count": 32028,
+        "sum_ns": 0
+      },
+      "gc_collect": {
+        "count": 121,
+        "sum_ns": 38662968
+      },
+      "gc_rebuild": {
+        "count": 121,
+        "sum_ns": 5287128
+      },
+      "gc_roots": {
+        "count": 121,
+        "sum_ns": 10195556
+      },
+      "gc_trace": {
+        "count": 121,
+        "sum_ns": 1422594
+      },
+      "gc_sweep": {
+        "count": 121,
+        "sum_ns": 21693386
+      },
+      "heap_region": {
+        "count": 122,
+        "sum_ns": 0
+      },
+      "root_enter": {
+        "count": 32150,
+        "sum_ns": 0
+      },
+      "root_leave": {
+        "count": 32147,
+        "sum_ns": 0
+      },
+      "root_update": {
+        "count": 5,
+        "sum_ns": 0
+      },
+      "root_refill": {
+        "count": 9,
+        "sum_ns": 0
+      },
+      "world_slow": {
+        "count": 3015,
+        "sum_ns": 0
+      },
+      "world_pause": {
+        "count": 136,
+        "sum_ns": 0
+      },
+      "world_resume": {
+        "count": 136,
+        "sum_ns": 0
+      },
+      "scope_open": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scope_finish": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "task_publish": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "task_execute": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "task_ready": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "dependency_lookup": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "dependency_visible": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "queue_push": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "queue_pop": {
+        "count": 14,
+        "sum_ns": 0
+      },
+      "queue_remove": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scope_find": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "execution_find": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "flow_demand": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "flow_ready_value": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scheduler_acquire": {
+        "count": 21,
+        "sum_ns": 19402
+      },
+      "scheduler_release": {
+        "count": 21,
+        "sum_ns": 0
+      },
+      "scheduler_notify": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scheduler_wait": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "policy_notify": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "policy_wait": {
+        "count": 8,
+        "sum_ns": 0
+      },
+      "memory_lock": {
+        "count": 402,
+        "sum_ns": 19111
+      },
+      "world_retry": {
+        "count": 0,
+        "sum_ns": 0
+      }
+    },
+    "flow-alloc-1": {
+      "gc_allocate": {
+        "count": 32258,
+        "sum_ns": 0
+      },
+      "gc_collect": {
+        "count": 113,
+        "sum_ns": 46497530
+      },
+      "gc_rebuild": {
+        "count": 113,
+        "sum_ns": 8324977
+      },
+      "gc_roots": {
+        "count": 113,
+        "sum_ns": 7109058
+      },
+      "gc_trace": {
+        "count": 113,
+        "sum_ns": 5000097
+      },
+      "gc_sweep": {
+        "count": 113,
+        "sum_ns": 25985391
+      },
+      "heap_region": {
+        "count": 132,
+        "sum_ns": 0
+      },
+      "root_enter": {
+        "count": 34247,
+        "sum_ns": 0
+      },
+      "root_leave": {
+        "count": 34244,
+        "sum_ns": 0
+      },
+      "root_update": {
+        "count": 89,
+        "sum_ns": 0
+      },
+      "root_refill": {
+        "count": 6,
+        "sum_ns": 0
+      },
+      "world_slow": {
+        "count": 3085,
+        "sum_ns": 0
+      },
+      "world_pause": {
+        "count": 156,
+        "sum_ns": 0
+      },
+      "world_resume": {
+        "count": 156,
+        "sum_ns": 0
+      },
+      "scope_open": {
+        "count": 2,
+        "sum_ns": 0
+      },
+      "scope_finish": {
+        "count": 2,
+        "sum_ns": 0
+      },
+      "task_publish": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "task_execute": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "task_ready": {
+        "count": 32,
+        "sum_ns": 0
+      },
+      "dependency_lookup": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "dependency_visible": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "queue_push": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "queue_pop": {
+        "count": 26,
+        "sum_ns": 0
+      },
+      "queue_remove": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scope_find": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "execution_find": {
+        "count": 18,
+        "sum_ns": 0
+      },
+      "flow_demand": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "flow_ready_value": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scheduler_acquire": {
+        "count": 189,
+        "sum_ns": 90092
+      },
+      "scheduler_release": {
+        "count": 189,
+        "sum_ns": 0
+      },
+      "scheduler_notify": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "scheduler_wait": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "policy_notify": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "policy_wait": {
+        "count": 23,
+        "sum_ns": 0
+      },
+      "memory_lock": {
+        "count": 385,
+        "sum_ns": 20188
+      },
+      "world_retry": {
+        "count": 1,
+        "sum_ns": 0
+      }
+    },
+    "flow-alloc-4": {
+      "gc_allocate": {
+        "count": 32264,
+        "sum_ns": 0
+      },
+      "gc_collect": {
+        "count": 88,
+        "sum_ns": 70224123
+      },
+      "gc_rebuild": {
+        "count": 88,
+        "sum_ns": 14686567
+      },
+      "gc_roots": {
+        "count": 88,
+        "sum_ns": 10734039
+      },
+      "gc_trace": {
+        "count": 88,
+        "sum_ns": 5926495
+      },
+      "gc_sweep": {
+        "count": 88,
+        "sum_ns": 38746142
+      },
+      "heap_region": {
+        "count": 320,
+        "sum_ns": 0
+      },
+      "root_enter": {
+        "count": 34372,
+        "sum_ns": 0
+      },
+      "root_leave": {
+        "count": 34369,
+        "sum_ns": 0
+      },
+      "root_update": {
+        "count": 169,
+        "sum_ns": 0
+      },
+      "root_refill": {
+        "count": 9,
+        "sum_ns": 0
+      },
+      "world_slow": {
+        "count": 3099,
+        "sum_ns": 0
+      },
+      "world_pause": {
+        "count": 357,
+        "sum_ns": 0
+      },
+      "world_resume": {
+        "count": 357,
+        "sum_ns": 0
+      },
+      "scope_open": {
+        "count": 2,
+        "sum_ns": 0
+      },
+      "scope_finish": {
+        "count": 2,
+        "sum_ns": 0
+      },
+      "task_publish": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "task_execute": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "task_ready": {
+        "count": 32,
+        "sum_ns": 0
+      },
+      "dependency_lookup": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "dependency_visible": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "queue_push": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "queue_pop": {
+        "count": 40,
+        "sum_ns": 0
+      },
+      "queue_remove": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scope_find": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "execution_find": {
+        "count": 18,
+        "sum_ns": 0
+      },
+      "flow_demand": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "flow_ready_value": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scheduler_acquire": {
+        "count": 203,
+        "sum_ns": 790991
+      },
+      "scheduler_release": {
+        "count": 203,
+        "sum_ns": 0
+      },
+      "scheduler_notify": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "scheduler_wait": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "policy_notify": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "policy_wait": {
+        "count": 34,
+        "sum_ns": 0
+      },
+      "memory_lock": {
+        "count": 543,
+        "sum_ns": 55274
+      },
+      "world_retry": {
+        "count": 228,
+        "sum_ns": 0
+      }
+    },
+    "flow-large-4": {
+      "gc_allocate": {
+        "count": 500,
+        "sum_ns": 0
+      },
+      "gc_collect": {
+        "count": 2,
+        "sum_ns": 950633
+      },
+      "gc_rebuild": {
+        "count": 2,
+        "sum_ns": 194557
+      },
+      "gc_roots": {
+        "count": 2,
+        "sum_ns": 215160
+      },
+      "gc_trace": {
+        "count": 2,
+        "sum_ns": 53603
+      },
+      "gc_sweep": {
+        "count": 2,
+        "sum_ns": 479808
+      },
+      "heap_region": {
+        "count": 12,
+        "sum_ns": 0
+      },
+      "root_enter": {
+        "count": 4541,
+        "sum_ns": 0
+      },
+      "root_leave": {
+        "count": 4538,
+        "sum_ns": 0
+      },
+      "root_update": {
+        "count": 315,
+        "sum_ns": 0
+      },
+      "root_refill": {
+        "count": 9,
+        "sum_ns": 0
+      },
+      "world_slow": {
+        "count": 10000177,
+        "sum_ns": 0
+      },
+      "world_pause": {
+        "count": 95,
+        "sum_ns": 0
+      },
+      "world_resume": {
+        "count": 95,
+        "sum_ns": 0
+      },
+      "scope_open": {
+        "count": 4,
+        "sum_ns": 0
+      },
+      "scope_finish": {
+        "count": 4,
+        "sum_ns": 0
+      },
+      "task_publish": {
+        "count": 32,
+        "sum_ns": 0
+      },
+      "task_execute": {
+        "count": 32,
+        "sum_ns": 0
+      },
+      "task_ready": {
+        "count": 64,
+        "sum_ns": 0
+      },
+      "dependency_lookup": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "dependency_visible": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "queue_push": {
+        "count": 32,
+        "sum_ns": 0
+      },
+      "queue_pop": {
+        "count": 59,
+        "sum_ns": 0
+      },
+      "queue_remove": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scope_find": {
+        "count": 32,
+        "sum_ns": 0
+      },
+      "execution_find": {
+        "count": 34,
+        "sum_ns": 0
+      },
+      "flow_demand": {
+        "count": 32,
+        "sum_ns": 0
+      },
+      "flow_ready_value": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scheduler_acquire": {
+        "count": 373,
+        "sum_ns": 1888011
+      },
+      "scheduler_release": {
+        "count": 373,
+        "sum_ns": 0
+      },
+      "scheduler_notify": {
+        "count": 32,
+        "sum_ns": 0
+      },
+      "scheduler_wait": {
+        "count": 30,
+        "sum_ns": 0
+      },
+      "policy_notify": {
+        "count": 32,
+        "sum_ns": 0
+      },
+      "policy_wait": {
+        "count": 52,
+        "sum_ns": 0
+      },
+      "memory_lock": {
+        "count": 58,
+        "sum_ns": 6690
+      },
+      "world_retry": {
+        "count": 5,
+        "sum_ns": 0
+      }
+    },
+    "nested-medium-4": {
+      "gc_allocate": {
+        "count": 1214,
+        "sum_ns": 0
+      },
+      "gc_collect": {
+        "count": 4,
+        "sum_ns": 2634930
+      },
+      "gc_rebuild": {
+        "count": 4,
+        "sum_ns": 455053
+      },
+      "gc_roots": {
+        "count": 4,
+        "sum_ns": 495944
+      },
+      "gc_trace": {
+        "count": 4,
+        "sum_ns": 397670
+      },
+      "gc_sweep": {
+        "count": 4,
+        "sum_ns": 1274808
+      },
+      "heap_region": {
+        "count": 33,
+        "sum_ns": 0
+      },
+      "root_enter": {
+        "count": 26515,
+        "sum_ns": 0
+      },
+      "root_leave": {
+        "count": 26512,
+        "sum_ns": 0
+      },
+      "root_update": {
+        "count": 2303,
+        "sum_ns": 0
+      },
+      "root_refill": {
+        "count": 9,
+        "sum_ns": 0
+      },
+      "world_slow": {
+        "count": 2000893,
+        "sum_ns": 0
+      },
+      "world_pause": {
+        "count": 269,
+        "sum_ns": 0
+      },
+      "world_resume": {
+        "count": 269,
+        "sum_ns": 0
+      },
+      "scope_open": {
+        "count": 20,
+        "sum_ns": 0
+      },
+      "scope_finish": {
+        "count": 4,
+        "sum_ns": 0
+      },
+      "task_publish": {
+        "count": 64,
+        "sum_ns": 0
+      },
+      "task_execute": {
+        "count": 122,
+        "sum_ns": 0
+      },
+      "task_ready": {
+        "count": 624,
+        "sum_ns": 0
+      },
+      "dependency_lookup": {
+        "count": 32,
+        "sum_ns": 0
+      },
+      "dependency_visible": {
+        "count": 32,
+        "sum_ns": 0
+      },
+      "queue_push": {
+        "count": 195,
+        "sum_ns": 0
+      },
+      "queue_pop": {
+        "count": 212,
+        "sum_ns": 0
+      },
+      "queue_remove": {
+        "count": 73,
+        "sum_ns": 0
+      },
+      "scope_find": {
+        "count": 64,
+        "sum_ns": 0
+      },
+      "execution_find": {
+        "count": 156,
+        "sum_ns": 0
+      },
+      "flow_demand": {
+        "count": 16,
+        "sum_ns": 0
+      },
+      "flow_ready_value": {
+        "count": 32,
+        "sum_ns": 0
+      },
+      "scheduler_acquire": {
+        "count": 1168,
+        "sum_ns": 11448461
+      },
+      "scheduler_release": {
+        "count": 1168,
+        "sum_ns": 0
+      },
+      "scheduler_notify": {
+        "count": 64,
+        "sum_ns": 0
+      },
+      "scheduler_wait": {
+        "count": 61,
+        "sum_ns": 0
+      },
+      "policy_notify": {
+        "count": 195,
+        "sum_ns": 0
+      },
+      "policy_wait": {
+        "count": 189,
+        "sum_ns": 0
+      },
+      "memory_lock": {
+        "count": 88,
+        "sum_ns": 9153
+      },
+      "world_retry": {
+        "count": 25,
+        "sum_ns": 0
+      }
+    }
+  }
+}

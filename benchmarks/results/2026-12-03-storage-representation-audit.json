@@ -1,0 +1,70 @@
+{
+  "rows": 500000,
+  "repeats": 3,
+  "micro": {
+    "committed": {
+      "descriptor_bytes": 40,
+      "samples": [
+        0.128814102,
+        0.121188241,
+        0.119346278
+      ],
+      "median_cpu_s": 0.121188241
+    },
+    "current": {
+      "descriptor_bytes": 72,
+      "samples": [
+        0.15402717,
+        0.168760502,
+        0.169122738
+      ],
+      "median_cpu_s": 0.168760502
+    },
+    "dispatch_removed": {
+      "descriptor_bytes": 72,
+      "samples": [
+        0.122506918,
+        0.12086478199999999,
+        0.119541141
+      ],
+      "median_cpu_s": 0.12086478199999999
+    }
+  },
+  "1brc_samples": {
+    "current": {
+      "sequential": [
+        1.0778101390001211,
+        1.0632142770000428,
+        1.0816762140000264
+      ],
+      "parallel": [
+        0.6673714300000029,
+        0.6676842939998551,
+        0.6165884440001719
+      ]
+    },
+    "dispatch_removed": {
+      "sequential": [
+        1.0812063260000286,
+        1.0661767130000044,
+        1.0693615279999449
+      ],
+      "parallel": [
+        0.6688089140000102,
+        0.6451118319998841,
+        0.6697641850000764
+      ]
+    }
+  },
+  "1brc_median_s": {
+    "current": {
+      "sequential": 1.0778101390001211,
+      "parallel": 0.6673714300000029
+    },
+    "dispatch_removed": {
+      "sequential": 1.0693615279999449,
+      "parallel": 0.6688089140000102
+    }
+  },
+  "limitations": "No exact pre-representation application snapshot; microbenchmark reference is committed native Storage. Dispatch-removed variant is experimental, not safe for packed data. No thermal/frequency control. Process-inclusive application time."
+}

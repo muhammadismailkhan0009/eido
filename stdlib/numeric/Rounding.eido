@@ -1,0 +1,6 @@
+class Rounding {
+    function towardZero() returns Int { return 0; }
+    function floor() returns Int { return 1; }
+    function ceil() returns Int { return 2; }
+    function nearestEven() returns Int { return 3; }
+}

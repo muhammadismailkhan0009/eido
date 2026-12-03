@@ -327,6 +327,11 @@ proc eidoWorld_eido_native_method_NativeScheduler_pause(milliseconds: int64) =
   defer: eidoWorldResume(paused)
   eido_native_method_NativeScheduler_pause(milliseconds)
 
+proc eidoWorld_eido_native_method_NativeResources_pause(milliseconds: int64) =
+  let paused = eidoWorldPause()
+  defer: eidoWorldResume(paused)
+  eido_native_method_NativeResources_pause(milliseconds)
+
 proc eidoWorld_eido_native_method_NativeScheduler_waitWork() =
   let paused = eidoWorldPause()
   defer: eidoWorldResume(paused)
@@ -348,10 +353,10 @@ proc eidoWorld_eido_native_method_NativeSockets_waitReady(descriptor: int64,
   defer: eidoWorldResume(paused)
   eido_native_method_NativeSockets_waitReady(descriptor, writing, observed, timeoutMs)
 
-proc eidoWorld_eido_native_method_NativeSocketJobs_run(handle: int64) =
+proc eidoWorld_eido_native_method_NativeIoJobs_run(handle: int64) =
   let paused = eidoWorldPause()
   defer: eidoWorldResume(paused)
-  eido_native_method_NativeSocketJobs_run(handle)
+  eido_native_method_NativeIoJobs_run(handle)
 
 proc eidoWorld_eido_native_method_NativeWorkers_park(address: int64) =
   let paused = eidoWorldPause()
@@ -522,6 +527,11 @@ proc eidoWorld_eido_native_method_NativeScheduler_pause(milliseconds: int64) =
   defer: eidoWorldResume(paused)
   eido_native_method_NativeScheduler_pause(milliseconds)
 
+proc eidoWorld_eido_native_method_NativeResources_pause(milliseconds: int64) =
+  let paused = eidoWorldPause()
+  defer: eidoWorldResume(paused)
+  eido_native_method_NativeResources_pause(milliseconds)
+
 proc eidoWorld_eido_native_method_NativeScheduler_waitWork() =
   let paused = eidoWorldPause()
   defer: eidoWorldResume(paused)
@@ -543,10 +553,10 @@ proc eidoWorld_eido_native_method_NativeSockets_waitReady(descriptor: int64,
   defer: eidoWorldResume(paused)
   eido_native_method_NativeSockets_waitReady(descriptor, writing, observed, timeoutMs)
 
-proc eidoWorld_eido_native_method_NativeSocketJobs_run(handle: int64) =
+proc eidoWorld_eido_native_method_NativeIoJobs_run(handle: int64) =
   let paused = eidoWorldPause()
   defer: eidoWorldResume(paused)
-  eido_native_method_NativeSocketJobs_run(handle)
+  eido_native_method_NativeIoJobs_run(handle)
 
 proc eidoWorld_eido_native_method_NativeWorkers_park(address: int64) =
   let paused = eidoWorldPause()

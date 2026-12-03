@@ -1,0 +1,47 @@
+// Typed lowering support for contextual flow; not a second scheduler.
+class FlowOps<T> {
+ function complete(T value) returns TaskResult<FlowValue<T>> {
+  return TaskResults<FlowValue<T>>.success(FlowValue<T> { value = TaskValues<T>.present(value); });
+ }
+ function immediate(T value) returns Task<FlowValue<T>> {
+  return FlowCompleted<T> { outcome = FlowOps<T>.complete(value); };
+ }
+ function submitIndependent(TaskScope scope, TaskBody<FlowValue<T>> body, Int policy) returns Task<FlowValue<T>> {
+  var started = TaskSubmission<FlowValue<T>>.startIndependentFlow(scope, body, policy);
+  if started.task exists { return started.task; }
+  if (scope.isCancellationRequested()) { FlowScopes.abort(TaskStatus.cancelled(), 0); }
+  FlowScopes.abort(started.status, started.status);
+  return TaskValues<Task<FlowValue<T>>>.unreachable();
+ }
+ function submit(TaskScope scope, TaskBody<FlowValue<T>> body, Int policy, TaskDependencies dependencies) returns Task<FlowValue<T>> {
+  var options = TaskOptions.defaults(); options.setPolicy(policy);
+  var started = TaskSubmission<FlowValue<T>>.startAfter(scope, body, options, dependencies, true);
+  if started.task exists { return started.task; }
+  if (scope.isCancellationRequested()) { FlowScopes.abort(TaskStatus.cancelled(), 0); }
+  FlowScopes.abort(started.status, started.status);
+  return TaskValues<Task<FlowValue<T>>>.unreachable();
+ }
+ function extract(TaskResult<FlowValue<T>> outcome) returns T {
+  if (outcome.status != 0) {
+   var code = outcome.errorCode;
+   if (outcome.status != -1 and outcome.status != -2) { set code = outcome.status; }
+   FlowScopes.abort(outcome.status, code);
+  }
+  if outcome.value exists { return TaskValues<T>.present(outcome.value.value); }
+  FlowScopes.abort(TaskStatus.failed(), TaskStatus.invalid());
+  return TaskValues<T>.unreachable();
+ }
+ function demand(Task<FlowValue<T>> task) returns T {
+  return FlowOps<T>.extract(task.join());
+ }
+ function readyValue(Task<FlowValue<T>> task) returns T {
+  var outcome = task.result();
+  if (outcome.status == 0) {
+   if outcome.value exists { return TaskValues<T>.present(outcome.value.value); }
+  }
+  var status = -1;
+  if (outcome.status == -2) { set status = -2; }
+  NativeScheduler.flowFailure(status, outcome.errorCode);
+  return TaskValues<T>.unreachable();
+ }
+}

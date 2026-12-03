@@ -21,9 +21,11 @@ type
   GrammarPattern* = ref object
     kind*: PatternKind
     text*: string
+    region*: string
     children*: seq[GrammarPattern]
   ProductionRule* = object
     identity*: string
+    region*: string
     pattern*: GrammarPattern
     expand*: ProductionExpansion
     typedExpand*: TypedExpansion
@@ -32,8 +34,11 @@ type
   StatementExpansion* = proc(captures: seq[GrammarCapture], span: SourceSpan): Stmt {.closure.}
   StatementProductionRule* = object
     identity*: string
+    region*: string
     pattern*: GrammarPattern
     expand*: StatementExpansion
+    typedBlockExpand*: TypedRegionExpansion
+    blockCapture*: string
   DeclarationExpansion* = proc(captures: seq[GrammarCapture], span: SourceSpan): Program {.closure.}
   DeclarationProductionRule* = object
     identity*: string
@@ -186,7 +191,7 @@ proc addProduction*(registry: OperatorRegistry, rule: ProductionRule) =
 ## Register a statement production with a structured statement transformer.
 proc addStatementProduction*(registry: OperatorRegistry, rule: StatementProductionRule) =
   registry.requireMutable()
-  if rule.identity.len == 0 or rule.pattern.isNil or rule.expand.isNil or registry.statementProductions.len >= 256:
+  if rule.identity.len == 0 or rule.pattern.isNil or (rule.expand.isNil == rule.typedBlockExpand.isNil) or registry.statementProductions.len >= 256:
     raise newException(ValueError, "invalid statement grammar production")
   for other in registry.statementProductions:
     if other.identity == rule.identity: raise newException(ValueError, "duplicate statement production")
@@ -224,6 +229,8 @@ proc validatePattern(registry: OperatorRegistry, pattern: GrammarPattern,
     raise newException(ValueError, "grammar pattern budget exceeded")
   dec budget
   let count = pattern.children.len
+  if pattern.region.len > 0 and pattern.kind != gpBlock:
+    raise newException(ValueError, "grammar region activation requires a block capture")
   case pattern.kind
   of gpLiteral:
     if count != 0 or pattern.text.len == 0 or pattern.text.len > 64 or
@@ -316,6 +323,18 @@ proc addTypeProduction*(registry: OperatorRegistry, rule: TypeProductionRule) =
     if other.identity == rule.identity: raise newException(ValueError, "duplicate extension identity")
   registry.typeProductions.add rule
 
+## Collect lexical region declarations through a validated acyclic grammar.
+proc collectRegions(registry: OperatorRegistry, pattern: GrammarPattern,
+    regions: var HashSet[string], budget: var int) =
+  dec budget
+  if budget < 0: raise newException(ValueError, "grammar region budget exceeded")
+  if pattern.region.len > 0: regions.incl pattern.region
+  if pattern.kind == gpCategory:
+    registry.collectRegions(registry.categories[pattern.text], regions, budget)
+  else:
+    for child in pattern.children:
+      registry.collectRegions(child, regions, budget)
+
 ## Check the complete category graph and top-level production progress.
 proc validateProductions(registry: OperatorRegistry) =
   var budget = 32768
@@ -343,6 +362,18 @@ proc validateProductions(registry: OperatorRegistry) =
     for kind in [gpExpression, gpIdentifier, gpBlock]:
       if registry.containsCapture(rule.pattern, kind):
         raise newException(ValueError, "type productions permit only type captures")
+
+  var regions: HashSet[string]
+  for rule in registry.statementProductions:
+    registry.collectRegions(rule.pattern, regions, budget)
+  for rule in registry.declarationProductions:
+    registry.collectRegions(rule.pattern, regions, budget)
+  for rule in registry.productions:
+    if rule.region.len > 0 and rule.region notin regions:
+      raise newException(ValueError, "unknown lexical grammar region: " & rule.region)
+  for rule in registry.statementProductions:
+    if rule.region.len > 0 and rule.region notin regions:
+      raise newException(ValueError, "unknown lexical grammar region: " & rule.region)
 
 ## Return validated type productions to the parser.
 proc registeredTypeProductions*(registry: OperatorRegistry): seq[TypeProductionRule] =

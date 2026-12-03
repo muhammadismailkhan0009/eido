@@ -1,0 +1,10 @@
+class Resources<T> {
+    function run(ResourceBody<T> body) returns ResourceResult<T> {
+        var group = ResourceGroups.create();
+        ResourceRegistry.enter(group);
+        var value = body.run(group);
+        ResourceRegistry.pop();
+        var status = ResourceRegistry.drain(group);
+        return ResourceResult<T> { value = ResourceValues<T>.present(value); cleanupStatus = status; };
+    }
+}

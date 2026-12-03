@@ -1,0 +1,15 @@
+function main() returns Int {
+    var buffer = Storage<Byte>.allocate(4);
+    var result = checks(buffer);
+    Storage<Byte>.release(buffer);
+    if (result != 0) { return result; }
+    var resources = resourceChecks();
+    if (resources != 0) { return resources; }
+    var scoped = scopedChecks();
+    if (scoped != 0) { return scoped; }
+    var buffers = bufferChecks();
+    if (buffers != 0) { return buffers; }
+    var buffered = bufferedChecks();
+    if (buffered != 0) { return buffered; }
+    return leaseChecks();
+}

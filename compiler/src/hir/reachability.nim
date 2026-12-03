@@ -47,6 +47,8 @@ proc markFunction(reach: var Reachability, id: FunctionId) =
 ## Marks nominal representation dependencies (including optional classes).
 proc markType(reach: var Reachability, typ: EidoType) =
   case typ.kind
+  of etkPrimitive:
+    if typ.primitive == ptDefined: reach.markClass(typ.valueName)
   of etkClass: reach.markClass(typ.className)
   of etkInterface: reach.markInterface(typ.interfaceName)
   of etkFunction:

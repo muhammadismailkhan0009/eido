@@ -17,6 +17,7 @@ import method_emitter
 import function_emitter
 import invariant_emitter
 import storage_support
+import representation_support
 import memory_metadata_emitter
 import object_runtime_emitter
 import class_state_emitter
@@ -60,7 +61,7 @@ proc emitNim*(
 
   var hasStorage = false
   for classDecl in program.classes:
-    if isConcreteStorageTypeName(classDecl.sourceName):
+    if isConcreteStorageTypeName(classDecl.sourceName) or classDecl.representation.kind == vrComposite:
       hasStorage = true
       break
   if hasStorage:
@@ -87,6 +88,7 @@ proc emitNim*(
 
   result.add "\n"
   result.add renderNominalTypes(program.interfaces, ordinaryClasses, plan.memory)
+  result.add renderRepresentationSupport(ordinaryClasses)
   result.add renderMemoryMetadata(plan.memory, program.interfaces)
 
   # Runtime-backed generated helpers may call ordinary Eido runtime methods, so
@@ -123,11 +125,12 @@ template eidoMemoryRootedCall(capacity: static[int], body: untyped): untyped =
 
   elif hasNativeDeclarations:
     result.add "template eidoWorld_eido_native_method_NativeScheduler_pause(ms: int64) = eido_native_method_NativeScheduler_pause(ms)\n"
+    result.add "template eidoWorld_eido_native_method_NativeResources_pause(ms: int64) = eido_native_method_NativeResources_pause(ms)\n"
     result.add "template eidoWorld_eido_native_method_NativeScheduler_waitWork() = eido_native_method_NativeScheduler_waitWork()\n"
     result.add "template eidoWorld_eido_native_method_NativeScheduler_waitPolicy(policy: int64) = eido_native_method_NativeScheduler_waitPolicy(policy)\n"
     result.add "template eidoWorld_eido_native_method_NativeScheduler_waitChange(observed, timeoutMs: int64) = eido_native_method_NativeScheduler_waitChange(observed, timeoutMs)\n"
     result.add "template eidoWorld_eido_native_method_NativeSockets_waitReady(descriptor: int64, writing: bool, observed, timeoutMs: int64): int64 = eido_native_method_NativeSockets_waitReady(descriptor, writing, observed, timeoutMs)\n"
-    result.add "template eidoWorld_eido_native_method_NativeSocketJobs_run(handle: int64) = eido_native_method_NativeSocketJobs_run(handle)\n"
+    result.add "template eidoWorld_eido_native_method_NativeIoJobs_run(handle: int64) = eido_native_method_NativeIoJobs_run(handle)\n"
     result.add "template eidoWorld_eido_native_method_NativeWorkers_park(address: int64) = eido_native_method_NativeWorkers_park(address)\n"
   result.add renderStorageSupport(ordinaryClasses, plan.memory)
   if stringRuntimeEnabled:
@@ -232,16 +235,26 @@ template eidoMemoryRootedCall(capacity: static[int], body: untyped): untyped =
     let mainName = functionName(mainFn.functionId, mainFn.sourceName)
 
     result.add "when isMainModule:\n"
+    var flowFaults = false
+    for owner in program.classes:
+      if owner.sourceName == "eido.stdlib.concurrency.FlowScopes":
+        flowFaults = true
+    let mainPad = if flowFaults: "    " else: "  "
+    if flowFaults:
+      result.add "  var eido_flow_exit = 0\n  try:\n"
     if mainFn.result.kind == frNone:
-      result.add "  " & mainName & "()\n"
+      result.add mainPad & mainName & "()\n"
     elif stringRuntimeEnabled and mainFn.result.typ.kind == etkString:
-      result.add "  let eido_runtime_main_result = " & mainName & "()\n"
-      result.add "  echo " & stringToNativeName() & "(eido_runtime_main_result)\n"
+      result.add mainPad & "let eido_runtime_main_result = " & mainName & "()\n"
+      result.add mainPad & "echo " & stringToNativeName() & "(eido_runtime_main_result)\n"
     elif runtimeBackedObjects or stringRuntimeEnabled:
-      result.add "  let eido_runtime_main_result = " & mainName & "()\n"
-      result.add "  echo eido_runtime_main_result\n"
+      result.add mainPad & "let eido_runtime_main_result = " & mainName & "()\n"
+      result.add mainPad & "echo eido_runtime_main_result\n"
     else:
-      result.add "  echo " & mainName & "()\n"
+      result.add mainPad & "echo " & mainName & "()\n"
+
+    if flowFaults:
+      result.add "  except EidoFlowFault as fault:\n    stderr.writeLine(fault.msg)\n    eido_flow_exit = 1\n"
 
     # Quiesce all Eido-owned worker pools before policy/String shutdown.
     for owner in program.classes:
@@ -256,6 +269,8 @@ template eidoMemoryRootedCall(capacity: static[int], body: untyped): untyped =
       result.add "  " & runtimeBindings.programExit & "()\n"
     if stringRuntimeEnabled:
       result.add "  " & stringShutdownName() & "()\n"
+    if flowFaults:
+      result.add "  if eido_flow_exit != 0: quit(eido_flow_exit)\n"
 
 ## Preserves low-level emitter tests/callers that intentionally bypass compiler metadata execution.
 proc emitNim*(program: hirProgram.HirProgram): string =

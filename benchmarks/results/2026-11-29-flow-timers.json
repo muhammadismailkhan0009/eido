@@ -1,0 +1,30 @@
+{
+  "platform": "Linux-6.17.0-23-generic-x86_64-with-glibc2.40",
+  "workload": "two independent 100ms timer waits, one I/O worker, two CPU workers; identical result 24",
+  "measurement": "wall clock including startup and shutdown, one warmup, alternating order",
+  "samples_seconds": {
+    "sequential": [
+      0.20616259200005516,
+      0.20511701899999935,
+      0.20692247500005578,
+      0.20367123899995931,
+      0.20696304199987026,
+      0.21537428999999975,
+      0.20698522500015315
+    ],
+    "flow": [
+      0.10782286100015881,
+      0.10431191099996795,
+      0.10755954599994766,
+      0.10906016900003124,
+      0.10496157600005063,
+      0.10433945899990249,
+      0.10716851300003327
+    ]
+  },
+  "median_seconds": {
+    "sequential": 0.20692247500005578,
+    "flow": 0.10716851300003327
+  },
+  "speedup": 1.9308140908887252
+}

@@ -1,0 +1,5 @@
+class FileOpenResult {
+    Int status;
+    FileHandle? handle;
+    invariant { self.status <= 0; }
+}

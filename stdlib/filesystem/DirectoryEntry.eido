@@ -1,0 +1,4 @@
+class DirectoryEntry {
+    Int status;
+    String name;
+}

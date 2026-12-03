@@ -1,0 +1,7 @@
+/// Explicit ownership group. Register only resources whose ownership is
+/// transferred to this group. Close rejects new registration and drains in
+/// reverse registration order. Busy closure can be retried by its owner.
+interface ResourceGroup {
+    function register(Resource resource) returns Int;
+    function close() returns Int;
+}

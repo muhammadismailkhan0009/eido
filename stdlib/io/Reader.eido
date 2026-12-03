@@ -1,0 +1,5 @@
+import eido.stdlib.storage.Storage;
+/// Reads into borrowed contiguous bytes; provider must not retain or release them.
+interface Reader {
+    function read(Storage<Byte> buffer) returns IoResult;
+}

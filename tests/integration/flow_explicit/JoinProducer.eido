@@ -1,0 +1,16 @@
+class JoinProducer implements TaskBody<FlowValue<Int>> {
+ Task<FlowValue<Int>> first;
+ Task<FlowValue<Int>> second;
+ Task<FlowValue<Int?>> missing;
+ function run() returns TaskResult<FlowValue<Int>> {
+  var a = FlowOps<Int>.readyValue(self.first);
+  var b = FlowOps<Int>.readyValue(self.second);
+  var optional = FlowOps<Int?>.readyValue(self.missing);
+  var scope = FlowScopes.requireOpen(FlowScopes.openInherited(ScopeOptions.defaults()));
+  var child = FlowOps<Int>.submitIndependent(scope, Producer { input = 3; waiting = false; }, ExecutionPolicy.compute());
+  var value = FlowOps<Int>.demand(child);
+  FlowScopes.requireFinish(scope);
+  if optional exists { return FlowOps<Int>.complete(-1); }
+  return FlowOps<Int>.complete(a + b + value);
+ }
+}

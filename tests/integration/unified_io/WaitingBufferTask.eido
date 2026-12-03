@@ -1,0 +1,10 @@
+class WaitingBufferTask implements TaskBody<Int> {
+    ByteBuffer buffer;
+    AtomicBool entered;
+    AtomicBool proceed;
+    function run() returns TaskResult<Int> {
+        var result = self.buffer.readFrom(WaitingReader { entered = self.entered; proceed = self.proceed; });
+        if (result.status != 0) { return TaskResults<Int>.failed(result.status); }
+        return TaskResults<Int>.success(result.bytesTransferred);
+    }
+}

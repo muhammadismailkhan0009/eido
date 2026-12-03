@@ -1,6 +1,15 @@
 ## Portable atomic access over caller-owned Storage. No independent allocation.
 import std/atomics
 
+type EidoFlowFault* = object of CatchableError
+  status*, errorCode*: int64
+
+proc eido_native_method_NativeScheduler_flowFailure*(status, errorCode: int64) =
+  let fault = newException(EidoFlowFault, "unhandled Eido flow failure: status=" & $status & ", error=" & $errorCode)
+  fault.status = status
+  fault.errorCode = errorCode
+  raise fault
+
 proc nativeAt[T](address: int64): ptr T {.inline.} =
   if address <= 0 or uint64(address) > uint64(high(uint)) or
       uint64(address) mod uint64(alignof(T)) != 0:

@@ -45,8 +45,9 @@ LayoutPolicy.select("Family", "Compact");
 ```
 
 This is an intrinsic **compile-time statement**, not a runtime function.
-Calls may be placed at file scope in any project source file (including a
-source file consisting entirely of selection calls). The configuration is
+A selection is a permitted standalone file-scope declaration. In a real
+project, the one-non-function-declaration-per-file rule applies: put each
+selection in its own file. The configuration is
 resolved before the target Nim program is emitted.
 
 An optional **user-defined** class may group the calls:
@@ -64,7 +65,8 @@ There is **no required central configuration class**, no additional module
 manifest key, and no compiler-defined ProjectLayouts class. These helper
 methods are compile-time only: they take no arguments, return nothing, and
 contain only selection calls or calls to other such helper methods. The
-top-level invocation is required. Do not put selections in runtime
+top-level invocation is required and belongs in its own file, separate
+from the configuration class. Do not put selections in runtime
 `main()` or regular runtime methods.
 
 Unselected classes continue to use Eido's default layout.

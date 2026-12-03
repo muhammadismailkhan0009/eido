@@ -10,6 +10,7 @@ class NativeScheduler {
  native function notifyChange();
  native function waitChange(Int observed, Int timeoutMs);
  native function pause(Int milliseconds);
+ native function flowFailure(Int status, Int errorCode);
  native function currentId() returns Int;
  native function swapId(Int identity) returns Int;
 }

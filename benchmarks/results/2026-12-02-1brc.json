@@ -1,0 +1,339 @@
+{
+  "date": "2026-12-02",
+  "workload": "examples/one_billion_rows",
+  "platform": "Linux-6.17.0-23-generic-x86_64-with-glibc2.40",
+  "cpu": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+  "workers": 4,
+  "timing": "one process-inclusive run per mode; no controlled repetitions, RSS measurement or disk-cache isolation; reference validation excluded",
+  "initial_insertion_sort": {
+    "million": [
+      {
+        "case": "empty",
+        "bytes": 0,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.008622693999996045,
+          "parallel": 0.05029577099992366
+        }
+      },
+      {
+        "case": "single",
+        "bytes": 5,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.011735174000023108,
+          "parallel": 0.032619429999954264
+        }
+      },
+      {
+        "case": "edges",
+        "bytes": 106,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.008270118999917031,
+          "parallel": 0.0313331490000337
+        }
+      },
+      {
+        "case": "name_limit",
+        "bytes": 212,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.007611524999902031,
+          "parallel": 0.032171960000027866
+        }
+      },
+      {
+        "case": "chunk_boundary",
+        "bytes": 142007,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.04559768299998268,
+          "parallel": 0.05443807199992534
+        }
+      },
+      {
+        "case": "partition_boundaries",
+        "bytes": 48000,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.016912531000002673,
+          "parallel": 0.03479905799997596
+        }
+      },
+      {
+        "case": "generated",
+        "bytes": 19399734,
+        "rows": 1000000,
+        "seconds": {
+          "sequential": 1.8355022619999772,
+          "parallel": 1.2993040689999589
+        }
+      }
+    ],
+    "many_stations": [
+      {
+        "case": "empty",
+        "bytes": 0,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.007620036000048458,
+          "parallel": 0.029345191000061277
+        }
+      },
+      {
+        "case": "single",
+        "bytes": 5,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.00916109900003903,
+          "parallel": 0.032418694999932995
+        }
+      },
+      {
+        "case": "edges",
+        "bytes": 106,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.008126099000037357,
+          "parallel": 0.03305365299991081
+        }
+      },
+      {
+        "case": "name_limit",
+        "bytes": 212,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.009810050000055526,
+          "parallel": 0.03628481400005512
+        }
+      },
+      {
+        "case": "chunk_boundary",
+        "bytes": 142007,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.05578651600001194,
+          "parallel": 0.05097375599996212
+        }
+      },
+      {
+        "case": "partition_boundaries",
+        "bytes": 48000,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.023580498999990596,
+          "parallel": 0.06418989600001623
+        }
+      },
+      {
+        "case": "generated",
+        "bytes": 1940035,
+        "rows": 100000,
+        "seconds": {
+          "sequential": 11.653065872999946,
+          "parallel": 12.420153671000094
+        }
+      }
+    ]
+  },
+  "final_merge_sort": {
+    "million": [
+      {
+        "case": "empty",
+        "bytes": 0,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.008136937000017497,
+          "parallel": 0.03307982900003026
+        }
+      },
+      {
+        "case": "single",
+        "bytes": 5,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.008489376000056836,
+          "parallel": 0.03636036900002182
+        }
+      },
+      {
+        "case": "edges",
+        "bytes": 106,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.008712290999937977,
+          "parallel": 0.03190962300004685
+        }
+      },
+      {
+        "case": "name_limit",
+        "bytes": 212,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.007973476999950435,
+          "parallel": 0.033844372999965344
+        }
+      },
+      {
+        "case": "chunk_boundary",
+        "bytes": 142007,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.06132071799993355,
+          "parallel": 0.057992873999978656
+        }
+      },
+      {
+        "case": "partition_boundaries",
+        "bytes": 48000,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.024821309000003566,
+          "parallel": 0.04165657300006842
+        }
+      },
+      {
+        "case": "generated",
+        "bytes": 19399734,
+        "rows": 1000000,
+        "seconds": {
+          "sequential": 1.8279097070000034,
+          "parallel": 1.3721289370000704
+        }
+      }
+    ],
+    "many_stations": [
+      {
+        "case": "empty",
+        "bytes": 0,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.008258338000018739,
+          "parallel": 0.04402712499995687
+        }
+      },
+      {
+        "case": "single",
+        "bytes": 5,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.009459897999931854,
+          "parallel": 0.046844343000088884
+        }
+      },
+      {
+        "case": "edges",
+        "bytes": 106,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.013769238000008954,
+          "parallel": 0.05208419699999922
+        }
+      },
+      {
+        "case": "name_limit",
+        "bytes": 212,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.013654563000045528,
+          "parallel": 0.046671948999915
+        }
+      },
+      {
+        "case": "chunk_boundary",
+        "bytes": 142007,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.06493652800008931,
+          "parallel": 0.0592869619999874
+        }
+      },
+      {
+        "case": "partition_boundaries",
+        "bytes": 48000,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.014115292000042245,
+          "parallel": 0.03525736299991422
+        }
+      },
+      {
+        "case": "generated",
+        "bytes": 1940035,
+        "rows": 100000,
+        "seconds": {
+          "sequential": 0.5774441989999559,
+          "parallel": 0.45770263300005354
+        }
+      }
+    ],
+    "ten_million": [
+      {
+        "case": "empty",
+        "bytes": 0,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.010083851999979743,
+          "parallel": 0.032076498000037645
+        }
+      },
+      {
+        "case": "single",
+        "bytes": 5,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.008892603000049348,
+          "parallel": 0.03512455200007025
+        }
+      },
+      {
+        "case": "edges",
+        "bytes": 106,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.009022445000027801,
+          "parallel": 0.030081882999979825
+        }
+      },
+      {
+        "case": "name_limit",
+        "bytes": 212,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.008761735999996745,
+          "parallel": 0.033659828000054404
+        }
+      },
+      {
+        "case": "chunk_boundary",
+        "bytes": 142007,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.0410759720000442,
+          "parallel": 0.05342273700000533
+        }
+      },
+      {
+        "case": "partition_boundaries",
+        "bytes": 48000,
+        "rows": null,
+        "seconds": {
+          "sequential": 0.0172939280000719,
+          "parallel": 0.03514089500004047
+        }
+      },
+      {
+        "case": "generated",
+        "bytes": 194000951,
+        "rows": 10000000,
+        "seconds": {
+          "sequential": 18.26162290800005,
+          "parallel": 12.362289720000035
+        }
+      }
+    ]
+  },
+  "many_stations_distinct": 9999,
+  "correctness": "All recorded cases compared byte-for-byte against independent Python reference; malformed and existing-output rejection passed."
+}

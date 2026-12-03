@@ -24,6 +24,7 @@ proc analyzeMethod*(
 ): hirDeclarations.HirMethod =
   var locals = initLocalScope()
   var receiverLocalId = LocalId(-1)
+  let receiverType = if owner.representation.kind != vrNone: definedValueType(owner.name, owner.representation) else: owner.typ
 
   if symbol.kind == mkInstance:
     receiverLocalId = locals.nextLocalId()
@@ -31,7 +32,7 @@ proc analyzeMethod*(
       "self",
       LocalSymbol(
         name: "self",
-        typ: owner.typ,
+        typ: receiverType,
         span: sourceMethod.span,
         kind: bkReceiver,
         id: receiverLocalId,
@@ -99,7 +100,7 @@ proc analyzeMethod*(
         "self",
         LocalSymbol(
           name: "self",
-          typ: owner.typ,
+          typ: receiverType,
           span: contract.span,
           kind: bkReceiver,
           id: receiverLocalId,
@@ -172,7 +173,7 @@ proc analyzeMethod*(
         "self",
         LocalSymbol(
           name: "self",
-          typ: owner.typ,
+          typ: receiverType,
           span: contract.span,
           kind: bkReceiver,
           id: receiverLocalId,
@@ -265,3 +266,4 @@ proc analyzeMethod*(
 
   if symbol.kind == mkInstance:
     result.receiverLocalId = receiverLocalId
+    result.receiverRepresentation = owner.representation

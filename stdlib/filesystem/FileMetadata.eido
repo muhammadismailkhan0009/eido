@@ -1,0 +1,9 @@
+/// kind: 1 regular, 2 directory, 3 symlink, 4 special.
+/// modifiedSeconds is Unix time; permissions are provider-reported capabilities.
+class FileMetadata {
+    Int status;
+    Int kind;
+    Int size;
+    Int modifiedSeconds;
+    Int permissions;
+}

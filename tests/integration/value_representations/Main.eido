@@ -1,0 +1,124 @@
+function main() returns Int {
+    var a = Convert<Int, UInt6>.exact(15);
+    var b = Convert<Int, UInt6>.exact(25);
+    var c = a + b;
+    if (Convert<UInt6, Int>.exact(c) != 40) { return 1; }
+    var absent = Convert<Int, UInt6>.tryExact(64);
+    if absent exists { return 2; }
+    if (Convert<UInt6, Int>.exact(Convert<Int, UInt6>.saturating(100)) != 63) { return 3; }
+    var x = Convert<Int, Int24>.exact(-100000);
+    var y = Convert<Int, Int24>.exact(2000);
+    if (Convert<Int24, Int>.exact(x / y) != -50) { return 4; }
+    if (Bits<Int24>.toBits(x) != 16677216) { return 5; }
+    var max = Bits<UInt64>.fromBits(-1);
+    var tooLarge = Convert<UInt64, Int>.tryExact(max);
+    if tooLarge exists { return 6; }
+    var f = Convert<Int, Float32>.exact(3);
+    var g = Convert<Int, Float32>.exact(2);
+    if (Convert<Float32, Float>.exact(f / g) != 1.5) { return 7; }
+    var f3a = Bits<Float3>.fromBits(2);
+    var f3b = Bits<Float3>.fromBits(7);
+    if (Bits<Float3>.toBits(f3a / f3b) != 5) { return 8; }
+    var flag = Bits<Flag>.fromBits(1);
+    if (Convert<Flag, Bool>.exact(not flag)) { return 9; }
+    var values = Storage<UInt6>.allocate(2);
+    Storage<UInt6>.write(values, 0, c);
+    if (Storage<UInt6>.size() != 1) { return 10; }
+    if (Storage<UInt6>.read(values, 0) != c) { return 11; }
+    Storage<UInt6>.release(values);
+    var box = ValueBox<UInt6> { value = c; };
+    if (box.read() != c) { return 12; }
+    var packed = Storage<UInt6>.allocatePacked(1000);
+    if (Storage<UInt6>.capacityBits(packed) != 6000) { return 13; }
+    if (Storage<UInt6>.strideBits(packed) != 6) { return 14; }
+    if (Storage<UInt6>.bitSize() != 6) { return 15; }
+    Storage<UInt6>.write(packed, 0, a);
+    Storage<UInt6>.write(packed, 1, b);
+    Storage<UInt6>.write(packed, 2, c);
+    Storage<UInt6>.write(packed, 999, c);
+    var sliced = Storage<UInt6>.slice(packed, 1, 2);
+    if (Storage<UInt6>.read(sliced, 0) != b) { return 16; }
+    if (Storage<UInt6>.read(sliced, 1) != c) { return 17; }
+    if (Storage<UInt6>.read(packed, 999) != c) { return 18; }
+    Storage<UInt6>.release(packed);
+    var raw = Storage<Byte>.allocateBits(24);
+    var view = Storage<UInt6>.viewBits(raw, 0, 4, 6);
+    Storage<UInt6>.write(view, 0, a);
+    Storage<UInt6>.write(view, 1, b);
+    Storage<UInt6>.write(view, 2, c);
+    Storage<UInt6>.write(view, 3, Convert<Int, UInt6>.exact(63));
+    if (Storage<Byte>.readBits(raw, 0, 24) != 16680527) { return 19; }
+    Storage<Byte>.release(raw);
+    var signedPacked = Storage<Int24>.allocatePacked(2);
+    Storage<Int24>.write(signedPacked, 0, x);
+    Storage<Int24>.write(signedPacked, 1, y);
+    if (Storage<Int24>.read(signedPacked, 0) != x) { return 20; }
+    if (Storage<Int24>.read(signedPacked, 1) != y) { return 21; }
+    Storage<Int24>.release(signedPacked);
+    var sensor = Sensor { temperature = a; humidity = b; };
+    if (sensor.temperatureValue() != a) { return 22; }
+    if (sensor.humidityValue() != b) { return 23; }
+    if (Storage<Sensor>.size() != 2) { return 24; }
+    var sensors = Storage<Sensor>.allocate(1);
+    Storage<Sensor>.write(sensors, 0, copy sensor);
+    var copied = ref Storage<Sensor>.read(sensors, 0);
+    if (copied.temperatureValue() != a) { return 25; }
+    if (copied.humidityValue() != b) { return 26; }
+    Storage<Sensor>.release(sensors);
+    var sample = SampleValue { temperature = a; humidity = b; active = flag; };
+    if (sample.temperature != a) { return 27; }
+    if (sample.humidity != b) { return 28; }
+    if (sample.active != flag) { return 29; }
+    if (Storage<SampleValue>.bitSize() != 13) { return 30; }
+    var samples = Storage<SampleValue>.allocatePacked(2);
+    Storage<SampleValue>.write(samples, 0, sample);
+    Storage<SampleValue>.write(samples, 1, SampleValue { temperature = b; humidity = c; active = flag; });
+    var restored = Storage<SampleValue>.read(samples, 1);
+    if (restored.temperature != b) { return 31; }
+    if (restored.humidity != c) { return 32; }
+    if (Storage<SampleValue>.capacityBits(samples) != 26) { return 33; }
+    Storage<SampleValue>.release(samples);
+    var custom = Convert<Int, Float3>.exact(2);
+    if (Convert<Float3, Int>.exact(custom) != 2) { return 34; }
+    var wide = Bits<Wide130>.fromBits(1);
+    var top = Bits<Wide130>.shiftLeft(wide, 129);
+    if (Bits<Wide130>.extract(top, 128, 2) != 2) { return 35; }
+    if (Bits<Wide130>.leadingZeros(top) != 0) { return 36; }
+    if (Bits<Wide130>.trailingZeros(top) != 129) { return 37; }
+    if (Bits<Wide130>.countOnes(Bits<Wide130>.notBits(top)) != 129) { return 38; }
+    if (Bits<Wide130>.rotateLeft(top, 1) != wide) { return 39; }
+    var converted = BitCast<Wide130, Other130>.convert(top);
+    if (Bits<Other130>.extract(converted, 129, 1) != 1) { return 40; }
+    var both = Bits<Wide130>.insert(top, 60, 64, -1);
+    if (Bits<Wide130>.extract(both, 60, 64) != -1) { return 41; }
+    if (Bits<Wide130>.countOnes(both) != 65) { return 42; }
+    var wideStorage = Storage<Wide130>.allocatePacked(2);
+    Storage<Wide130>.write(wideStorage, 1, both);
+    if (Storage<Wide130>.read(wideStorage, 1) != both) { return 43; }
+    Storage<Wide130>.release(wideStorage);
+    if (sample.humidityValue() != b) { return 44; }
+    var rawSample = Storage<Byte>.allocateBits(13);
+    var sampleView = Storage<SampleValue>.viewBits(rawSample, 0, 1, 13);
+    Storage<SampleValue>.write(sampleView, 0, sample);
+    if (Storage<Byte>.readBits(rawSample, 0, 13) != 1971) { return 45; }
+    Storage<Byte>.release(rawSample);
+    var customMissing = Convert<Int, Float3>.tryExact(9);
+    if customMissing exists { return 46; }
+    var customPresent = Convert<Int, Float3>.tryExact(1);
+    var present = false;
+    if customPresent exists {
+        if (Convert<Float3, Int>.exact(customPresent) != 1) { return 47; }
+        set present = true;
+    }
+    if (not present) { return 48; }
+    if (Bits<Wide130>.countOnes(Bits<Wide130>.shiftRightArithmetic(top, 129)) != 130) { return 49; }
+    var rawStrided = Storage<Byte>.allocateBits(63);
+    var strided = Storage<UInt6>.viewBits(rawStrided, 5, 5, 13);
+    Storage<UInt6>.write(strided, 4, c);
+    var endView = Storage<UInt6>.slice(strided, 4, 1);
+    if (Storage<UInt6>.read(endView, 0) != c) { return 50; }
+    if (Storage<Byte>.readBits(rawStrided, 57, 6) != 40) { return 51; }
+    if (Storage<UInt6>.capacityBits(strided) != 58) { return 52; }
+    Storage<Byte>.release(rawStrided);
+    return 0;
+}

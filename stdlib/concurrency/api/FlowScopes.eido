@@ -1,0 +1,108 @@
+import eido.stdlib.resources.ResourceScopes;
+// Lexical scope lifecycle for compiler/library lowering of structured flows.
+class FlowScopes {
+ // Unhandled execution failures unwind every lexical scope owned by the
+ // current logical execution. Task boundaries translate the internal fault.
+ function abort(Int status, Int errorCode) {
+  var failureStatus = -1;
+  var failureCode = errorCode + 0;
+  if (status == TaskStatus.cancelled()) { set failureStatus = -2; }
+  var running = true;
+  while (running) {
+   NativeScheduler.acquire();
+   var current = ScopeRegistry.current(Execution.currentId());
+   NativeScheduler.release();
+   set running = false;
+   if current exists {
+    set running = true;
+    var outcome = FlowScopes.finish(current, failureStatus, failureCode);
+    // Cancellation can be a consequence of a sibling fault. Preserve the
+    // original failure stored by the scope, rather than masking it.
+    if (outcome.status == -1) {
+     set failureStatus = -1;
+     set failureCode = outcome.errorCode;
+    }
+   }
+  }
+  ResourceScopes.unwind();
+  NativeScheduler.flowFailure(failureStatus, failureCode);
+ }
+ function requireOpen(FlowScopeStart opened) returns TaskScope {
+  if opened.scope exists {
+   if (opened.scope.isCancellationRequested()) { FlowScopes.abort(TaskStatus.cancelled(), 0); }
+   return opened.scope;
+  }
+  FlowScopes.abort(opened.status, opened.status);
+  return TaskValues<TaskScope>.unreachable();
+ }
+ function requireFinish(TaskScope scope) {
+  var outcome = FlowScopes.finish(scope, 0, 0);
+  if (outcome.status != 0) { FlowScopes.abort(outcome.status, outcome.errorCode); }
+ }
+
+ function openInherited(ScopeOptions options) returns FlowScopeStart {
+  var runtime = Runtimes.current();
+  if runtime exists { return FlowScopes.open(runtime, options); }
+  return FlowScopeStart { status = TaskStatus.invalid(); scope = none; };
+ }
+ function open(ExecutionRuntime runtime, ScopeOptions options) returns FlowScopeStart {
+  if (options.maxChildren < 1) { return FlowScopeStart { status = TaskStatus.invalid(); scope = none; }; }
+  var state = RuntimeRegistry.find(runtime);
+  if state exists {
+   NativeScheduler.acquire();
+   if (state.closing) { NativeScheduler.release(); return FlowScopeStart { status = TaskStatus.closed(); scope = none; }; }
+   var owner = Execution.currentId();
+   var parent = ScopeRegistry.current(owner);
+   var parentTask = ScopeLink.noTask();
+   var execution = ExecutionRegistry.find(owner);
+   if execution exists {
+    set parentTask = execution.item;
+    var hasParent = false; if parent exists { set hasParent = true; }
+    if (not hasParent) { set parent = ref execution.scope; }
+   }
+   var scope = ScopeState { identity = RuntimeRegistry.nextId(); owner = owner; runtime = ref state; active = 0;
+    limit = options.maxChildren; cancelled = false; closing = false; failed = false; failure = 0; parent = ref parent; parentTask = parentTask; tasks = none; };
+   var link = ScopeLink { state = ref scope; next = ref ScopeRegistry.head; };
+   set ScopeRegistry.head = ref link; state.putScopes(state.scopes + 1);
+   NativeScheduler.release();
+   return FlowScopeStart { status = 0; scope = scope; };
+  }
+  return FlowScopeStart { status = TaskStatus.closed(); scope = none; };
+ }
+ // Finish only the innermost scope owned by the caller. Drain even on failure.
+ // status is the caller body's outcome (success, failed, cancelled).
+ function finish(TaskScope handle, Int status, Int errorCode) returns TaskResult<Bool> {
+  if (status != 0 and status != -1 and status != -2) { return TaskResults<Bool>.failed(TaskStatus.invalid()); }
+  var identity = handle.id();
+  NativeScheduler.acquire();
+  var owner = Execution.currentId();
+  var scope = ScopeRegistry.current(owner);
+  if scope exists {
+   if (scope.identity != identity or scope.closing) {
+    NativeScheduler.release(); return TaskResults<Bool>.failed(TaskStatus.invalid());
+   }
+   var state = ref scope.runtime;
+   scope.putClosing(true);
+   if (status == -1 and not scope.failed) { scope.putFailure(errorCode); }
+   if (status != 0) { scope.putCancelled(true); }
+   NativeScheduler.release();
+   while (true) {
+    var observed = NativeScheduler.generation();
+    if (scope.activeTasks() == 0) { break; }
+    NativeScheduler.waitChange(observed, -1);
+   }
+   NativeScheduler.acquire();
+   scope.clearTasks();
+   ScopeRegistry.remove(scope.identity); state.putScopes(state.scopes - 1);
+   var failed = scope.failed;
+   var cancelled = scope.cancellation();
+   var error = scope.failure;
+   NativeScheduler.release();
+   if (failed) { return TaskResults<Bool>.failed(error); }
+   if (cancelled) { return TaskResults<Bool>.cancelled(); }
+   return TaskResults<Bool>.success(true);
+  }
+  NativeScheduler.release();
+  return TaskResults<Bool>.failed(TaskStatus.invalid());
+ }
+}

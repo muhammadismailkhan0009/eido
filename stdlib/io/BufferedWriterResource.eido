@@ -1,0 +1,5 @@
+import eido.stdlib.resources.Resource;
+class BufferedWriterResource implements Resource {
+    BufferedWriter writer;
+    function close() returns Int { return self.writer.close(); }
+}

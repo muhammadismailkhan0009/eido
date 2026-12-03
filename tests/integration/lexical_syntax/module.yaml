@@ -1,0 +1,5 @@
+module: lexical_syntax
+sources: [.]
+children:
+  provider: { path: provider }
+syntaxImports: [provider]

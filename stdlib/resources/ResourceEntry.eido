@@ -1,0 +1,4 @@
+class ResourceEntry {
+    Resource resource;
+    ResourceEntry? next;
+}

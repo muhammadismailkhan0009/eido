@@ -1,0 +1,18 @@
+function main() returns Int {
+ var options = RuntimeOptions.defaults();
+ options.setComputeWorkers(1); options.setIoWorkers(0); options.setBlockingWorkers(0); options.setMaxDedicatedThreads(0);
+ if (Process.argument(2) == "4") { options.setComputeWorkers(4); }
+ var n = 64;
+ if (Process.argument(1) == "256") { set n = 256; }
+ if (Process.argument(1) == "1024") { set n = 1024; }
+ if (Process.argument(1) == "2048") { set n = 2048; }
+ var dependent = Process.argument(0) == "fanout";
+ var opened = Runtimes.create(options);
+ if opened.runtime exists {
+  var runtime = opened.runtime;
+  var result = runWide(runtime, n, dependent);
+  if (runtime.shutdown() != 0) { return -1; }
+  return result;
+ }
+ return -2;
+}

@@ -1,0 +1,297 @@
+function work(Int n, Int kind) returns Int {
+ var i = 0; var total = 0;
+ while (i < n) {
+  if (kind == 1) {
+   var item = Payload { value = i; };
+   set total = total + item.value - item.value / 7 * 7 + 1;
+  } else {
+   set total = total + i - i / 7 * 7 + 1;
+  }
+  set i = i + 1;
+ }
+ return total;
+}
+function plus(Int a, Int b) returns Int { return a + b; }
+function step(Int a) returns Int { return a + 1; }
+function nested(Int n) returns Int {
+ flow {
+  var a = cpu work(n, 0);
+  var b = cpu work(n, 0);
+  var c = cpu plus(a, b);
+  return c;
+ }
+}
+function tcpRequest(Int port) returns Int {
+ var options = TcpClientOptions.defaults();
+ options.setConnectTimeout(5000);
+ options.connectionOptions.setReadTimeout(5000);
+ var connected = Tcp.connect(SocketAddress { host = "127.0.0.1"; port = port; }, options);
+ if connected.connection exists {
+  var c = connected.connection;
+  var buf = Storage<Byte>.allocate(1);
+  Storage<Byte>.write(buf, 0, 71);
+  var written = c.writeAll(buf);
+  var read = c.readExactly(buf);
+  var value = Storage<Byte>.read(buf, 0);
+  c.close(); Storage<Byte>.release(buf);
+  if (written.status == 0 and read.status == 0 and value == 71) { return 71; }
+ }
+ return -100000000;
+}
+function seqRun(ExecutionRuntime runtime, Int n, Int batches, Int kind) returns Int {
+ var total = 0; var i = 0;
+ while (i < batches) {
+  var a0 = work(n, kind);
+  var a1 = work(n, kind);
+  var a2 = work(n, kind);
+  var a3 = work(n, kind);
+  var a4 = work(n, kind);
+  var a5 = work(n, kind);
+  var a6 = work(n, kind);
+  var a7 = work(n, kind);
+  set total = total + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7;
+  set i = i + 1;
+ }
+ return total;
+}
+function flowRun(ExecutionRuntime runtime, Int n, Int batches, Int kind) returns Int {
+ var total = 0; var i = 0;
+ while (i < batches) {
+  flow(runtime) {
+  var a0 = cpu work(n, kind);
+  var a1 = cpu work(n, kind);
+  var a2 = cpu work(n, kind);
+  var a3 = cpu work(n, kind);
+  var a4 = cpu work(n, kind);
+  var a5 = cpu work(n, kind);
+  var a6 = cpu work(n, kind);
+  var a7 = cpu work(n, kind);
+  set total = total + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7;
+  }
+  set i = i + 1;
+ }
+ return total;
+}
+function tasksRun(ExecutionRuntime runtime, Int n, Int batches, Int kind) returns Int {
+ var total = 0; var i = 0;
+ while (i < batches) {
+  var t0 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
+  var t1 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
+  var t2 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
+  var t3 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
+  var t4 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
+  var t5 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
+  var t6 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
+  var t7 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
+  var r0 = t0.join();
+  if r0.value exists { set total = total + r0.value; }
+  var r1 = t1.join();
+  if r1.value exists { set total = total + r1.value; }
+  var r2 = t2.join();
+  if r2.value exists { set total = total + r2.value; }
+  var r3 = t3.join();
+  if r3.value exists { set total = total + r3.value; }
+  var r4 = t4.join();
+  if r4.value exists { set total = total + r4.value; }
+  var r5 = t5.join();
+  if r5.value exists { set total = total + r5.value; }
+  var r6 = t6.join();
+  if r6.value exists { set total = total + r6.value; }
+  var r7 = t7.join();
+  if r7.value exists { set total = total + r7.value; }
+  set i = i + 1;
+ }
+ return total;
+}
+function chainRun(ExecutionRuntime runtime, Int n, Int batches, Int kind) returns Int {
+ var total = 0; var i = 0;
+ while (i < batches) {
+  flow(runtime) {
+  var a0 = cpu step(n);
+  var a1 = cpu step(a0);
+  var a2 = cpu step(a1);
+  var a3 = cpu step(a2);
+  var a4 = cpu step(a3);
+  var a5 = cpu step(a4);
+  var a6 = cpu step(a5);
+  var a7 = cpu step(a6);
+  var a8 = cpu step(a7);
+  var a9 = cpu step(a8);
+  var a10 = cpu step(a9);
+  var a11 = cpu step(a10);
+  var a12 = cpu step(a11);
+  var a13 = cpu step(a12);
+  var a14 = cpu step(a13);
+  var a15 = cpu step(a14);
+  set total = total + a15;
+  }
+  set i = i + 1;
+ }
+ return total;
+}
+function chainseqRun(ExecutionRuntime runtime, Int n, Int batches, Int kind) returns Int {
+ var total = 0; var i = 0;
+ while (i < batches) {
+  var a0 = step(n);
+  var a1 = step(a0);
+  var a2 = step(a1);
+  var a3 = step(a2);
+  var a4 = step(a3);
+  var a5 = step(a4);
+  var a6 = step(a5);
+  var a7 = step(a6);
+  var a8 = step(a7);
+  var a9 = step(a8);
+  var a10 = step(a9);
+  var a11 = step(a10);
+  var a12 = step(a11);
+  var a13 = step(a12);
+  var a14 = step(a13);
+  var a15 = step(a14);
+  set total = total + a15;
+  set i = i + 1;
+ }
+ return total;
+}
+function nestedRun(ExecutionRuntime runtime, Int n, Int batches, Int kind) returns Int {
+ var total = 0; var i = 0;
+ while (i < batches) {
+  flow(runtime) {
+  var a0 = cpu nested(n);
+  var a1 = cpu nested(n);
+  var a2 = cpu nested(n);
+  var a3 = cpu nested(n);
+  set total = total + a0 + a1 + a2 + a3;
+  }
+  set i = i + 1;
+ }
+ return total;
+}
+function nestedseqRun(ExecutionRuntime runtime, Int n, Int batches, Int kind) returns Int {
+ var total = 0; var i = 0;
+ while (i < batches) {
+  var a0 = work(n, 0) + work(n, 0);
+  var a1 = work(n, 0) + work(n, 0);
+  var a2 = work(n, 0) + work(n, 0);
+  var a3 = work(n, 0) + work(n, 0);
+  set total = total + a0 + a1 + a2 + a3;
+  set i = i + 1;
+ }
+ return total;
+}
+function tcpRun(ExecutionRuntime runtime, Int n, Int batches, Int kind) returns Int {
+ var total = 0; var i = 0;
+ while (i < batches) {
+  flow(runtime) {
+  var a0 = io tcpRequest(kind);
+  var a1 = io tcpRequest(kind);
+  var a2 = io tcpRequest(kind);
+  var a3 = io tcpRequest(kind);
+  var a4 = io tcpRequest(kind);
+  var a5 = io tcpRequest(kind);
+  var a6 = io tcpRequest(kind);
+  var a7 = io tcpRequest(kind);
+  set total = total + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7;
+  }
+  set i = i + 1;
+ }
+ return total;
+}
+function tcpseqRun(ExecutionRuntime runtime, Int n, Int batches, Int kind) returns Int {
+ var total = 0; var i = 0;
+ while (i < batches) {
+  var a0 = tcpRequest(kind);
+  var a1 = tcpRequest(kind);
+  var a2 = tcpRequest(kind);
+  var a3 = tcpRequest(kind);
+  var a4 = tcpRequest(kind);
+  var a5 = tcpRequest(kind);
+  var a6 = tcpRequest(kind);
+  var a7 = tcpRequest(kind);
+  set total = total + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7;
+  set i = i + 1;
+ }
+ return total;
+}
+function mixedRun(ExecutionRuntime runtime, Int n, Int batches, Int kind) returns Int {
+ var total = 0; var i = 0;
+ while (i < batches) {
+  flow(runtime) {
+  var a0 = io tcpRequest(kind);
+  var a1 = io tcpRequest(kind);
+  var a2 = io tcpRequest(kind);
+  var a3 = io tcpRequest(kind);
+  var a4 = cpu work(n, 0);
+  var a5 = cpu work(n, 0);
+  var a6 = cpu work(n, 0);
+  var a7 = cpu work(n, 0);
+  set total = total + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7;
+  }
+  set i = i + 1;
+ }
+ return total;
+}
+function mixedseqRun(ExecutionRuntime runtime, Int n, Int batches, Int kind) returns Int {
+ var total = 0; var i = 0;
+ while (i < batches) {
+  var a0 = tcpRequest(kind);
+  var a1 = tcpRequest(kind);
+  var a2 = tcpRequest(kind);
+  var a3 = tcpRequest(kind);
+  var a4 = work(n, 0);
+  var a5 = work(n, 0);
+  var a6 = work(n, 0);
+  var a7 = work(n, 0);
+  set total = total + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7;
+  set i = i + 1;
+ }
+ return total;
+}
+function fanRun(ExecutionRuntime runtime, Int n, Int batches, Int kind) returns Int {
+ var total = 0; var i = 0;
+ while (i < batches) {
+  flow(runtime) {
+  var a0 = cpu work(n, kind);
+  var a1 = cpu work(n, kind);
+  var a2 = cpu work(n, kind);
+  var a3 = cpu work(n, kind);
+  var a4 = cpu work(n, kind);
+  var a5 = cpu work(n, kind);
+  var a6 = cpu work(n, kind);
+  var a7 = cpu work(n, kind);
+  var b0 = cpu plus(a0, a1);
+  var b1 = cpu plus(a2, a3);
+  var b2 = cpu plus(a4, a5);
+  var b3 = cpu plus(a6, a7);
+  var c = cpu plus(b0,b1);
+  var d = cpu plus(b2,b3);
+  var e = cpu plus(c,d);
+  set total = total + e;
+  }
+  set i = i + 1;
+ }
+ return total;
+}
+function fanseqRun(ExecutionRuntime runtime, Int n, Int batches, Int kind) returns Int {
+ var total = 0; var i = 0;
+ while (i < batches) {
+  var a0 = work(n, kind);
+  var a1 = work(n, kind);
+  var a2 = work(n, kind);
+  var a3 = work(n, kind);
+  var a4 = work(n, kind);
+  var a5 = work(n, kind);
+  var a6 = work(n, kind);
+  var a7 = work(n, kind);
+  var b0 = plus(a0, a1);
+  var b1 = plus(a2, a3);
+  var b2 = plus(a4, a5);
+  var b3 = plus(a6, a7);
+  var c = plus(b0,b1);
+  var d = plus(b2,b3);
+  var e = plus(c,d);
+  set total = total + e;
+  set i = i + 1;
+ }
+ return total;
+}

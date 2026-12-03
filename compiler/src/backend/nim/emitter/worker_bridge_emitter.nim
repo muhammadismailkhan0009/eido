@@ -21,11 +21,16 @@ proc hasWorkerBridge*(program: HirProgram): bool =
 proc renderWorkerBridge*(program: HirProgram, bindings: RuntimeBindings,
                          plan: CompileTimeInstrumentationPlan): string =
   for owner in program.classes:
-    if owner.sourceName.startsWith("eido.stdlib.concurrency.TaskValues<"):
+    if owner.sourceName.startsWith("eido.stdlib.concurrency.TaskValues<") or
+        owner.sourceName.startsWith("eido.stdlib.resources.ResourceValues<"):
       for methodDecl in owner.methods:
-        result.add "proc " & nativeMethodName(owner.sourceName, methodDecl.sourceName) &
-          "(value: " & renderType(methodDecl.parameters[0].typ) & "): " &
-          renderType(methodDecl.result.typ) & " = value\n"
+        if methodDecl.sourceName == "unreachable":
+          result.add "proc " & nativeMethodName(owner.sourceName, methodDecl.sourceName) &
+            "(): " & renderType(methodDecl.result.typ) & " = raise newException(AssertionDefect, \"unreachable flow value\")\n"
+        else:
+          result.add "proc " & nativeMethodName(owner.sourceName, methodDecl.sourceName) &
+            "(value: " & renderType(methodDecl.parameters[0].typ) & "): " &
+            renderType(methodDecl.result.typ) & " = value\n"
   let runtimeContract = "eido.stdlib.concurrency.ExecutionRuntime"
   for owner in program.classes:
     if owner.sourceName == "eido.stdlib.concurrency.NativeRuntimeIdentity":

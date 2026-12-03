@@ -68,7 +68,9 @@ proc renderNominalTypes*(
           ) & ": " & renderBootstrapInterfaceMethodType(methodDecl) & "\n"
 
   for classDecl in classes:
-    if isConcreteStorageTypeName(classDecl.sourceName):
+    if classDecl.representation.kind != vrNone:
+      result.add "  " & className(classDecl.sourceName) & " = " & representationCarrier(classDecl.representation) & "\n"
+    elif isConcreteStorageTypeName(classDecl.sourceName):
       let element = storageElementType(classDecl)
       let physicalType =
         if element.kind == etkClass and

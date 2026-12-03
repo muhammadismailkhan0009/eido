@@ -1,0 +1,52 @@
+// Bottom-up merge sort: compare station names, move only integer slot indices.
+function sortSlots(Stations table, Storage<Int> slots, Int count) {
+    var scratch = Storage<Int>.allocate(count);
+    var width = 1;
+    while (width < count) {
+        var start = 0;
+        while (start < count) {
+            var middle = start + width;
+            var endOffset = middle + width;
+            if (middle > count) { set middle = count + 0; }
+            if (endOffset > count) { set endOffset = count + 0; }
+            mergeRuns(table, slots, scratch, start, middle, endOffset);
+            set start = endOffset + 0;
+        }
+        var i = 0;
+        while (i < count) {
+            Storage<Int>.write(slots, i, Storage<Int>.read(scratch, i));
+            set i = i + 1;
+        }
+        set width = width * 2;
+    }
+    Storage<Int>.release(scratch);
+}
+
+function mergeRuns(Stations table, Storage<Int> source, Storage<Int> target,
+    Int start, Int middle, Int endOffset) {
+    var left = start + 0;
+    var right = middle + 0;
+    var output = start + 0;
+    while (left < middle and right < endOffset) {
+        var a = Storage<Int>.read(source, left);
+        var b = Storage<Int>.read(source, right);
+        if (table.before(b, a)) {
+            Storage<Int>.write(target, output, b);
+            set right = right + 1;
+        } else {
+            Storage<Int>.write(target, output, a);
+            set left = left + 1;
+        }
+        set output = output + 1;
+    }
+    while (left < middle) {
+        Storage<Int>.write(target, output, Storage<Int>.read(source, left));
+        set left = left + 1;
+        set output = output + 1;
+    }
+    while (right < endOffset) {
+        Storage<Int>.write(target, output, Storage<Int>.read(source, right));
+        set right = right + 1;
+        set output = output + 1;
+    }
+}

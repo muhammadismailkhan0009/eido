@@ -1,0 +1,4 @@
+// Private generic result forwarding preserves the caller's value representation.
+class ResourceValues<T> {
+    native function present(T value) returns T;
+}

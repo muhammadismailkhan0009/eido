@@ -29,17 +29,18 @@ suite "Storage semantics":
         storage = classDecl
     check storage.typ == classType("Storage<Int>")
     check storage.fields.len == 0
-    check storage.methods.len == 17
+    check storage.methods.len == 22
 
     var eidoPublicMethods = 0
     var layoutMethods = 0
     var privateBridges = 0
+    var packedMethods = 0
     var typedStrideFound = false
     for methodDecl in storage.methods:
       check methodDecl.kind == mkStatic
       case methodDecl.sourceName
       of "allocate", "reserveAt", "view", "viewAt", "slice", "capacity", "address",
-          "read", "write", "release":
+          "read", "write", "release", "capacityBits", "strideBits":
         inc eidoPublicMethods
         check not methodDecl.isNative
       of "strideBytes":
@@ -49,18 +50,23 @@ suite "Storage semantics":
         check methodDecl.parameters.len == 1
         check methodDecl.parameters[0].typ == classType("Storage<Int>")
         check methodDecl.result.typ == etInt
-      of "size", "alignment":
+      of "size", "alignment", "bitSize":
         inc layoutMethods
         check methodDecl.isNative
         check methodDecl.result.typ == etInt
+      of "allocatePacked", "viewBits":
+        inc packedMethods
+        check methodDecl.isNative
+        check methodDecl.result.typ == classType("Storage<Int>")
       of "compilerFromRaw", "compilerRaw", "compilerRead", "compilerWrite":
         inc privateBridges
         check methodDecl.isNative
       else:
         check false
     check typedStrideFound
-    check eidoPublicMethods == 11
-    check layoutMethods == 2
+    check eidoPublicMethods == 13
+    check layoutMethods == 3
+    check packedMethods == 2
     check privateBridges == 4
 
     var byteStorage = program.classes[0]
@@ -68,7 +74,7 @@ suite "Storage semantics":
       if classDecl.typ == classType("Storage<Byte>"):
         byteStorage = classDecl
     check byteStorage.typ == classType("Storage<Byte>")
-    check byteStorage.methods.len == 18
+    check byteStorage.methods.len == 30
     var rawStrideFound = false
     for methodDecl in byteStorage.methods:
       check methodDecl.isNative

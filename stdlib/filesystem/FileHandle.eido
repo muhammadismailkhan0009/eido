@@ -1,0 +1,19 @@
+import eido.stdlib.io.Reader;
+import eido.stdlib.io.RandomReader;
+import eido.stdlib.io.RandomWriter;
+import eido.stdlib.io.Writer;
+import eido.stdlib.io.PositionResult;
+/// Owning regular-file handle. Reader/writer views preserve this identity.
+interface FileHandle {
+    function reader() returns Reader;
+    function writer() returns Writer;
+    function randomReader() returns RandomReader;
+    function randomWriter() returns RandomWriter;
+    function size() returns PositionResult;
+    function position() returns PositionResult;
+    function seek(Int offset, Int origin) returns PositionResult;
+    function truncate(Int size) returns Int;
+    function syncData() returns Int;
+    function syncAll() returns Int;
+    function close() returns Int;
+}

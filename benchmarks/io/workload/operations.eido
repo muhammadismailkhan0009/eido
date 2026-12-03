@@ -1,0 +1,33 @@
+function copyFile(String source) returns Int {
+    var group = ResourceGroups.create();
+    var opened = Files.open(source, FileOptions.readOnly(), group);
+    var destination = source + ".out";
+    var created = Files.open(destination, FileOptions.createOrTruncate(), group);
+    var count = -10000000;
+    if opened.handle exists {
+        if created.handle exists {
+            var scratch = Storage<Byte>.allocate(65536);
+            var result = Streams.copyTo(opened.handle.reader(), created.handle.writer(), scratch);
+            Storage<Byte>.release(scratch);
+            if (result.status == 0 and result.bytesRead == 1048576 and result.bytesWritten == 1048576) {
+                set count = result.bytesWritten + 0;
+            }
+        }
+    }
+    if (group.close() != 0) { return -10000000; }
+    return count;
+}
+function kernel() returns Int {
+    var i = 0;
+    var total = 0;
+    while (i < 503028) { set total = total + 1; set i = i + 1; }
+    return total;
+}
+function mixed(ExecutionRuntime runtime, String a, String b) returns Int {
+    flow(runtime) {
+        var x = io copyFile(a);
+        var y = io copyFile(b);
+        var z = cpu kernel();
+        return x + y + z;
+    }
+}

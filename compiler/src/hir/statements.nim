@@ -24,6 +24,8 @@ type
 
   HirStmt* = ref object
     span*: SourceSpan
+    flowRegion*: bool
+    flowPolicy*: int
     case kind*: HirStmtKind
     of hskVar:
       localId*: LocalId

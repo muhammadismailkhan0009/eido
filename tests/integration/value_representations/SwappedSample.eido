@@ -1,0 +1,7 @@
+layout SwappedSample for SampleValue {
+    var shape = Layout.create();
+    shape.fieldBits("active", 0);
+    shape.fieldBits("humidity", 1);
+    shape.fieldBits("temperature", 7);
+    return shape;
+}

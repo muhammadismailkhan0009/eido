@@ -1,0 +1,2 @@
+// The outer box represents a successful result even when T is optional.
+class FlowValue<T> { T value; }

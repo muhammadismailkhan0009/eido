@@ -1,0 +1,25 @@
+function bufferedChecks() returns Int {
+    var group = ResourceGroups.create();
+    var staged = BufferedReaders.create(ChunkReader { remaining = 5; terminal = -15; }, 3, group);
+    var result = 0;
+    if (staged.status != 0) { group.close(); return 55; }
+    if staged.reader exists {
+        var data = Storage<Byte>.allocate(5);
+        var read = Streams.readExactly(staged.reader, data);
+        if (read.status != 0 or read.bytesTransferred != 5 or Storage<Byte>.read(data, 4) != 42) { set result = 50; }
+        var target = ByteBuffers.create(group, 5);
+        if (target.status != 0) { set result = 54; }
+        if target.buffer exists {
+            var writer = BufferedWriters.create(MemoryStreams.writer(target.buffer), 2, group);
+            if (writer.status != 0) { set result = 53; }
+            if writer.writer exists {
+                var sent = Streams.writeAll(writer.writer.writer(), data);
+                if (sent.status != 0 or sent.bytesTransferred != 5 or target.buffer.length() != 4) { set result = 51; }
+                if (writer.writer.flush() != 0 or target.buffer.length() != 5 or target.buffer.get(4) != 42) { set result = 52; }
+            }
+        }
+        Storage<Byte>.release(data);
+    }
+    if (group.close() != 0) { return 56; }
+    return result;
+}

@@ -13,7 +13,7 @@ import ../../hir/statements
 import ../../types/model
 import ../../types/function_result
 import ../../types/method_kind
-import ../../types/storage
+import ../../types/[storage, numeric]
 import ../symbols/model
 import ../symbols/ids
 import ../symbols/functions
@@ -53,6 +53,22 @@ include expression/class_value_relations
 include expression/construction_expressions
 include expression/field_access_expressions
 include expression/method_call_expressions
+## Bind a custom operator to a checked, statically resolved class method.
+proc customValueOperator(expr: astExpressions.Expr, symbol: string,
+    arguments: seq[hirExpressions.HirExpr], classes: NominalSymbols): HirExpr =
+  let typ = arguments[0].typ
+  if not typ.isDefinedValue or typ.isOptional: return nil
+  for binding in typ.representation.operations:
+    if binding.symbol == symbol and binding.arity == arguments.len:
+      let owner = classes.getClass(typ.valueName)
+      let meth = owner.getMethod(binding.methodName)
+      return HirExpr(kind: hekMethodCall, span: expr.span, typ: meth.result.typ,
+        methodCall: HirMethodCall(span: expr.span, dispatchKind: hmdClass,
+          kind: mkStatic, methodId: meth.id, methodName: meth.name,
+          isNative: false, ownerType: owner.typ, arguments: arguments,
+          result: meth.result))
+  nil
+
 include expression/unary_negation
 include expression/arithmetic_operators
 include expression/comparison_operators

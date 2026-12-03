@@ -1,0 +1,5 @@
+/// Identity-preserving owned resource. Close is idempotent. A busy result
+/// permits retry; other results are terminal, including cleanup failures.
+interface Resource {
+    function close() returns Int;
+}

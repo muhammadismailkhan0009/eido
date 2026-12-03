@@ -1,0 +1,1 @@
+function compute(Int value) returns Int { return value + 1; }

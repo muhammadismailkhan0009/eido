@@ -1,0 +1,4 @@
+/// Internal SDK bridge used by flow fault unwinding.
+class ResourceScopes {
+    function unwind() { ResourceRegistry.unwind(); }
+}

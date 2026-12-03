@@ -1,0 +1,49 @@
+function sequential(String input, String output, Int size) returns Int {
+    var stations = Stations.create();
+    var status = scan(input, 0, size, stations);
+    if (status == 0) { set status = writeStations(stations, output); }
+    stations.release();
+    return status;
+}
+
+function scanParallel(ExecutionRuntime runtime, String input, Int size,
+    Stations first, Stations second, Stations third, Stations fourth) returns Int {
+    flow(runtime) {
+        var a = cpu scan(input, 0, size / 4, first);
+        var b = cpu scan(input, size / 4, size / 2, second);
+        var c = cpu scan(input, size / 2, size - size / 4, third);
+        var d = cpu scan(input, size - size / 4, size, fourth);
+        if (a != 0) { return a; }
+        if (b != 0) { return b; }
+        if (c != 0) { return c; }
+        return d;
+    }
+}
+
+function parallel(String input, String output, Int size) returns Int {
+    var options = RuntimeOptions.defaults();
+    options.setComputeWorkers(4);
+    options.setBlockingWorkers(4);
+    var opened = Runtimes.create(options);
+    if opened.runtime exists {
+        var runtime = opened.runtime;
+        var first = Stations.create();
+        var second = Stations.create();
+        var third = Stations.create();
+        var fourth = Stations.create();
+        var status = scanParallel(runtime, input, size, first, second, third, fourth);
+        var stopped = runtime.shutdown();
+        if (status == 0 and stopped != 0) { set status = stopped; }
+        if (status == 0) {
+            if (first.merge(second) and first.merge(third) and first.merge(fourth)) {
+                set status = writeStations(first, output);
+            } else { set status = -102; }
+        }
+        first.release();
+        second.release();
+        third.release();
+        fourth.release();
+        return status;
+    }
+    return opened.status;
+}

@@ -1,0 +1,13 @@
+import eido.stdlib.resources.ResourceGroup;
+/// Borrow the source. The group owns the fixed-size staging buffer.
+/// The caller serializes access to a stream cursor.
+class BufferedReaders {
+    function create(Reader source, Int capacity, ResourceGroup group) returns BufferedReaderResult {
+        if (capacity <= 0) { return BufferedReaderResult { status = IoStatus.invalidBuffer(); reader = none; }; }
+        var allocated = ByteBuffers.create(group, capacity);
+        if allocated.buffer exists {
+            return BufferedReaderResult { status = 0; reader = BufferedReaderState { source = source; buffer = allocated.buffer; cursor = 0; pending = 0; }; };
+        }
+        return BufferedReaderResult { status = allocated.status; reader = none; };
+    }
+}

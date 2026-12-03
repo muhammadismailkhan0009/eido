@@ -127,6 +127,10 @@ proc analyzeStaticMethodCall(
     failAt(expr.span,
       "AlignedHeapBacking is an internal SDK memory runtime helper")
   if isConcreteStorageTypeName(owner.name):
+    if target.name in ["allocatePacked", "viewBits", "bitSize"]:
+      let element = owner.getMethod("read").result.typ
+      if numericWidth(element) == 0:
+        failAt(expr.span, "packed Storage requires a non-optional reference-free value representation")
     if isStorageInternalMethodName(target.name) and
         not (if target.name == StorageInternalReleaseNativeAddress:
           isStorageTrustedRuntimeSource(expr.span)
@@ -138,6 +142,38 @@ proc analyzeStaticMethodCall(
       )
     if target.name == "release":
       validateStorageReleaseOwner(expr, locals)
+  let numericFamily = numericSdkFamily(owner.name)
+  if numericFamily.len > 0 and target.isNative:
+    let sourceType = if target.name == "fromBits": requiredType(target.result.typ)
+      else: target.parameterTypes[0]
+    let resultType = if numericFamily == "Bits": sourceType
+      else: requiredType(target.result.typ)
+    if numericFamily == "Convert":
+      var selectedOwner: ClassSymbol
+      var selected: MethodSymbol
+      var found = false
+      var seenOwners: seq[string]
+      for typ in [sourceType, resultType]:
+        if not typ.isDefinedValue or typ.valueName in seenOwners: continue
+        seenOwners.add typ.valueName
+        let declaring = classes.getClass(typ.valueName)
+        for binding in declaring.representation.conversions:
+          if binding.symbol != target.name: continue
+          let candidate = declaring.getMethod(binding.methodName)
+          if candidate.parameterTypes == target.parameterTypes and candidate.result.typ == target.result.typ:
+            if found:
+              failAt(expr.span, "ambiguous custom numerical conversion")
+            found = true
+            selectedOwner = declaring
+            selected = candidate
+      if found:
+        return HirMethodCall(span: expr.span, dispatchKind: hmdClass,
+          methodId: selected.id, methodName: selected.name, isNative: false,
+          kind: mkStatic, ownerType: selectedOwner.typ,
+          arguments: analyzeMethodArguments(expr, selected, locals, functions, classes),
+          result: selected.result)
+    if not numericMethodSupported(numericFamily, target.name, sourceType, resultType):
+      failAt(expr.span, "unsupported numeric operation " & owner.name & "." & target.name)
   if target.kind != mkStatic:
     failAt(
       expr.span,
@@ -234,17 +270,18 @@ proc analyzeMemberInvocation*(expr: astExpressions.Expr, locals: LocalScope,
   if receiver.typ.kind == etkInterface:
     return (analyzeInterfaceMethodCall(expr, receiver, locals, functions, classes), nil)
 
-  if receiver.typ.kind != etkClass:
+  if receiver.typ.kind != etkClass and not receiver.typ.isDefinedValue:
     failAt(
       expr.span,
       "method call requires a class or interface receiver but got " &
         receiver.typ.displayName
     )
 
-  if not classes.containsClass(receiver.typ.className):
-    failAt(expr.span, "unknown class type '" & receiver.typ.className & "'")
+  let receiverName = if receiver.typ.isDefinedValue: receiver.typ.valueName else: receiver.typ.className
+  if not classes.containsClass(receiverName):
+    failAt(expr.span, "unknown class type '" & receiverName & "'")
 
-  let owner = classes.getClass(receiver.typ.className)
+  let owner = classes.getClass(receiverName)
   if not owner.containsMethod(expr.methodName):
     for field in owner.fields:
       if field.name == expr.methodName and field.typ.kind == etkFunction:

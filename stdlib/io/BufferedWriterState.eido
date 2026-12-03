@@ -1,0 +1,41 @@
+import eido.stdlib.storage.Storage;
+class BufferedWriterState implements BufferedWriter, Writer {
+    Writer destination;
+    ByteBuffer buffer;
+    Bool closed;
+    Int closeStatus;
+    function writer() returns Writer { return self; }
+    function flush() returns Int {
+        if (self.closed) { return IoStatus.closed(); }
+        if (self.buffer.length() == 0) { return 0; }
+        var sent = self.buffer.writeTo(self.destination);
+        var consumed = self.buffer.consume(sent.bytesTransferred);
+        if (consumed != 0) { return consumed; }
+        return sent.status;
+    }
+    function write(Storage<Byte> source) returns IoResult {
+        if (self.closed) { return IoResult { status = IoStatus.closed(); bytesTransferred = 0; }; }
+        if (Storage<Byte>.strideBytes(source) != 1) { return IoResult { status = IoStatus.invalidBuffer(); bytesTransferred = 0; }; }
+        var requested = Storage<Byte>.capacity(source);
+        if (requested == 0) { return IoResult { status = 0; bytesTransferred = 0; }; }
+        if (self.buffer.length() == self.buffer.capacity()) {
+            var status = self.flush();
+            if (status != 0) { return IoResult { status = status; bytesTransferred = 0; }; }
+        }
+        var amount = requested + 0;
+        var available = self.buffer.capacity() - self.buffer.length();
+        if (amount > available) { set amount = available; }
+        return self.buffer.writeAt(self.buffer.length(), Storage<Byte>.slice(source, 0, amount));
+    }
+    function close() returns Int {
+        if (self.closed) { return self.closeStatus; }
+        var status = self.flush();
+        if (status == IoStatus.busy()) { return status; }
+        var released = self.buffer.close();
+        if (released == IoStatus.busy()) { return released; }
+        if (status == 0) { set status = released; }
+        set self.closeStatus = status;
+        set self.closed = true;
+        return status;
+    }
+}

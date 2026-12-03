@@ -3,7 +3,7 @@
 
 import std/[os, strutils]
 import ../hir/program as hirProgram
-import ../types/[model, storage]
+import ../types/[model, storage, numeric]
 import host
 import model
 import snapshot
@@ -15,6 +15,8 @@ type
   RawFieldMetadata = object
     fieldHandle: int64
     offset: int64
+    packed: bool
+    bitOffset: int64
     containsIdentity: bool
 
   RawTypeMetadata = object
@@ -206,6 +208,9 @@ proc parsePhaseOutput(lines: seq[string]): RawMemoryMetadata =
       result.namedLayouts[i].fields.add RawFieldMetadata(
         fieldHandle: second, offset: third
       )
+    of 7:
+      let i = result.ensureNamedLayout(first)
+      result.namedLayouts[i].fields.add RawFieldMetadata(fieldHandle: second, offset: third div 8, packed: true, bitOffset: third)
     of 6:
       let i = result.ensureNamedLayout(first)
       result.namedLayouts[i].size = second
@@ -237,6 +242,20 @@ proc resolveMetadata(
         containsIdentity: rawField.containsIdentity
       )
 
+    # Composite default is a dense canonical value encoding, not an object
+    # layout. Use the same selection mechanism but never expose it to GC.
+    for cls in program.classes:
+      if cls.sourceName != typeMetadata.className or cls.representation.kind != vrComposite: continue
+      typeMetadata.size = int64(valueCarrierBytes(cls.representation))
+      typeMetadata.alignment = 1
+      typeMetadata.fields.setLen(0)
+      var offset = 0'i64
+      for field in cls.fields:
+        typeMetadata.fields.add CompileTimeFieldMetadata(fieldName: field.sourceName,
+          offset: offset div 8, packed: true, bitOffset: offset)
+        offset += int64(numericWidth(field.typ))
+      break
+
     result.types.add typeMetadata
 
   for rawLayout in rawMetadata.namedLayouts:
@@ -253,6 +272,7 @@ proc resolveMetadata(
       resolved.fields.add CompileTimeFieldMetadata(
         fieldName: semanticSnapshot.fieldName(rawField.fieldHandle),
         offset: rawField.offset,
+        packed: rawField.packed, bitOffset: rawField.bitOffset,
         containsIdentity: block:
           var identity = false
           for classDecl in program.classes:
@@ -343,3 +363,15 @@ proc runMemoryMetadataPhase*(
   result = resolveMetadata(semanticSnapshot, rawMetadata, program)
   validateMetadata(program, result)
   applyLayoutSelections(program, result)
+
+
+  var identities: seq[CompileTimeTypeMetadata]
+  for layout in result.types:
+    var isValue = false
+    for cls in program.classes:
+      if cls.sourceName == layout.className and cls.representation.kind == vrComposite:
+        isValue = true
+        break
+    if isValue: result.valueLayouts.add layout
+    else: identities.add layout
+  result.types = identities

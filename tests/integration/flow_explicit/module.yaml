@@ -1,0 +1,2 @@
+module: flow_explicit_test
+sources: [.]

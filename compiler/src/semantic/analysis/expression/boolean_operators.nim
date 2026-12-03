@@ -7,7 +7,9 @@ proc analyzeBooleanNot(
   classes: NominalSymbols
 ): hirExpressions.HirExpr =
   let operand = analyzeExpr(expr.operand, locals, functions, classes)
-  if operand.typ != etBool:
+  let custom = customValueOperator(expr, "not", @[operand], classes)
+  if not custom.isNil: return custom
+  if operand.typ != etBool and not (operand.typ.isDefinedBoolean and not operand.typ.isOptional):
     failAt(
       expr.span,
       "'not' requires Bool but got " & operand.typ.displayName
@@ -16,7 +18,7 @@ proc analyzeBooleanNot(
   HirExpr(
     kind: hekUnary,
     span: expr.span,
-    typ: etBool,
+    typ: operand.typ,
     unaryOp: huoNot,
     operand: operand
   )
@@ -32,7 +34,8 @@ proc analyzeBooleanBinary(
   let left = analyzeExpr(expr.left, locals, functions, classes)
   let right = analyzeExpr(expr.right, locals, functions, classes)
 
-  if left.typ != etBool or right.typ != etBool:
+  if left.typ != right.typ or (left.typ != etBool and
+      not (left.typ.isDefinedBoolean and not left.typ.isOptional)):
     failAt(
       expr.span,
       "'and' and 'or' require Bool operands"
@@ -44,7 +47,7 @@ proc analyzeBooleanBinary(
   HirExpr(
     kind: hekBinary,
     span: expr.span,
-    typ: etBool,
+    typ: left.typ,
     op: op,
     left: left,
     right: right

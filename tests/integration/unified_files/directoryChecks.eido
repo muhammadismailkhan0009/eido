@@ -1,0 +1,34 @@
+function directoryChecks(String path, String first, String second) returns Int {
+    var parent = Paths.parent(path);
+    var folder = Paths.join(parent, "folder");
+    if (Directories.create(folder) != 0) { return 31; }
+    var info = Files.stat(folder);
+    if (info.status != 0 or info.kind != 2) { return 32; }
+    var destination = Paths.join(folder, "copied.bin");
+    var copied = Files.copyTo(first, destination, FileOptions.createNew());
+    if (copied.status != 0 or copied.bytesWritten != 3) { return 33; }
+    var group = ResourceGroups.create();
+    var opened = Directories.open(folder, group);
+    if (opened.status != 0) { group.close(); return 36; }
+    if opened.directory exists {
+        var entry = opened.directory.next();
+        if (entry.status != 0 or entry.name != "copied.bin") { group.close(); return 34; }
+        if (opened.directory.next().status != -15) { group.close(); return 35; }
+    }
+    if (group.close() != 0) { return 37; }
+    var moved = Paths.join(folder, "moved.bin");
+    if (Files.move(destination, moved) != 0 or Files.isPresent(destination)) { return 38; }
+    if (Files.replace(moved, second) != 0 or Files.stat(second).size != 3) { return 39; }
+    if (Directories.removeEmpty(folder) != 0) { return 40; }
+    var canonical = Paths.canonicalize(path);
+    var absolute = Paths.absolute(path);
+    if (absolute.status != 0 or not Paths.isAbsolute(absolute.value)) { return 41; }
+    var windows = false;
+    if (Process.argumentCount() > 3) { set windows = Process.argument(3) == "windows"; }
+    if (windows) {
+        if (canonical.status != -17) { return 41; }
+    } else {
+        if (canonical.status != 0 or not Paths.isAbsolute(canonical.value) or Files.stat(canonical.value).size != 3) { return 41; }
+    }
+    return 0;
+}

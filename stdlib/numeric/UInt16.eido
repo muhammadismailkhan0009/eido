@@ -1,0 +1,7 @@
+class UInt16 {
+    representation {
+        var shape = Representation.create();
+        shape.unsignedInteger(16);
+        return shape;
+    }
+}

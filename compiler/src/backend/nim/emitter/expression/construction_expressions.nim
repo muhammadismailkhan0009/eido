@@ -18,4 +18,5 @@ proc renderConstruction(expr: hirExpressions.HirExpr): string =
   if expr.checkInvariant:
     rendered.add ")"
 
-  protectIdentityTemporaries(rendered, true)
+  if expr.typ.isDefinedValue: rendered
+  else: protectIdentityTemporaries(rendered, true)

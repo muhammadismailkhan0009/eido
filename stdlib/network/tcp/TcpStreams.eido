@@ -1,0 +1,11 @@
+import eido.stdlib.io.Reader;
+import eido.stdlib.io.Writer;
+/// Borrowed adapters: the original TcpConnection retains ownership.
+class TcpStreams {
+    function reader(TcpConnection connection) returns Reader {
+        return TcpStreamReader { connection = connection; };
+    }
+    function writer(TcpConnection connection) returns Writer {
+        return TcpStreamWriter { connection = connection; };
+    }
+}

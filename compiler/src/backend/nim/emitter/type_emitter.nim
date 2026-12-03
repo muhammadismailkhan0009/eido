@@ -5,6 +5,18 @@ import ../../../types/model
 import ../../../types/storage
 import names
 
+proc representationCarrier*(representation: ValueRepresentation): string =
+  let bytes = valueCarrierBytes(representation)
+  case representation.kind
+  of vrComposite: "array[" & $bytes & ", uint8]"
+  of vrBoolean: "bool"
+  of vrFloat: "float" & $representation.width
+  of vrSigned: "int" & $(bytes*8)
+  of vrUnsigned, vrOpaque:
+    if bytes <= 8: "uint" & $(bytes*8)
+    else: "array[" & $bytes & ", uint8]"
+  else: raise newException(ValueError, "unsupported value representation")
+
 ## Converts one definitely-present Eido semantic type to Nim source syntax.
 ## Example: Int becomes int64 and Account becomes its generated nominal class name.
 proc renderRequiredType(typ: EidoType): string =
@@ -25,6 +37,7 @@ proc renderRequiredType(typ: EidoType): string =
     of ptInt: "int64"
     of ptFloat: "float64"
     of ptChar: "uint16"
+    of ptDefined: representationCarrier(typ.representation)
 
 
 

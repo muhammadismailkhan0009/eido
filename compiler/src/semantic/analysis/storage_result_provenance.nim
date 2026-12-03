@@ -34,9 +34,9 @@ proc inferStorageExpr(
     if expr.receiver.kind == ekIdentifier and
         isConcreteStorageTypeName(expr.receiver.name):
       case expr.methodName
-      of "allocate", "allocateRaw", "reserveAt", StorageInternalReserveAt, StorageInternalRebaseOwned:
+      of "allocate", "allocateRaw", "allocateBits", "allocatePacked", "reserveAt", StorageInternalReserveAt, StorageInternalRebaseOwned:
         sriOwned
-      of "borrowAddress", "view", "viewAt", "slice":
+      of "borrowAddress", "view", "viewAt", "viewBits", "slice":
         sriBorrowed
       else:
         sriUnknown

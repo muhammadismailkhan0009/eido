@@ -125,6 +125,9 @@ proc eido_native_method_StorageInfo_sizeOf*(typeHandle: int64): int64 =
 proc eido_native_method_StorageInfo_alignmentOf*(typeHandle: int64): int64 =
   typeNode(typeHandle)["alignment"].getBiggestInt().int64
 
+proc eido_native_method_StorageInfo_bitSizeOf*(typeHandle: int64): int64 =
+  typeNode(typeHandle)["bitSize"].getBiggestInt().int64
+
 # Build-machine-only layout builder context. The placement algorithm lives in
 # Layout.eido; this bridge provides semantic lookup and emits validated facts.
 var activeLayout = -1'i64
@@ -172,6 +175,18 @@ proc eido_native_method_LayoutRuntime_recordField*(layoutId, field, offset: int6
     raise newException(ValueError, "layout field placed twice: " & fieldNode(field)["name"].getStr())
   recordedLayoutFields[key] = offset
   echo &"EIDO_CT|5|{layoutId}|{field}|{offset}"
+
+proc eido_native_method_LayoutRuntime_recordBitField*(layoutId, field, offset: int64) =
+  if layoutId != activeLayout or fieldNode(field)["owner"].getBiggestInt() != activeType:
+    raise newException(ValueError, "layout bit field belongs to a different declaration")
+  let width = eido_native_method_StorageInfo_bitSizeOf(fieldNode(field)["type"].getBiggestInt().int64)
+  if width <= 0 or offset < 0 or offset > high(int64)-width:
+    raise newException(ValueError, "invalid reference-free bit field placement")
+  let key = (layoutId, field)
+  if key in recordedLayoutFields:
+    raise newException(ValueError, "layout field placed twice")
+  recordedLayoutFields[key] = offset div 8
+  echo &"EIDO_CT|7|{layoutId}|{field}|{offset}"
 
 proc eido_native_method_LayoutRuntime_offsetOf*(layoutId, field: int64): int64 =
   let key = (layoutId, field)

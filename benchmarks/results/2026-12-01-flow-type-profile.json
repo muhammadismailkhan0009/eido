@@ -1,0 +1,2366 @@
+{
+  "method": "temporary generated-source instrumentation; summed thread elapsed times overlap and instrumentation perturbs them; no production changes",
+  "sites": {
+    "world_pause": 1,
+    "world_resume": 1,
+    "world_slow": 1,
+    "alloc:flow_matrix.KernelTask": 1,
+    "alloc:flow_matrix.Payload": 1,
+    "alloc:eido.stdlib.process.Process": 1,
+    "alloc:eido.stdlib.storage.Alignment": 1,
+    "alloc:eido.stdlib.storage.AlignedHeapBacking": 1,
+    "alloc:eido.stdlib.network.SocketAddress": 1,
+    "alloc:eido.stdlib.network.NativeSockets": 1,
+    "alloc:eido.stdlib.network.OsTcpConnection": 1,
+    "alloc:eido.stdlib.network.OsTcpListener": 1,
+    "alloc:eido.stdlib.network.SocketEndpoints": 1,
+    "alloc:eido.stdlib.network.NetworkStatus": 1,
+    "alloc:eido.stdlib.network.Tcp": 1,
+    "alloc:eido.stdlib.network.TcpClientOptions": 1,
+    "alloc:eido.stdlib.network.TcpConnectionOptions": 1,
+    "alloc:eido.stdlib.network.TcpListenOptions": 1,
+    "alloc:eido.stdlib.network.TcpConnectionResult": 1,
+    "alloc:eido.stdlib.network.TcpListenerResult": 1,
+    "alloc:eido.stdlib.network.TransferResult": 1,
+    "alloc:eido.stdlib.concurrency.TaskStatus": 1,
+    "alloc:eido.stdlib.concurrency.Execution": 1,
+    "alloc:eido.stdlib.concurrency.ExecutionPolicy": 1,
+    "alloc:eido.stdlib.concurrency.FlowScopeStart": 1,
+    "alloc:eido.stdlib.concurrency.FlowScopes": 1,
+    "alloc:eido.stdlib.concurrency.RuntimeOptions": 1,
+    "alloc:eido.stdlib.concurrency.RuntimeResult": 1,
+    "alloc:eido.stdlib.concurrency.Runtimes": 1,
+    "alloc:eido.stdlib.concurrency.ScopeOptions": 1,
+    "alloc:eido.stdlib.concurrency.TaskDependencies": 1,
+    "alloc:eido.stdlib.concurrency.TaskOptions": 1,
+    "alloc:eido.stdlib.concurrency.NativeRuntimeIdentity": 1,
+    "alloc:eido.stdlib.concurrency.NativeScheduler": 1,
+    "alloc:eido.stdlib.concurrency.NativeSocketJobs": 1,
+    "alloc:eido.stdlib.concurrency.NativeSync": 1,
+    "alloc:eido.stdlib.concurrency.NativeWorkers": 1,
+    "alloc:eido.stdlib.concurrency.DedicatedSlot": 1,
+    "alloc:eido.stdlib.concurrency.ExecutionLink": 1,
+    "alloc:eido.stdlib.concurrency.ExecutionRegistry": 1,
+    "alloc:eido.stdlib.concurrency.RuntimeLink": 1,
+    "alloc:eido.stdlib.concurrency.RuntimeRegistry": 1,
+    "alloc:eido.stdlib.concurrency.RuntimeState": 1,
+    "alloc:eido.stdlib.concurrency.ScopeLink": 1,
+    "alloc:eido.stdlib.concurrency.ScopeRegistry": 1,
+    "alloc:eido.stdlib.concurrency.ScopeState": 1,
+    "alloc:eido.stdlib.concurrency.SocketJob": 1,
+    "alloc:eido.stdlib.concurrency.TaskDependency": 1,
+    "alloc:eido.stdlib.concurrency.TaskDependencyId": 1,
+    "alloc:eido.stdlib.concurrency.TaskPrerequisite": 1,
+    "alloc:eido.stdlib.concurrency.TaskPrerequisites": 1,
+    "alloc:eido.stdlib.concurrency.WorkNode": 1,
+    "alloc:eido.stdlib.concurrency.WorkQueue": 1,
+    "alloc:eido.stdlib.concurrency.WorkerLoop": 1,
+    "alloc:eido.stdlib.concurrency.TaskResult<Int>": 1,
+    "alloc:eido.stdlib.concurrency.TaskResults<Int>": 1,
+    "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.TaskScope>": 1,
+    "alloc:eido.stdlib.concurrency.TaskResult<Bool>": 1,
+    "alloc:eido.stdlib.concurrency.TaskResults<Bool>": 1,
+    "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.ExecutionRuntime>": 1,
+    "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.ExecutionLink>": 1,
+    "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.RuntimeState>": 1,
+    "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.WorkQueue>": 1,
+    "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.ScopeState>": 1,
+    "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.TaskDependency>": 1,
+    "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.WorkNode>": 1,
+    "alloc:eido.stdlib.concurrency.Tasks<Int>": 1,
+    "alloc:eido.stdlib.concurrency.FlowOps<Int>": 1,
+    "alloc:eido.stdlib.concurrency.TaskValues<Int>": 1,
+    "alloc:eido.stdlib.concurrency.TaskValues<Bool>": 1,
+    "alloc:eido.stdlib.concurrency.TaskStartResult<Int>": 1,
+    "alloc:eido.stdlib.concurrency.TaskSubmission<Int>": 1,
+    "alloc:eido.stdlib.concurrency.FlowValue<Int>": 1,
+    "alloc:eido.stdlib.concurrency.TaskResult<eido.stdlib.concurrency.FlowValue<Int>>": 1,
+    "alloc:eido.stdlib.concurrency.TaskResults<eido.stdlib.concurrency.FlowValue<Int>>": 1,
+    "alloc:eido.stdlib.concurrency.FlowCompleted<Int>": 1,
+    "alloc:eido.stdlib.concurrency.TaskSubmission<eido.stdlib.concurrency.FlowValue<Int>>": 1,
+    "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.Task<eido.stdlib.concurrency.FlowValue<Int>>>": 1,
+    "alloc:eido.stdlib.concurrency.RejectedTask<Int>": 1,
+    "alloc:eido.stdlib.concurrency.NativeTaskRunner<Int>": 1,
+    "alloc:eido.stdlib.concurrency.TaskCell<Int>": 1,
+    "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.FlowValue<Int>>": 1,
+    "alloc:eido.stdlib.concurrency.TaskStartResult<eido.stdlib.concurrency.FlowValue<Int>>": 1,
+    "alloc:eido.stdlib.concurrency.RejectedTask<eido.stdlib.concurrency.FlowValue<Int>>": 1,
+    "alloc:eido.stdlib.concurrency.NativeTaskRunner<eido.stdlib.concurrency.FlowValue<Int>>": 1,
+    "alloc:eido.stdlib.concurrency.TaskCell<eido.stdlib.concurrency.FlowValue<Int>>": 1,
+    "alloc:@flow_adapter_7F9F10EC85A6EB3084083694BA0DE994A961A316": 1,
+    "alloc:@flow_adapter_AF79B5436CFBD5A6B698E6E37E79DB371CD3402D": 1,
+    "alloc:@flow_adapter_200A67DEBEEA5C25D0EBB04BEAB4B07F6A80D193": 1,
+    "alloc:@flow_adapter_C289536ADB226D9F93F993B9435F1BCB379487D8": 1,
+    "alloc:@flow_adapter_C0317B231D0C5DFCB5CCCB027535E0032ED9DE01": 1,
+    "alloc:@flow_adapter_B036FEEE1D563FAB723E37F3B3D4588822A93286": 1,
+    "alloc:@flow_adapter_88143A01F2B0B03AFA9039AA78A9A9D95124E7B8": 1,
+    "alloc:@flow_adapter_F0F3C5C02C7D391511F671B211525107B57EB972": 1,
+    "alloc:@flow_adapter_DB739B5923B0A17618E71A2035064CE6CB288180": 1,
+    "alloc:@flow_adapter_881276C5CC02A869B219A4925AEB474F3952887C": 1,
+    "alloc:@flow_adapter_3A22D31595A3923CE7E0FD398AD72CBE49BB2246": 1,
+    "alloc:@flow_adapter_B0A17679B35A5F12BAC1870D5D02CE0CC0F6189A": 1,
+    "alloc:@flow_adapter_25039388584202BF4F61615CFE4E0DF9EBFE764F": 1,
+    "alloc:@flow_adapter_30E01C8D52D29A955A69B0285D8D98310C8D14D5": 1,
+    "alloc:@flow_adapter_32B18D70415CB9C1DADA2600C1F97AB2E5BF4F06": 1,
+    "alloc:@flow_adapter_D6A38374454779DF56EE96FF2B48E85A459A5DBA": 1,
+    "alloc:@flow_adapter_6DCE96C1ECBD05FAB5096DD68E8A09E8D95121C5": 1,
+    "alloc:@flow_adapter_8A89EF04B4A8C428B8C9223A7014417FD8CFD8DC": 1,
+    "alloc:@flow_adapter_06BDFD4BA23CBA67EB911056E1F2B49ACDD0EB0B": 1,
+    "alloc:@flow_adapter_E7828FD911F8CB637BF14A59D05B2A51CD2B3096": 1,
+    "alloc:@flow_adapter_657CFE99FB9AE878CF955A92165E10FFD5345E46": 1,
+    "alloc:@flow_adapter_FA24A39FE9909563CDFFB7253B921AF8C827087D": 1,
+    "alloc:@flow_adapter_DB633534DCAC65AF74A71009640F3897B9AE9721": 1,
+    "alloc:@flow_adapter_3891D841AC0F755029FF773CCA638FCDBD7B9315": 1,
+    "alloc:@flow_adapter_CFD92FA427E196D00AF5888888FF2242B488F659": 1,
+    "alloc:@flow_adapter_E01968B38C09207EB6A7465E253719AF6890C2F2": 1,
+    "alloc:@flow_adapter_EAF85BC39C4764648753E40C3039F8040FADA478": 1,
+    "alloc:@flow_adapter_F0CB4B964A241E387660B584D642AF6144E95595": 1,
+    "alloc:@flow_adapter_4BAA6F6A49912E64BEDD321E0EE8A51890A083FB": 1,
+    "alloc:@flow_adapter_FA0B772DC4EF9479830F0E820DAB7449B01F58DF": 1,
+    "alloc:@flow_adapter_3C98A8ED843E00E63D805AD746D0A439D63E616D": 1,
+    "alloc:@flow_adapter_40987608FDF41F179C8C7F902063C2B8A7629B84": 1,
+    "alloc:@flow_adapter_8D441198E8EED64546F14C71911C7585CEC7DCAB": 1,
+    "alloc:@flow_adapter_777D9FAF6B550D0FD0B4F01AEEC3DC0F34F14354": 1,
+    "alloc:@flow_adapter_BE4EBBD3EFDA874BBBE193DCFCD0E0F03DFDBAF6": 1,
+    "alloc:@flow_adapter_A7C3D70C84225B417011B4145E2B5FBF837C31B4": 1,
+    "alloc:@flow_adapter_BBC15A6331D95C3F5DC0324B85689A241FEAD7FF": 1,
+    "alloc:@flow_adapter_70DF04A57145B4D8C06DC85F32776CC5A8AC6276": 1,
+    "alloc:@flow_adapter_C2F511C70717104975CAF3F91BFCB9497C465B63": 1,
+    "alloc:@flow_adapter_A3CBB30355BEF81939A52878B30C15D6C1F3C4D8": 1,
+    "alloc:@flow_adapter_5D8E184AB294A9FC03188657ED234611FD8B6209": 1,
+    "alloc:@flow_adapter_5F14EE9349AB8818B62CAF8EB65FE65A6FC60025": 1,
+    "alloc:@flow_adapter_902AE64643B8F47116B37D34CAD95B8AB60DD0AC": 1,
+    "alloc:@flow_adapter_8A67B72615E338D0A5FEC8A056409F121D5796DB": 1,
+    "alloc:@flow_adapter_FE1D71A8C350CBC0A87F2FAE89D7DB8233EB4C41": 1,
+    "alloc:@flow_adapter_C5ECCBF36CB3D466E6F7347AEA55F01197339596": 1,
+    "alloc:@flow_adapter_C37ED4671DCF07FACB0554358AE9F9A71CBD8AB7": 1,
+    "alloc:@flow_adapter_B04F5A6C3946A7F520E7D7E9FB81D403965FCCA0": 1,
+    "alloc:@flow_adapter_B5A1172451DFB420CB24A141B368EB071515D3D0": 1,
+    "alloc:@flow_adapter_08E265F3B80FCBD864D04DBF2720D94AB4AFD3CF": 1,
+    "alloc:@flow_adapter_9BDAB823B914122DB01DE613355FDED8C6C54F4F": 1,
+    "alloc:@flow_adapter_9022BEF33D6E31C88F5EA211C1DCFF7D2BF3EDBA": 1,
+    "alloc:@flow_adapter_1D253179F2846A12782652B385E65D9AAB667692": 1,
+    "alloc:@flow_adapter_C60190504A499B7FC042FB66C2BF1EB283CC3C91": 1,
+    "alloc:@flow_adapter_66811C3C981B653E12F9B6752B6443C8CB86F1CA": 1,
+    "alloc:@flow_adapter_53DA21995087529489FBD8FFC2149B7E186E5C5F": 1,
+    "alloc:@flow_adapter_B9C703C319F47ECC0884D1AB6775485FCB67C961": 1,
+    "alloc:@flow_adapter_8F780721670A11B614B8EB11D009D3EE196F9D83": 1,
+    "alloc:@flow_adapter_25A51FFED08F52AB11B2433BF61A632B01065E35": 1,
+    "alloc:@flow_adapter_A04AF7F57B8C36663B58ACAD2C1C1C5FF95B6CC2": 1,
+    "alloc:@flow_adapter_3BDBD4A4D7CDD3784C086F009590BA980FDB6710": 1,
+    "alloc:@flow_adapter_A40399F60BEEA6145B59F1893845E29FF290DD26": 1,
+    "root_refill": 1,
+    "root_enter": 1,
+    "root_update": 1,
+    "root_leave": 1,
+    "heap_region": 1,
+    "gc_allocate": 1,
+    "gc_roots": 1,
+    "gc_trace": 1,
+    "gc_rebuild": 1,
+    "gc_sweep": 1,
+    "gc_collect": 1,
+    "scope_open": 1,
+    "scope_finish": 1,
+    "execution_find": 1,
+    "scope_find": 1,
+    "dependency_lookup": 1,
+    "dependency_visible": 1,
+    "queue_push": 1,
+    "queue_pop": 1,
+    "queue_remove": 1,
+    "flow_demand": 1,
+    "flow_ready_value": 1,
+    "task_publish": 2,
+    "task_ready": 2,
+    "task_execute": 2,
+    "world_retry": 1,
+    "scheduler_acquire": 1,
+    "scheduler_release": 1,
+    "policy_wait": 1,
+    "policy_notify": 1,
+    "scheduler_notify": 1,
+    "scheduler_wait": 1,
+    "memory_lock": 1
+  },
+  "cases": {
+    "flow-tiny-4": {
+      "gc_allocate": {
+        "count": 23628,
+        "sum_ns": 0
+      },
+      "gc_collect": {
+        "count": 61,
+        "sum_ns": 32957884
+      },
+      "gc_rebuild": {
+        "count": 61,
+        "sum_ns": 7866661
+      },
+      "gc_roots": {
+        "count": 61,
+        "sum_ns": 4738762
+      },
+      "gc_trace": {
+        "count": 61,
+        "sum_ns": 2171353
+      },
+      "gc_sweep": {
+        "count": 61,
+        "sum_ns": 18118298
+      },
+      "heap_region": {
+        "count": 361,
+        "sum_ns": 0
+      },
+      "root_enter": {
+        "count": 203787,
+        "sum_ns": 0
+      },
+      "root_leave": {
+        "count": 203784,
+        "sum_ns": 0
+      },
+      "root_update": {
+        "count": 7491,
+        "sum_ns": 0
+      },
+      "root_refill": {
+        "count": 9,
+        "sum_ns": 0
+      },
+      "world_slow": {
+        "count": 6999,
+        "sum_ns": 0
+      },
+      "world_pause": {
+        "count": 3676,
+        "sum_ns": 0
+      },
+      "world_resume": {
+        "count": 3676,
+        "sum_ns": 0
+      },
+      "scope_open": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "scope_finish": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "task_publish": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "task_execute": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "task_ready": {
+        "count": 3200,
+        "sum_ns": 0
+      },
+      "dependency_lookup": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "dependency_visible": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "queue_push": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "queue_pop": {
+        "count": 4210,
+        "sum_ns": 0
+      },
+      "queue_remove": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scope_find": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "execution_find": {
+        "count": 239,
+        "sum_ns": 0
+      },
+      "flow_demand": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "flow_ready_value": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scheduler_acquire": {
+        "count": 15940,
+        "sum_ns": 125388760
+      },
+      "scheduler_release": {
+        "count": 15940,
+        "sum_ns": 0
+      },
+      "scheduler_notify": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "scheduler_wait": {
+        "count": 39,
+        "sum_ns": 0
+      },
+      "policy_notify": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "policy_wait": {
+        "count": 3449,
+        "sum_ns": 0
+      },
+      "memory_lock": {
+        "count": 555,
+        "sum_ns": 58313
+      },
+      "world_retry": {
+        "count": 253,
+        "sum_ns": 0
+      },
+      "alloc:flow_matrix.KernelTask": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:flow_matrix.Payload": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.process.Process": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.storage.Alignment": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.storage.AlignedHeapBacking": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.SocketAddress": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.NativeSockets": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.OsTcpConnection": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.OsTcpListener": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.SocketEndpoints": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.NetworkStatus": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.Tcp": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TcpClientOptions": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TcpConnectionOptions": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TcpListenOptions": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TcpConnectionResult": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TcpListenerResult": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TransferResult": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskStatus": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.Execution": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ExecutionPolicy": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.FlowScopeStart": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.FlowScopes": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RuntimeOptions": {
+        "count": 1,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RuntimeResult": {
+        "count": 1,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.Runtimes": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ScopeOptions": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskDependencies": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskOptions": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeRuntimeIdentity": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeScheduler": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeSocketJobs": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeSync": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeWorkers": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.DedicatedSlot": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ExecutionLink": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ExecutionRegistry": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RuntimeLink": {
+        "count": 1,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RuntimeRegistry": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RuntimeState": {
+        "count": 1,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ScopeLink": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ScopeRegistry": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ScopeState": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.SocketJob": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskDependency": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskDependencyId": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskPrerequisite": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskPrerequisites": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.WorkNode": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.WorkQueue": {
+        "count": 5,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.WorkerLoop": {
+        "count": 8,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResult<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResults<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.TaskScope>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResult<Bool>": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResults<Bool>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.ExecutionRuntime>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.ExecutionLink>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.RuntimeState>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.WorkQueue>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.ScopeState>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.TaskDependency>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.WorkNode>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.Tasks<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.FlowOps<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<Bool>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskStartResult<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskSubmission<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.FlowValue<Int>": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResult<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 4800,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResults<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.FlowCompleted<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskSubmission<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.Task<eido.stdlib.concurrency.FlowValue<Int>>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RejectedTask<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeTaskRunner<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskCell<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskStartResult<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RejectedTask<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeTaskRunner<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskCell<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_7F9F10EC85A6EB3084083694BA0DE994A961A316": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_AF79B5436CFBD5A6B698E6E37E79DB371CD3402D": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_200A67DEBEEA5C25D0EBB04BEAB4B07F6A80D193": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C289536ADB226D9F93F993B9435F1BCB379487D8": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C0317B231D0C5DFCB5CCCB027535E0032ED9DE01": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_B036FEEE1D563FAB723E37F3B3D4588822A93286": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_88143A01F2B0B03AFA9039AA78A9A9D95124E7B8": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_F0F3C5C02C7D391511F671B211525107B57EB972": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_DB739B5923B0A17618E71A2035064CE6CB288180": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_881276C5CC02A869B219A4925AEB474F3952887C": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_3A22D31595A3923CE7E0FD398AD72CBE49BB2246": {
+        "count": 200,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_B0A17679B35A5F12BAC1870D5D02CE0CC0F6189A": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_25039388584202BF4F61615CFE4E0DF9EBFE764F": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_30E01C8D52D29A955A69B0285D8D98310C8D14D5": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_32B18D70415CB9C1DADA2600C1F97AB2E5BF4F06": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_D6A38374454779DF56EE96FF2B48E85A459A5DBA": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_6DCE96C1ECBD05FAB5096DD68E8A09E8D95121C5": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_8A89EF04B4A8C428B8C9223A7014417FD8CFD8DC": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_06BDFD4BA23CBA67EB911056E1F2B49ACDD0EB0B": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_E7828FD911F8CB637BF14A59D05B2A51CD2B3096": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_657CFE99FB9AE878CF955A92165E10FFD5345E46": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_FA24A39FE9909563CDFFB7253B921AF8C827087D": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_DB633534DCAC65AF74A71009640F3897B9AE9721": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_3891D841AC0F755029FF773CCA638FCDBD7B9315": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_CFD92FA427E196D00AF5888888FF2242B488F659": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_E01968B38C09207EB6A7465E253719AF6890C2F2": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_EAF85BC39C4764648753E40C3039F8040FADA478": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_F0CB4B964A241E387660B584D642AF6144E95595": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_4BAA6F6A49912E64BEDD321E0EE8A51890A083FB": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_FA0B772DC4EF9479830F0E820DAB7449B01F58DF": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_3C98A8ED843E00E63D805AD746D0A439D63E616D": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_40987608FDF41F179C8C7F902063C2B8A7629B84": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_8D441198E8EED64546F14C71911C7585CEC7DCAB": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_777D9FAF6B550D0FD0B4F01AEEC3DC0F34F14354": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_BE4EBBD3EFDA874BBBE193DCFCD0E0F03DFDBAF6": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_A7C3D70C84225B417011B4145E2B5FBF837C31B4": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_BBC15A6331D95C3F5DC0324B85689A241FEAD7FF": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_70DF04A57145B4D8C06DC85F32776CC5A8AC6276": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C2F511C70717104975CAF3F91BFCB9497C465B63": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_A3CBB30355BEF81939A52878B30C15D6C1F3C4D8": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_5D8E184AB294A9FC03188657ED234611FD8B6209": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_5F14EE9349AB8818B62CAF8EB65FE65A6FC60025": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_902AE64643B8F47116B37D34CAD95B8AB60DD0AC": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_8A67B72615E338D0A5FEC8A056409F121D5796DB": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_FE1D71A8C350CBC0A87F2FAE89D7DB8233EB4C41": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C5ECCBF36CB3D466E6F7347AEA55F01197339596": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C37ED4671DCF07FACB0554358AE9F9A71CBD8AB7": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_B04F5A6C3946A7F520E7D7E9FB81D403965FCCA0": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_B5A1172451DFB420CB24A141B368EB071515D3D0": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_08E265F3B80FCBD864D04DBF2720D94AB4AFD3CF": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_9BDAB823B914122DB01DE613355FDED8C6C54F4F": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_9022BEF33D6E31C88F5EA211C1DCFF7D2BF3EDBA": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_1D253179F2846A12782652B385E65D9AAB667692": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C60190504A499B7FC042FB66C2BF1EB283CC3C91": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_66811C3C981B653E12F9B6752B6443C8CB86F1CA": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_53DA21995087529489FBD8FFC2149B7E186E5C5F": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_B9C703C319F47ECC0884D1AB6775485FCB67C961": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_8F780721670A11B614B8EB11D009D3EE196F9D83": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_25A51FFED08F52AB11B2433BF61A632B01065E35": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_A04AF7F57B8C36663B58ACAD2C1C1C5FF95B6CC2": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_3BDBD4A4D7CDD3784C086F009590BA980FDB6710": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_A40399F60BEEA6145B59F1893845E29FF290DD26": {
+        "count": 0,
+        "sum_ns": 0
+      }
+    },
+    "tasks-tiny-4": {
+      "gc_allocate": {
+        "count": 22428,
+        "sum_ns": 0
+      },
+      "gc_collect": {
+        "count": 53,
+        "sum_ns": 30404871
+      },
+      "gc_rebuild": {
+        "count": 53,
+        "sum_ns": 7519309
+      },
+      "gc_roots": {
+        "count": 53,
+        "sum_ns": 3973618
+      },
+      "gc_trace": {
+        "count": 53,
+        "sum_ns": 1813283
+      },
+      "gc_sweep": {
+        "count": 53,
+        "sum_ns": 17035843
+      },
+      "heap_region": {
+        "count": 318,
+        "sum_ns": 0
+      },
+      "root_enter": {
+        "count": 177859,
+        "sum_ns": 0
+      },
+      "root_leave": {
+        "count": 177856,
+        "sum_ns": 0
+      },
+      "root_update": {
+        "count": 5009,
+        "sum_ns": 0
+      },
+      "root_refill": {
+        "count": 9,
+        "sum_ns": 0
+      },
+      "world_slow": {
+        "count": 6818,
+        "sum_ns": 0
+      },
+      "world_pause": {
+        "count": 5093,
+        "sum_ns": 0
+      },
+      "world_resume": {
+        "count": 5093,
+        "sum_ns": 0
+      },
+      "scope_open": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scope_finish": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "task_publish": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "task_execute": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "task_ready": {
+        "count": 3200,
+        "sum_ns": 0
+      },
+      "dependency_lookup": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "dependency_visible": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "queue_push": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "queue_pop": {
+        "count": 5433,
+        "sum_ns": 0
+      },
+      "queue_remove": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scope_find": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "execution_find": {
+        "count": 31,
+        "sum_ns": 0
+      },
+      "flow_demand": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "flow_ready_value": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "scheduler_acquire": {
+        "count": 17776,
+        "sum_ns": 117158076
+      },
+      "scheduler_release": {
+        "count": 17776,
+        "sum_ns": 0
+      },
+      "scheduler_notify": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "scheduler_wait": {
+        "count": 31,
+        "sum_ns": 0
+      },
+      "policy_notify": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "policy_wait": {
+        "count": 4901,
+        "sum_ns": 0
+      },
+      "memory_lock": {
+        "count": 495,
+        "sum_ns": 42603
+      },
+      "world_retry": {
+        "count": 205,
+        "sum_ns": 0
+      },
+      "alloc:flow_matrix.KernelTask": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "alloc:flow_matrix.Payload": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.process.Process": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.storage.Alignment": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.storage.AlignedHeapBacking": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.SocketAddress": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.NativeSockets": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.OsTcpConnection": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.OsTcpListener": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.SocketEndpoints": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.NetworkStatus": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.Tcp": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TcpClientOptions": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TcpConnectionOptions": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TcpListenOptions": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TcpConnectionResult": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TcpListenerResult": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TransferResult": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskStatus": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.Execution": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ExecutionPolicy": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.FlowScopeStart": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.FlowScopes": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RuntimeOptions": {
+        "count": 1,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RuntimeResult": {
+        "count": 1,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.Runtimes": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ScopeOptions": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskDependencies": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskOptions": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeRuntimeIdentity": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeScheduler": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeSocketJobs": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeSync": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeWorkers": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.DedicatedSlot": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ExecutionLink": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ExecutionRegistry": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RuntimeLink": {
+        "count": 1,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RuntimeRegistry": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RuntimeState": {
+        "count": 1,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ScopeLink": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ScopeRegistry": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ScopeState": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.SocketJob": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskDependency": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskDependencyId": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskPrerequisite": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskPrerequisites": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.WorkNode": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.WorkQueue": {
+        "count": 5,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.WorkerLoop": {
+        "count": 8,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResult<Int>": {
+        "count": 4800,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResults<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.TaskScope>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResult<Bool>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResults<Bool>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.ExecutionRuntime>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.ExecutionLink>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.RuntimeState>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.WorkQueue>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.ScopeState>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.TaskDependency>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.WorkNode>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.Tasks<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.FlowOps<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<Bool>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskStartResult<Int>": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskSubmission<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.FlowValue<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResult<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResults<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.FlowCompleted<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskSubmission<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.Task<eido.stdlib.concurrency.FlowValue<Int>>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RejectedTask<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeTaskRunner<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskCell<Int>": {
+        "count": 1600,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskStartResult<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RejectedTask<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeTaskRunner<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskCell<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_7F9F10EC85A6EB3084083694BA0DE994A961A316": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_AF79B5436CFBD5A6B698E6E37E79DB371CD3402D": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_200A67DEBEEA5C25D0EBB04BEAB4B07F6A80D193": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C289536ADB226D9F93F993B9435F1BCB379487D8": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C0317B231D0C5DFCB5CCCB027535E0032ED9DE01": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_B036FEEE1D563FAB723E37F3B3D4588822A93286": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_88143A01F2B0B03AFA9039AA78A9A9D95124E7B8": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_F0F3C5C02C7D391511F671B211525107B57EB972": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_DB739B5923B0A17618E71A2035064CE6CB288180": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_881276C5CC02A869B219A4925AEB474F3952887C": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_3A22D31595A3923CE7E0FD398AD72CBE49BB2246": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_B0A17679B35A5F12BAC1870D5D02CE0CC0F6189A": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_25039388584202BF4F61615CFE4E0DF9EBFE764F": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_30E01C8D52D29A955A69B0285D8D98310C8D14D5": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_32B18D70415CB9C1DADA2600C1F97AB2E5BF4F06": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_D6A38374454779DF56EE96FF2B48E85A459A5DBA": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_6DCE96C1ECBD05FAB5096DD68E8A09E8D95121C5": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_8A89EF04B4A8C428B8C9223A7014417FD8CFD8DC": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_06BDFD4BA23CBA67EB911056E1F2B49ACDD0EB0B": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_E7828FD911F8CB637BF14A59D05B2A51CD2B3096": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_657CFE99FB9AE878CF955A92165E10FFD5345E46": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_FA24A39FE9909563CDFFB7253B921AF8C827087D": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_DB633534DCAC65AF74A71009640F3897B9AE9721": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_3891D841AC0F755029FF773CCA638FCDBD7B9315": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_CFD92FA427E196D00AF5888888FF2242B488F659": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_E01968B38C09207EB6A7465E253719AF6890C2F2": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_EAF85BC39C4764648753E40C3039F8040FADA478": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_F0CB4B964A241E387660B584D642AF6144E95595": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_4BAA6F6A49912E64BEDD321E0EE8A51890A083FB": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_FA0B772DC4EF9479830F0E820DAB7449B01F58DF": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_3C98A8ED843E00E63D805AD746D0A439D63E616D": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_40987608FDF41F179C8C7F902063C2B8A7629B84": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_8D441198E8EED64546F14C71911C7585CEC7DCAB": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_777D9FAF6B550D0FD0B4F01AEEC3DC0F34F14354": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_BE4EBBD3EFDA874BBBE193DCFCD0E0F03DFDBAF6": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_A7C3D70C84225B417011B4145E2B5FBF837C31B4": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_BBC15A6331D95C3F5DC0324B85689A241FEAD7FF": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_70DF04A57145B4D8C06DC85F32776CC5A8AC6276": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C2F511C70717104975CAF3F91BFCB9497C465B63": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_A3CBB30355BEF81939A52878B30C15D6C1F3C4D8": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_5D8E184AB294A9FC03188657ED234611FD8B6209": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_5F14EE9349AB8818B62CAF8EB65FE65A6FC60025": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_902AE64643B8F47116B37D34CAD95B8AB60DD0AC": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_8A67B72615E338D0A5FEC8A056409F121D5796DB": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_FE1D71A8C350CBC0A87F2FAE89D7DB8233EB4C41": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C5ECCBF36CB3D466E6F7347AEA55F01197339596": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C37ED4671DCF07FACB0554358AE9F9A71CBD8AB7": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_B04F5A6C3946A7F520E7D7E9FB81D403965FCCA0": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_B5A1172451DFB420CB24A141B368EB071515D3D0": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_08E265F3B80FCBD864D04DBF2720D94AB4AFD3CF": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_9BDAB823B914122DB01DE613355FDED8C6C54F4F": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_9022BEF33D6E31C88F5EA211C1DCFF7D2BF3EDBA": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_1D253179F2846A12782652B385E65D9AAB667692": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C60190504A499B7FC042FB66C2BF1EB283CC3C91": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_66811C3C981B653E12F9B6752B6443C8CB86F1CA": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_53DA21995087529489FBD8FFC2149B7E186E5C5F": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_B9C703C319F47ECC0884D1AB6775485FCB67C961": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_8F780721670A11B614B8EB11D009D3EE196F9D83": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_25A51FFED08F52AB11B2433BF61A632B01065E35": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_A04AF7F57B8C36663B58ACAD2C1C1C5FF95B6CC2": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_3BDBD4A4D7CDD3784C086F009590BA980FDB6710": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_A40399F60BEEA6145B59F1893845E29FF290DD26": {
+        "count": 0,
+        "sum_ns": 0
+      }
+    },
+    "chain-chain-4": {
+      "gc_allocate": {
+        "count": 14528,
+        "sum_ns": 0
+      },
+      "gc_collect": {
+        "count": 36,
+        "sum_ns": 21345026
+      },
+      "gc_rebuild": {
+        "count": 36,
+        "sum_ns": 4920719
+      },
+      "gc_roots": {
+        "count": 36,
+        "sum_ns": 2800496
+      },
+      "gc_trace": {
+        "count": 36,
+        "sum_ns": 2480046
+      },
+      "gc_sweep": {
+        "count": 36,
+        "sum_ns": 11106088
+      },
+      "heap_region": {
+        "count": 214,
+        "sum_ns": 0
+      },
+      "root_enter": {
+        "count": 213704,
+        "sum_ns": 0
+      },
+      "root_leave": {
+        "count": 213701,
+        "sum_ns": 0
+      },
+      "root_update": {
+        "count": 15524,
+        "sum_ns": 0
+      },
+      "root_refill": {
+        "count": 9,
+        "sum_ns": 0
+      },
+      "world_slow": {
+        "count": 7134,
+        "sum_ns": 0
+      },
+      "world_pause": {
+        "count": 4026,
+        "sum_ns": 0
+      },
+      "world_resume": {
+        "count": 4026,
+        "sum_ns": 0
+      },
+      "scope_open": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "scope_finish": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "task_publish": {
+        "count": 800,
+        "sum_ns": 0
+      },
+      "task_execute": {
+        "count": 800,
+        "sum_ns": 0
+      },
+      "task_ready": {
+        "count": 6880,
+        "sum_ns": 0
+      },
+      "dependency_lookup": {
+        "count": 750,
+        "sum_ns": 0
+      },
+      "dependency_visible": {
+        "count": 750,
+        "sum_ns": 0
+      },
+      "queue_push": {
+        "count": 1516,
+        "sum_ns": 0
+      },
+      "queue_pop": {
+        "count": 3145,
+        "sum_ns": 0
+      },
+      "queue_remove": {
+        "count": 716,
+        "sum_ns": 0
+      },
+      "scope_find": {
+        "count": 800,
+        "sum_ns": 0
+      },
+      "execution_find": {
+        "count": 387,
+        "sum_ns": 0
+      },
+      "flow_demand": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "flow_ready_value": {
+        "count": 750,
+        "sum_ns": 0
+      },
+      "scheduler_acquire": {
+        "count": 9474,
+        "sum_ns": 60630686
+      },
+      "scheduler_release": {
+        "count": 9474,
+        "sum_ns": 0
+      },
+      "scheduler_notify": {
+        "count": 800,
+        "sum_ns": 0
+      },
+      "scheduler_wait": {
+        "count": 337,
+        "sum_ns": 0
+      },
+      "policy_notify": {
+        "count": 1516,
+        "sum_ns": 0
+      },
+      "policy_wait": {
+        "count": 3637,
+        "sum_ns": 0
+      },
+      "memory_lock": {
+        "count": 343,
+        "sum_ns": 23384
+      },
+      "world_retry": {
+        "count": 43,
+        "sum_ns": 0
+      },
+      "alloc:flow_matrix.KernelTask": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:flow_matrix.Payload": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.process.Process": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.storage.Alignment": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.storage.AlignedHeapBacking": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.SocketAddress": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.NativeSockets": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.OsTcpConnection": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.OsTcpListener": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.SocketEndpoints": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.NetworkStatus": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.Tcp": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TcpClientOptions": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TcpConnectionOptions": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TcpListenOptions": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TcpConnectionResult": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TcpListenerResult": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.network.TransferResult": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskStatus": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.Execution": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ExecutionPolicy": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.FlowScopeStart": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.FlowScopes": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RuntimeOptions": {
+        "count": 1,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RuntimeResult": {
+        "count": 1,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.Runtimes": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ScopeOptions": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskDependencies": {
+        "count": 750,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskOptions": {
+        "count": 750,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeRuntimeIdentity": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeScheduler": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeSocketJobs": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeSync": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeWorkers": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.DedicatedSlot": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ExecutionLink": {
+        "count": 800,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ExecutionRegistry": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RuntimeLink": {
+        "count": 1,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RuntimeRegistry": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RuntimeState": {
+        "count": 1,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ScopeLink": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ScopeRegistry": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.ScopeState": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.SocketJob": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskDependency": {
+        "count": 800,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskDependencyId": {
+        "count": 750,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskPrerequisite": {
+        "count": 750,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskPrerequisites": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.WorkNode": {
+        "count": 800,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.WorkQueue": {
+        "count": 5,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.WorkerLoop": {
+        "count": 8,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResult<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResults<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.TaskScope>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResult<Bool>": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResults<Bool>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.ExecutionRuntime>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.ExecutionLink>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.RuntimeState>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.WorkQueue>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.ScopeState>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.TaskDependency>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.WorkNode>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.Tasks<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.FlowOps<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<Bool>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskStartResult<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskSubmission<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.FlowValue<Int>": {
+        "count": 800,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResult<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 2400,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskResults<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.FlowCompleted<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskSubmission<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.Task<eido.stdlib.concurrency.FlowValue<Int>>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RejectedTask<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeTaskRunner<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskCell<Int>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskValues<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskStartResult<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 800,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.RejectedTask<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.NativeTaskRunner<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:eido.stdlib.concurrency.TaskCell<eido.stdlib.concurrency.FlowValue<Int>>": {
+        "count": 800,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_7F9F10EC85A6EB3084083694BA0DE994A961A316": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_AF79B5436CFBD5A6B698E6E37E79DB371CD3402D": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_200A67DEBEEA5C25D0EBB04BEAB4B07F6A80D193": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C289536ADB226D9F93F993B9435F1BCB379487D8": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C0317B231D0C5DFCB5CCCB027535E0032ED9DE01": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_B036FEEE1D563FAB723E37F3B3D4588822A93286": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_88143A01F2B0B03AFA9039AA78A9A9D95124E7B8": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_F0F3C5C02C7D391511F671B211525107B57EB972": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_DB739B5923B0A17618E71A2035064CE6CB288180": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_881276C5CC02A869B219A4925AEB474F3952887C": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_3A22D31595A3923CE7E0FD398AD72CBE49BB2246": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_B0A17679B35A5F12BAC1870D5D02CE0CC0F6189A": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_25039388584202BF4F61615CFE4E0DF9EBFE764F": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_30E01C8D52D29A955A69B0285D8D98310C8D14D5": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_32B18D70415CB9C1DADA2600C1F97AB2E5BF4F06": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_D6A38374454779DF56EE96FF2B48E85A459A5DBA": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_6DCE96C1ECBD05FAB5096DD68E8A09E8D95121C5": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_8A89EF04B4A8C428B8C9223A7014417FD8CFD8DC": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_06BDFD4BA23CBA67EB911056E1F2B49ACDD0EB0B": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_E7828FD911F8CB637BF14A59D05B2A51CD2B3096": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_657CFE99FB9AE878CF955A92165E10FFD5345E46": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_FA24A39FE9909563CDFFB7253B921AF8C827087D": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_DB633534DCAC65AF74A71009640F3897B9AE9721": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_3891D841AC0F755029FF773CCA638FCDBD7B9315": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_CFD92FA427E196D00AF5888888FF2242B488F659": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_E01968B38C09207EB6A7465E253719AF6890C2F2": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_EAF85BC39C4764648753E40C3039F8040FADA478": {
+        "count": 50,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_F0CB4B964A241E387660B584D642AF6144E95595": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_4BAA6F6A49912E64BEDD321E0EE8A51890A083FB": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_FA0B772DC4EF9479830F0E820DAB7449B01F58DF": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_3C98A8ED843E00E63D805AD746D0A439D63E616D": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_40987608FDF41F179C8C7F902063C2B8A7629B84": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_8D441198E8EED64546F14C71911C7585CEC7DCAB": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_777D9FAF6B550D0FD0B4F01AEEC3DC0F34F14354": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_BE4EBBD3EFDA874BBBE193DCFCD0E0F03DFDBAF6": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_A7C3D70C84225B417011B4145E2B5FBF837C31B4": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_BBC15A6331D95C3F5DC0324B85689A241FEAD7FF": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_70DF04A57145B4D8C06DC85F32776CC5A8AC6276": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C2F511C70717104975CAF3F91BFCB9497C465B63": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_A3CBB30355BEF81939A52878B30C15D6C1F3C4D8": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_5D8E184AB294A9FC03188657ED234611FD8B6209": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_5F14EE9349AB8818B62CAF8EB65FE65A6FC60025": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_902AE64643B8F47116B37D34CAD95B8AB60DD0AC": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_8A67B72615E338D0A5FEC8A056409F121D5796DB": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_FE1D71A8C350CBC0A87F2FAE89D7DB8233EB4C41": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C5ECCBF36CB3D466E6F7347AEA55F01197339596": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C37ED4671DCF07FACB0554358AE9F9A71CBD8AB7": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_B04F5A6C3946A7F520E7D7E9FB81D403965FCCA0": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_B5A1172451DFB420CB24A141B368EB071515D3D0": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_08E265F3B80FCBD864D04DBF2720D94AB4AFD3CF": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_9BDAB823B914122DB01DE613355FDED8C6C54F4F": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_9022BEF33D6E31C88F5EA211C1DCFF7D2BF3EDBA": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_1D253179F2846A12782652B385E65D9AAB667692": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_C60190504A499B7FC042FB66C2BF1EB283CC3C91": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_66811C3C981B653E12F9B6752B6443C8CB86F1CA": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_53DA21995087529489FBD8FFC2149B7E186E5C5F": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_B9C703C319F47ECC0884D1AB6775485FCB67C961": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_8F780721670A11B614B8EB11D009D3EE196F9D83": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_25A51FFED08F52AB11B2433BF61A632B01065E35": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_A04AF7F57B8C36663B58ACAD2C1C1C5FF95B6CC2": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_3BDBD4A4D7CDD3784C086F009590BA980FDB6710": {
+        "count": 0,
+        "sum_ns": 0
+      },
+      "alloc:@flow_adapter_A40399F60BEEA6145B59F1893845E29FF290DD26": {
+        "count": 0,
+        "sum_ns": 0
+      }
+    }
+  }
+}

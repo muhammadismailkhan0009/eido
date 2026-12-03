@@ -1,0 +1,93 @@
+function calculate(Int input) returns Int { return input * 2; }
+function sum3(Int a, Int b, Int c) returns Int { return a + b + c; }
+function delayed(Int value) returns Int {
+ Execution.sleep(5);
+ return value;
+}
+function nested(Int value) returns Int {
+ flow {
+  var a = io delayed(value);
+  var b = cpu calculate(value);
+  var c = cpu sum3(a, b, 1);
+  return c;
+ }
+}
+function exercise(ExecutionRuntime runtime) returns Int {
+ flow(runtime) {
+  var a = cpu calculate(2);
+  var b = io delayed(3);
+  var c = cpu nested(4);
+  var d = cpu sum3(a, b, c);
+  return d;
+ }
+}
+function makeBox(Int value) returns Box<Int> { return Box<Int> { value = value; }; }
+function maybe(Int value) returns Int? { if (value > 0) { return value; } return none; }
+function stringify(Int x) returns String { return "test"; }
+function consume(Int a, String b, Int? c) returns Int {
+ if c exists { return a + c; }
+ return a;
+}
+function reader() returns Reader { return Source { value = 7; }; }
+function hierarchy(ExecutionRuntime runtime, Writer writer) returns Int {
+ flow(runtime) {
+  var r = cpu reader();
+  var box = cpu makeBox(5);
+  var amount = cpu box.get();
+  var value = cpu r.read(amount);
+  var text = cpu stringify(0);
+  var missing = cpu maybe(0);
+  var result = cpu consume(value, text, missing);
+  var callback = calculate;
+  var viaRef = cpu callback(result);
+  // Mutating a deferred local replaces only its local handle.
+  var change = cpu calculate(2);
+  set change = change + 1;
+  var result2 = cpu sum3(viaRef, change, 1);
+  flow {
+   var fromOuter = cpu calculate(result2);
+   io writer.store(fromOuter);
+  }
+  var index = 0;
+  while (index < 3) {
+   set index = index + 1;
+   flow {
+    cpu writer.store(1);
+    if (index < 3) { continue; }
+    break;
+   }
+  }
+  return result2;
+ }
+}
+function policies(ExecutionRuntime runtime) returns Int {
+ flow(runtime) {
+  var a = blocking calculate(4);
+  var b = dedicated calculate(a);
+  return b;
+ }
+}
+function failureTest() returns Bool {
+ var options = RuntimeOptions.defaults();
+ options.setComputeWorkers(1); options.setIoWorkers(0); options.setBlockingWorkers(0);
+ var opened = Runtimes.create(options);
+ if opened.runtime exists {
+  var runtime = opened.runtime;
+  var effects = AtomicInts.create(0);
+  var result = Tasks<Int>.cpu(runtime, FailureBody { input = 1; effects = effects; }).join();
+  var stopped = runtime.shutdown();
+  var recorded = effects.load();
+  effects.close();
+  return result.status == TaskStatus.failed() and result.errorCode == TaskStatus.unsupported() and stopped == 0 and recorded == 0;
+ }
+ return false;
+}
+function failInChild(Int input) returns Int {
+ flow {
+  var value = io delayed(input);
+  return value;
+ }
+}
+function recordDependent(AtomicInt effects, Int input) {
+ effects.fetchAdd(input);
+}

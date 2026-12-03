@@ -1,0 +1,33 @@
+function optionalValue(Int value) returns Int? {
+ if (value > 0) { return value; }
+ return none;
+}
+function explicitRun(ExecutionRuntime runtime) returns Int {
+ var scope = FlowScopes.requireOpen(FlowScopes.open(runtime, ScopeOptions.defaults()));
+ var a = FlowOps<Int>.submitIndependent(scope, Producer { input = 2; waiting = false; }, ExecutionPolicy.compute());
+ var b = FlowOps<Int>.submitIndependent(scope, Producer { input = 5; waiting = true; }, ExecutionPolicy.io());
+ var c = FlowOps<Int?>.submitIndependent(scope, OptionalProducer { input = 0; }, ExecutionPolicy.compute());
+ var dependencies = TaskDependencySets.create();
+ if (dependencies.add(a.id()) != 0 or dependencies.add(b.id()) != 0 or dependencies.add(c.id()) != 0 or dependencies.add(a.id()) != 0 or dependencies.addIfPending(0) != 0 or dependencies.add(0) != TaskStatus.invalid()) {
+  FlowScopes.requireFinish(scope);
+  return -1;
+ }
+ var combined = FlowOps<Int>.submit(scope, JoinProducer { first = a; second = b; missing = c; }, ExecutionPolicy.compute(), dependencies);
+ var result = FlowOps<Int>.demand(combined);
+ FlowScopes.requireFinish(scope);
+ return result;
+}
+function failureCheck() returns Bool {
+ var options = RuntimeOptions.defaults();
+ options.setComputeWorkers(1);
+ options.setIoWorkers(0);
+ options.setBlockingWorkers(0);
+ var opened = Runtimes.create(options);
+ if opened.runtime exists {
+  var runtime = opened.runtime;
+  var result = Tasks<Int>.cpu(runtime, FailureTask { unused = 1; }).join();
+  var stopped = runtime.shutdown();
+  return result.status == TaskStatus.failed() and result.errorCode == TaskStatus.unsupported() and stopped == 0;
+ }
+ return false;
+}

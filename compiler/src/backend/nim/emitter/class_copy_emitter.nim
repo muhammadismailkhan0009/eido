@@ -154,7 +154,7 @@ proc renderClassCopiers*(
 ): string =
   var copyableClasses: seq[hirDeclarations.HirClass]
   for classDecl in classes:
-    if not isConcreteStorageTypeName(classDecl.sourceName):
+    if classDecl.representation.kind == vrNone and not isConcreteStorageTypeName(classDecl.sourceName):
       copyableClasses.add classDecl
 
   if copyableClasses.len == 0:

@@ -2,7 +2,7 @@ module: network
 
 sources: [.]
 
-dependencies: [storage]
+dependencies: [storage, io]
 
 adopts:
   - address.SocketAddress
@@ -19,5 +19,5 @@ adopts:
   - providers.OsTcpConnection
   - providers.OsTcpListener
 
-exports: [NetworkStatus, Tcp, TcpConnection, TcpListener]
+exports: [NetworkStatus, Tcp, TcpConnection, TcpListener, TcpStreams]
 allowsExternalImplementation: [TcpConnection, TcpListener]

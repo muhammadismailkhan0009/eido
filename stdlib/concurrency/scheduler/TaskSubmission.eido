@@ -18,11 +18,53 @@ class TaskSubmission<T> {
     var foundB = false; if b exists { set foundB = true; }
     if (not foundB) { NativeScheduler.release(); return TaskStartResult<T> { status = -7; task = none; }; }
    }
-   return TaskSubmission<T>.publish(state, body, options.policy, a, b);
+   return TaskSubmission<T>.publish(state, body, options.policy, a, b, none, false);
   }
   NativeScheduler.release(); return TaskStartResult<T> { status = -5; task = none; };
  }
 
+ function startIndependentFlow(TaskScope scope, TaskBody<T> body, Int policy) returns TaskStartResult<T> {
+  NativeScheduler.acquire();
+  var state = ScopeRegistry.find(scope.id());
+  if state exists {
+   if (state.closing or state.cancellation()) { NativeScheduler.release(); return TaskStartResult<T> { status = TaskStatus.closed(); task = none; }; }
+   if (state.owner != Execution.currentId()) { NativeScheduler.release(); return TaskStartResult<T> { status = TaskStatus.invalid(); task = none; }; }
+   if (state.active >= state.limit) { NativeScheduler.release(); return TaskStartResult<T> { status = TaskStatus.rejected(); task = none; }; }
+   return TaskSubmission<T>.publish(state, body, policy, none, none, none, true);
+  }
+  NativeScheduler.release(); return TaskStartResult<T> { status = TaskStatus.closed(); task = none; };
+ }
+ // Validate the complete dependency set while holding the publication lock.
+ // The submitted task keeps a private immutable snapshot, not the mutable builder.
+ function startAfter(TaskScope scope, TaskBody<T> body, TaskOptions options, TaskDependencies dependencies, Bool flowOwned) returns TaskStartResult<T> {
+  NativeScheduler.acquire();
+  var state = ScopeRegistry.find(scope.id());
+  if state exists {
+   if (state.closing or state.cancellation()) { NativeScheduler.release(); return TaskStartResult<T> { status = TaskStatus.closed(); task = none; }; }
+   if (state.owner != Execution.currentId()) { NativeScheduler.release(); return TaskStartResult<T> { status = TaskStatus.invalid(); task = none; }; }
+   if (state.active >= state.limit) { NativeScheduler.release(); return TaskStartResult<T> { status = TaskStatus.rejected(); task = none; }; }
+   var snapshot = TaskPrerequisites.empty();
+   var node = dependencies.first();
+   while (true) {
+    var present = false;
+    if node exists {
+     set present = true;
+     var record = state.findVisibleTask(node.taskId());
+     var found = false;
+     if record exists {
+      set found = true;
+      var entry = TaskPrerequisite { record = ref record; next = ref snapshot; };
+      set snapshot = ref entry;
+     }
+     if (not found) { NativeScheduler.release(); return TaskStartResult<T> { status = TaskStatus.invalid(); task = none; }; }
+     set node = node.nextDependency();
+    }
+    if (not present) { break; }
+   }
+   return TaskSubmission<T>.publish(state, body, options.policy, none, none, snapshot, flowOwned);
+  }
+  NativeScheduler.release(); return TaskStartResult<T> { status = TaskStatus.closed(); task = none; };
+ }
  function startRuntime(ExecutionRuntime runtime, TaskBody<T> body, Int policy) returns Task<T> {
   var state = RuntimeRegistry.find(runtime);
   if state exists {
@@ -34,20 +76,20 @@ class TaskSubmission<T> {
    var owner = ScopeState { identity = RuntimeRegistry.nextId(); owner = Execution.currentId();
     runtime = ref state; active = 0; limit = 1; cancelled = false; closing = false;
     failed = false; failure = 0; parent = none; parentTask = none; tasks = none; };
-   var started = TaskSubmission<T>.publish(owner, body, policy, none, none);
+   var started = TaskSubmission<T>.publish(owner, body, policy, none, none, none, false);
    if started.task exists { return started.task; }
    return RejectedTask<T> { status = started.status; };
   }
   return RejectedTask<T> { status = TaskStatus.closed(); };
  }
- function publish(ScopeState state, TaskBody<T> body, Int policy, TaskDependency? a, TaskDependency? b) returns TaskStartResult<T> {
+ function publish(ScopeState state, TaskBody<T> body, Int policy, TaskDependency? a, TaskDependency? b, TaskPrerequisite? prerequisites, Bool flowOwned) returns TaskStartResult<T> {
    if ((policy == 2 or policy == 3) and NativeTaskRunner<T>.canSuspend(body)) {
     NativeScheduler.release(); return TaskStartResult<T> { status = TaskStatus.unsupported(); task = none; };
    }
    var identity = RuntimeRegistry.nextId();
    var record = TaskDependency { identity = identity; done = false; next = ref state.tasks; };
    var cell = TaskCell<T> { identity = identity; policy = policy; scope = ref state; body = body;
-    done = false; cancelled = false; outcome = none; runner = 0; wakeAt = 0; record = ref record; first = ref a; second = ref b; };
+    done = false; cancelled = false; outcome = none; runner = 0; wakeAt = 0; record = ref record; first = ref a; second = ref b; prerequisites = ref prerequisites; flowOwned = flowOwned; };
    var status = state.runtime.enqueue(cell, policy);
    if (status == 0) { state.addTask(record); state.putActive(state.active + 1); NativeScheduler.release();
     return TaskStartResult<T> { status = 0; task = cell; }; }

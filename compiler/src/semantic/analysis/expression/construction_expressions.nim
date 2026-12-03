@@ -12,6 +12,8 @@ proc analyzeConstruction(
     failAt(expr.span, "unknown class '" & expr.constructionTypeRef.name & "'")
 
   let target = classes.getClass(expr.constructionTypeRef.name)
+  if target.representation.kind notin {vrNone, vrComposite}:
+    failAt(expr.span, "construct a scalar representation using Convert, Bits or a class-owned factory")
   if isConcreteStorageTypeName(target.name):
     failAt(
       expr.span,
@@ -121,7 +123,7 @@ proc analyzeConstruction(
   HirExpr(
     kind: hekConstruct,
     span: expr.span,
-    typ: target.typ,
+    typ: (if target.representation.kind == vrComposite: definedValueType(target.name, target.representation) else: target.typ),
     constructedTypeName: target.name,
     checkInvariant: target.hasInvariant,
     fields: fields

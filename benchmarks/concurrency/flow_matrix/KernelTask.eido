@@ -1,0 +1,6 @@
+class KernelTask implements TaskBody<Int> {
+ Int n; Int kind;
+ function run() returns TaskResult<Int> {
+  return TaskResults<Int>.success(work(self.n, self.kind));
+ }
+}

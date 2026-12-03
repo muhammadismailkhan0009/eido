@@ -1,0 +1,17 @@
+import eido.stdlib.resources.ResourceBody;
+import eido.stdlib.resources.ResourceGroup;
+class BufferReadBody implements ResourceBody<IoResult> {
+    OwnedByteBuffer buffer;
+    Reader reader;
+    Bool complete;
+    function run(ResourceGroup group) returns IoResult {
+        var started = self.buffer.beginLease(true);
+        if (started != 0) { return IoResult { status = started; bytesTransferred = 0; }; }
+        var registered = group.register(BufferLease { owner = ref self.buffer; released = false; });
+        if (registered != 0) {
+            self.buffer.endLease();
+            return IoResult { status = registered; bytesTransferred = 0; };
+        }
+        return self.buffer.receiveLeased(self.reader, self.complete);
+    }
+}

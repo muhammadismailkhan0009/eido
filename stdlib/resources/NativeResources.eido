@@ -1,0 +1,8 @@
+/// Private short critical sections, sharing the existing world-aware lock.
+class NativeResources {
+    native function acquire();
+    native function release();
+    native function currentId() returns Int;
+    native function pause(Int milliseconds);
+    native function reportCleanupFailure(Int status);
+}

@@ -1,0 +1,7 @@
+/// Writes report bytes accepted into the staging buffer, not durability.
+/// Flush explicitly and inspect its status before closing the resource group.
+interface BufferedWriter {
+    function writer() returns Writer;
+    function flush() returns Int;
+    function close() returns Int;
+}

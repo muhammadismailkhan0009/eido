@@ -97,6 +97,16 @@ proc expandStmt(state: var ExpansionState, stmt: var Stmt, depth = 0) =
     var generated: Stmt
     for rule in state.grammar.registeredStatementProductions():
       if rule.identity == identity:
+        if not rule.typedBlockExpand.isNil:
+          if stmt.extensionCaptures.len != 1 or not stmt.extensionCaptures[0].isBlock or
+              stmt.extensionCaptures[0].name != rule.blockCapture:
+            failAt(span, "typed block requires exactly its registered block capture")
+          # Provisional ordinary lexical projection. Never emitted: the typed
+          # transformer must produce an independently checked replacement.
+          stmt = Stmt(kind: skIf, span: span, condition: Expr(kind: ekBoolean,
+            span: span, boolValue: true), thenBranch: stmt.extensionCaptures[0].body,
+            typedRegionExpansion: rule.typedBlockExpand)
+          return
         generated = rule.expand(stmt.extensionCaptures, span)
         break
     if generated.isNil: failAt(span, "missing or empty statement transformation: " & identity)

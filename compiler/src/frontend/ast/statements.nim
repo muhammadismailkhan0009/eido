@@ -27,8 +27,22 @@ type
     of false:
       value*: Expr
 
+  ## Immutable facts for a checked lexical region. The worker receives only
+  ## request-local indices and ordinary type/call names, never compiler objects.
+  TypedRegionFact* = object
+    kind*, role*, typeName*, callableName*: string
+    binding*: int
+    children*: seq[int]
+
+  TypedRegionExpansion* = proc(body: seq[Stmt], facts: seq[TypedRegionFact],
+    span: SourceSpan): Stmt {.closure.}
+
   Stmt* = ref object
     span*: SourceSpan
+    typedRegionExpansion*: TypedRegionExpansion
+    # Contextual flow annotations are retained through ordinary source checking.
+    flowRegion*: bool
+    flowPolicy*: int # zero = ordinary statement; 1..4 = execution policy + 1
     case kind*: StmtKind
     of skVar:
       name*: string

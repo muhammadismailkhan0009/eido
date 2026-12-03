@@ -37,20 +37,22 @@ proc analyzeFieldAccess(
         "' requires an exists block before member access"
     )
 
-  if target.typ.kind != etkClass:
+  let composite = target.typ.isDefinedValue and target.typ.representation.kind == vrComposite
+  if target.typ.kind != etkClass and not composite:
     failAt(
       expr.span,
       "field access requires a class value but got " &
         target.typ.displayName
     )
 
-  if not classes.containsClass(target.typ.className):
+  let targetName = if composite: target.typ.valueName else: target.typ.className
+  if not classes.containsClass(targetName):
     failAt(
       expr.span,
-      "unknown class type '" & target.typ.className & "'"
+      "unknown class type '" & targetName & "'"
     )
 
-  let classSymbol = classes.getClass(target.typ.className)
+  let classSymbol = classes.getClass(targetName)
   for field in classSymbol.fields:
     if field.name == expr.fieldName:
       let raw = HirExpr(

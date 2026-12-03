@@ -1,0 +1,28 @@
+function extraChecks(String path) returns Int {
+    var group = ResourceGroups.create();
+    var temp = TemporaryFiles.createFile(Paths.parent(path), "fixture-", group);
+    var result = temp.status + 0;
+    if temp.handle exists {
+        var file = temp.handle;
+        var data = Storage<Byte>.allocate(2);
+        Storage<Byte>.write(data, 0, 7);
+        Storage<Byte>.write(data, 1, 8);
+        var written = file.randomWriter().writeAt(3, data);
+        if (written.status != 0 or written.bytesTransferred != 2 or file.position().value != 0 or file.size().value != 5) { set result = 60; }
+        var read = file.randomReader().readAt(3, data);
+        if (read.status != 0 or read.bytesTransferred != 2 or Storage<Byte>.read(data, 1) != 8 or file.position().value != 0) { set result = 61; }
+        var windows = false;
+        if (Process.argumentCount() > 3) { set windows = Process.argument(3) == "windows"; }
+        if (not windows) {
+            var sparse = file.randomWriter().writeAt(2147483650, data);
+            if (sparse.status != 0 or file.size().value != 2147483652 or file.position().value != 0) { set result = 66; }
+            if (file.truncate(5) != 0 or file.size().value != 5) { set result = 67; }
+        }
+        Storage<Byte>.release(data);
+    }
+    if (group.close() != 0) { return 63; }
+    if (temp.status == 0 and Files.delete(temp.path) != 0) { return 64; }
+    var folder = TemporaryFiles.createDirectory(Paths.parent(path), "directory-");
+    if (folder.status != 0 or Directories.removeEmpty(folder.value) != 0) { return 65; }
+    return result;
+}

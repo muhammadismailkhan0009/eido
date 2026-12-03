@@ -1,0 +1,4 @@
+interface DirectoryHandle {
+    function next() returns DirectoryEntry;
+    function close() returns Int;
+}

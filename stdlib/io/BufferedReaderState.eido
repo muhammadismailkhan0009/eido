@@ -1,0 +1,37 @@
+import eido.stdlib.storage.Storage;
+class BufferedReaderState implements Reader {
+    Reader source;
+    ByteBuffer buffer;
+    Int cursor;
+    Int pending;
+    function read(Storage<Byte> destination) returns IoResult {
+        var requested = Storage<Byte>.capacity(destination);
+        if (Storage<Byte>.strideBytes(destination) != 1) { return IoResult { status = IoStatus.invalidBuffer(); bytesTransferred = 0; }; }
+        if (requested == 0) { return IoResult { status = 0; bytesTransferred = 0; }; }
+        if (self.cursor >= self.buffer.length()) {
+            if (self.pending != 0) {
+                var status = self.pending + 0;
+                set self.pending = 0;
+                return IoResult { status = status; bytesTransferred = 0; };
+            }
+            var fill = self.buffer.readFrom(self.source);
+            set self.cursor = 0;
+            set self.pending = fill.status;
+            if (fill.bytesTransferred == 0) {
+                var status = self.pending + 0;
+                set self.pending = 0;
+                if (status == 0) { set status = IoStatus.noProgress(); }
+                return IoResult { status = status; bytesTransferred = 0; };
+            }
+        }
+        var copied = self.buffer.readAt(self.cursor, destination);
+        set self.cursor = self.cursor + copied.bytesTransferred;
+        if (copied.status != 0 and copied.status != IoStatus.endOfStream()) { return copied; }
+        var status = 0;
+        if (self.cursor >= self.buffer.length()) {
+            set status = self.pending;
+            set self.pending = 0;
+        }
+        return IoResult { status = status; bytesTransferred = copied.bytesTransferred; };
+    }
+}

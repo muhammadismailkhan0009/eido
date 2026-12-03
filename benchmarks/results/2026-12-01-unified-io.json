@@ -1,0 +1,31 @@
+{
+  "platform": "Linux-6.17.0-23-generic-x86_64-with-glibc2.40",
+  "repeats": 5,
+  "workload": "8 pairs of 1 MiB file copies plus 503028-iteration CPU loop; 16 MiB input/output each",
+  "measurement": "process-inclusive wall time, warmed filesystem cache, randomized paired order, checksum validation outside timing, no fsync",
+  "seconds": {
+    "seq": [
+      0.05461563599965302,
+      0.07152781300101196,
+      0.10128178500053764,
+      0.10364064799978223,
+      0.06733265100046992
+    ],
+    "flow": [
+      0.1264948740008549,
+      0.14018781000049785,
+      0.2142550080006913,
+      0.27061373900141916,
+      0.1558232940005837
+    ]
+  },
+  "median_seconds": {
+    "seq": 0.07152781300101196,
+    "flow": 0.1558232940005837
+  },
+  "expected_stdout": 20801440,
+  "sha256": {
+    "first.bin": "fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83",
+    "second.bin": "eaeaa7acca0afcaee85d7abae4d8e5033652991ea19df161cc90ceec2803342c"
+  }
+}

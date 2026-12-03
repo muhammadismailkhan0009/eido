@@ -40,6 +40,18 @@ proc analyzeComparison(
   let left = operands.left
   let right = operands.right
 
+  if left.typ == right.typ:
+    let symbol = case expr.op
+      of astExpressions.boEqual: "=="
+      of astExpressions.boNotEqual: "!="
+      of astExpressions.boLess: "<"
+      of astExpressions.boLessEqual: "<="
+      of astExpressions.boGreater: ">"
+      of astExpressions.boGreaterEqual: ">="
+      else: ""
+    let custom = customValueOperator(expr, symbol, @[left, right], classes)
+    if not custom.isNil: return custom
+
   if left.typ != right.typ or
       not left.typ.isEqualityComparable or
       not right.typ.isEqualityComparable:

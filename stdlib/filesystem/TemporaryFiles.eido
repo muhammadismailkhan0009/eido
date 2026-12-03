@@ -1,0 +1,40 @@
+import eido.stdlib.resources.ResourceGroup;
+import eido.stdlib.io.IoStatus;
+/// Creation is exclusive, not merely a random name. The group owns file
+/// closure; the caller explicitly removes temporary paths when no longer needed.
+class TemporaryFiles {
+    function createFile(String directory, String prefix, ResourceGroup group) returns TemporaryFileResult {
+        var attempt = 0;
+        while (attempt < 16) {
+            var path = NativeFiles.tempCandidate(directory, prefix);
+            if (path == "") { return TemporaryFileResult { status = IoStatus.invalidPath(); path = ""; handle = none; }; }
+            var handle = NativeFiles.tempOpen(path);
+            if (handle >= 0) {
+                var file = OsFile { descriptor = handle; access = 2; appendMode = false; busy = false; closing = false; closeStatus = 0; };
+                var registered = group.register(FileResource { handle = file; });
+                if (registered != 0) {
+                    file.close();
+                    return TemporaryFileResult { status = registered; path = path; handle = none; };
+                }
+                return TemporaryFileResult { status = 0; path = path; handle = file; };
+            }
+            if (handle == IoStatus.cancelled()) { return TemporaryFileResult { status = handle; path = path; handle = none; }; }
+            if (handle != IoStatus.alreadyExists()) { return TemporaryFileResult { status = handle; path = ""; handle = none; }; }
+            set attempt = attempt + 1;
+        }
+        return TemporaryFileResult { status = IoStatus.alreadyExists(); path = ""; handle = none; };
+    }
+    function createDirectory(String directory, String prefix) returns PathResult {
+        var attempt = 0;
+        while (attempt < 16) {
+            var path = NativeFiles.tempCandidate(directory, prefix);
+            if (path == "") { return PathResult { status = IoStatus.invalidPath(); value = ""; }; }
+            var status = NativeFiles.tempDirectory(path);
+            if (status == 0) { return PathResult { status = 0; value = path; }; }
+            if (status == IoStatus.cancelled()) { return PathResult { status = status; value = path; }; }
+            if (status != IoStatus.alreadyExists()) { return PathResult { status = status; value = ""; }; }
+            set attempt = attempt + 1;
+        }
+        return PathResult { status = IoStatus.alreadyExists(); value = ""; };
+    }
+}

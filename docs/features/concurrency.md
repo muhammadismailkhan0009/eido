@@ -4,7 +4,7 @@ Status: approved design (2026-11-27); implementation in progress. The API below 
 
 ## Architecture and semantics
 
-- Ordinary calls preserve sequential evaluation order; concurrency begins only at explicit task submission. Suspension is inferred and transparent, not implicit parallelization. No new keywords, lambdas or exception system.
+- Ordinary calls preserve sequential evaluation order; concurrency begins only at explicit task submission. Suspension is inferred and transparent, not implicit parallelization. The later contextual flow notation is described below; there is still no general exception system.
 - Compiler: infer suspension transitively after specialization and interface resolution, lower suspendable HIR into stackless continuations; normalize expressions, construct CFG, compute live slots, preserve receivers, locals, call/return, loops, contracts, and cleanup. Directly compile non-suspending functions. Generated typed entry/resume bridge; no public integer-to-code-pointer operation. Initially Nim pass, independent of backend-specific scheduling, eligible for future Eido migration.
 - Eido runtime: Storage-backed frames/task records, scheduling, bounded queues, logical context identity, wait registration, monotonic timers, cancellation, structured lifetimes, dependency graph. Portable native provider: Nim threads, atomics, locks/conditions, clock and socket selectors; no direct Linux-specific syscalls. OS-thread scheduling and stackless scheduling remain distinct capabilities.
 - Compiler policy-neutral memory lifecycle integration; preserve custom memory policy selection. Eido implements policy/orchestration, not Nim GC. Target Linux, Windows, macOS; do not advertise untested target support.
@@ -471,3 +471,100 @@ do not claim production performance acceptance.
 **Policy update (2026-11-29):** the bundled reference-counting policy has been
 removed. GC is the sole bundled automatic policy. Earlier RC test and benchmark
 results above are historical; custom policy support remains available.
+
+
+## Structured flow regions — implemented (2026-11-29)
+
+Flow is the high-level, opt-in notation over the existing typed concurrency scheduler.
+Unlike the optional library-defined task-body spawn expression, the compiler recognizes
+flow regions directly and lowers their checked calls to ordinary HIR adapters. It does
+not infer parallelism from unmarked calls, create an implicit runtime, or change public
+function/interface signatures.
+
+```eido
+flow(runtime) {
+    var user = io fetchUser(id);
+    var orders = io fetchOrders(id);
+    var report = cpu generateReport(user, orders);
+    var document = cpu render(report);
+    io save(document);
+}
+```
+
+- A region opens a structured scope on the supplied execution runtime; a nested
+  `flow { ... }` inherits the active lexical or executing task's runtime.
+  No active runtime is an invalid-operation failure. Explicit regions can also use
+  another runtime. The policies are contextual: `cpu`, `io`, `blocking`, and
+  `dedicated` mark a local initializer or standalone function/method call, not an
+  arbitrary expression. Existing functions with these names remain callable.
+- A deferred local has its original source result type. Direct deferred arguments
+  and receivers, including field projections and optional/interface conversions,
+  form readiness edges. Heterogeneous predecessors are supported; repeated edges
+  are deduplicated, and completed replacements do not create edges. Only earlier
+  submissions in the same lexical scope or a same-owner ancestor can be
+  prerequisites. The scheduler snapshots the readiness set and schedules only
+  after predecessors complete, rather than occupying workers waiting for them.
+- Ordinary statements and argument evaluation remain sequential. A concrete use
+  of a deferred value demands its result; a CPS-capable CPU/I/O task can suspend
+  until ready. Compound expressions and nested ordinary calls inside submission
+  arguments are evaluated by the submitting continuation, not automatically
+  extracted into a new task. Plain reassignment of a deferred local replaces
+  the local handle with an already-completed value; previously submitted consumers
+  keep their captured handles.
+- Receivers/arguments use ordinary checked conversions and capture values at
+  submission, except deferred dependencies. Functions, function references,
+  static/instance/interface dispatch and instantiated generic classes retain their
+  ordinary typing and ownership. Shared mutable objects still require explicit
+  coordination; raw Storage cannot cross a flow capture/result boundary.
+  An optional successful value is boxed separately from task failure, including
+  a successful absent value. Standalone void calls participate in scope draining.
+- Normal exit, return, and loop control leaving the region drain all applicable
+  scopes. Return values are evaluated before draining. A failing child cancels
+  its scope; faults/cancellation propagate through nested structured regions.
+  The original failure code is preserved when sibling cancellation follows a
+  failure. Internal faults are translated to TaskResult at existing task
+  boundaries; unhandled root faults print a diagnostic, shut down runtimes,
+  and exit nonzero. This is private runtime fault propagation, not user-visible
+  catch syntax or a general mechanism for recovering arbitrary native defects.
+- Existing CPU/I/O CPS suspension is reused. Blocking/dedicated tasks must not
+  invoke suspendable code, as in the lower-level API. The default scope child
+  limit and runtime admission limits still apply. The lower-level Tasks/Scopes,
+  synchronization primitives, channels and optional syntax providers remain.
+- Independent submissions bypass dependency-list creation. The general dependency
+  path uses an immutable prerequisite snapshot. The compiler specializes only
+  result types discovered in the checked source and generates typed adapter
+  classes before CPS, memory and backend analysis. Flow-specific editor
+  navigation/source-level deferred-local presentation is not yet verified.
+
+### Verification
+
+Run `EIDO_TEST_FILTER="Concurrency flow" nimble test` for the end-to-end
+fixtures. The integration suite checks nested inheritance with one CPU worker,
+heterogeneous dependencies (including optional absence), method/interface
+dispatch, function references, generic receivers, mutable locals, loop exits,
+void work, all four execution policies, task-boundary fault propagation and
+nonzero root-failure exit.
+
+The reproducible timer benchmark is
+`python3 benchmarks/concurrency/flow.py --cli /path/to/release/eido --output report.json`.
+On Linux, seven alternating measured runs (one warmup) returned identical
+result 24. Median sequential 206.9 ms; flow 107.2 ms; 1.93x elapsed-time
+speedup with one I/O worker and two CPU workers. The test overlaps two
+100 ms waits and includes runtime startup/shutdown; it does not establish
+CPU throughput or general scheduler overhead. Raw samples are in
+`benchmarks/results/2026-11-29-flow-timers.json`.
+Native Windows/macOS execution of the new flow path remains unverified.
+
+## Syntax-free lexical scope/dependency operations (migration foundation)
+
+FlowScopes, FlowOps<T>, TaskDependencies and TaskDependencySets are exposed
+through the SDK for the planned Eido syntax provider. The explicit test
+tests/integration/flow_explicit uses these APIs without any custom syntax.
+TaskDependencySets.create returns an opaque caller-serialized builder;
+add validates positive IDs, addIfPending accepts completed token zero,
+and an immutable cursor exposes IDs, not scheduler records. Submission
+validates visibility and snapshots completion records. Pair scope open with
+requireFinish; demand waits normally; readyValue is only for a dependency
+already proven ready by the task admission mechanism. These are expert
+lexical primitives, not automatic cleanup for arbitrary misuses. The existing
+hardcoded flow compiler path remains pending full migration.

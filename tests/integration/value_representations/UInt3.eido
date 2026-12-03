@@ -1,0 +1,7 @@
+class UInt3 {
+    representation {
+        var shape = Representation.create();
+        shape.unsignedInteger(3);
+        return shape;
+    }
+}

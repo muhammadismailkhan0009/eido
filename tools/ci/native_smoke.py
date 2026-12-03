@@ -18,6 +18,8 @@ CASES = (
     ("concurrency_tasks", "0", []),
     ("concurrency_sync", "0", []),
     ("concurrency_tcp", "0", []),
+    ("unified_io", "0", []),
+    ("unified_files", "0", []),
     ("sdk_syntax", "48", TRUST),
     ("function_references", "109", []),
 )
@@ -55,7 +57,11 @@ def main():
             executable = directory / (name + EXE)
             # Omit --memory: verify the SDK's default policy, not an override.
             invoke([cli, "build", manifest, "-o", executable, *trust], args.timeout)
-            actual = invoke([executable], args.timeout)
+            fixture_args = []
+            if name == "unified_files":
+                fixture_args = [directory / "sequential-ü.bin", directory / "first.bin",
+                                directory / "second.bin", "windows" if os.name == "nt" else "posix"]
+            actual = invoke([executable, *fixture_args], args.timeout)
             if actual != expected:
                 raise RuntimeError(f"{name}: expected {expected!r}, got {actual!r}")
             print(f"PASS {name}: {actual}", flush=True)

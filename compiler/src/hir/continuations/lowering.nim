@@ -357,7 +357,7 @@ proc lowerContinuation*(meth: HirMethod, summary: SuspensionSummary,
   b.graph.ensureResultSlot = meth.ensureResultLocalId.value
   b.graph.invariantReceiverSlot = -1
   if meth.kind == mkInstance:
-    b.recordSlot(meth.receiverLocalId.value, "receiver", meth.ownerType)
+    b.recordSlot(meth.receiverLocalId.value, "receiver", meth.methodReceiverType)
     if enforceInvariant: b.graph.invariantReceiverSlot = meth.receiverLocalId.value
   for p in meth.parameters: b.recordSlot(p.localId.value, p.sourceName, p.typ)
   for clause in meth.inheritedRequires: b.graph.requires.add clause.expr

@@ -1,0 +1,6 @@
+class ValueBox<T> {
+    T value;
+    function read() returns T {
+        return self.value;
+    }
+}

@@ -11,7 +11,7 @@ import ../../project/model
 import ../../types/model
 import ../../types/function_result
 import ../../types/method_kind
-import ../../types/storage
+import ../../types/[storage, numeric]
 import ../effects/inference
 import ../effects/contract_validation
 import ../symbols/ids
@@ -21,6 +21,7 @@ import ../symbols/model
 import ../symbols/nominals
 import ../symbols/functions
 import class_analysis
+import representation_analysis
 import layout_analysis
 import layout_selection_analysis
 import interface_analysis
@@ -29,6 +30,8 @@ import method_analysis
 import function_analysis
 import storage_result_provenance
 import storage_static_reservations
+import flow_lowering
+import ../../frontend/ast/type_references
 
 ## Rejects unsupported nominal/optional values at the initial native ABI boundary.
 proc validateNativeSignature(
@@ -44,6 +47,12 @@ proc validateNativeSignature(
     var valid = parameterTypes.len == 1
     if valid:
       case sourceFunction.name
+      of "runDirect":
+        valid = parameterTypes[0].kind == etkInterface and not parameterTypes[0].isOptional and
+          parameterTypes[0].interfaceName.startsWith("eido.stdlib.concurrency.TaskBody<") and
+          functionResult.kind == frSingle and functionResult.typ.kind == etkClass and
+          not functionResult.typ.isOptional and
+          functionResult.typ.className.startsWith("eido.stdlib.concurrency.TaskResult<")
       of "begin", "canSuspend":
         valid = parameterTypes[0].kind == etkInterface and not parameterTypes[0].isOptional and
           parameterTypes[0].interfaceName.startsWith("eido.stdlib.concurrency.TaskBody<") and
@@ -51,7 +60,7 @@ proc validateNativeSignature(
           functionResult.typ == (if sourceFunction.name == "begin": etInt else: etBool)
       of "step", "ready", "pollIo", "hasJob":
         valid = parameterTypes[0] == etInt and functionResult.kind == frSingle and functionResult.typ == etBool
-      of "wakeAt", "takeJob":
+      of "wakeAt", "takeJob", "faultStatus", "faultCode":
         valid = parameterTypes[0] == etInt and functionResult.kind == frSingle and functionResult.typ == etInt
       of "outcome":
         valid = parameterTypes[0] == etInt and functionResult.kind == frSingle and
@@ -63,6 +72,10 @@ proc validateNativeSignature(
     if not valid: failAt(sourceFunction.span, "invalid internal typed task runner")
     return
   if typedTaskValue:
+    if sourceFunction.name == "unreachable":
+      if parameterTypes.len != 0 or functionResult.kind != frSingle:
+        failAt(sourceFunction.span, "invalid internal unreachable-value bridge")
+      return
     if parameterTypes.len != 1 or functionResult.kind != frSingle or
         functionResult.typ != parameterTypes[0]:
       failAt(sourceFunction.span, "invalid internal typed payload bridge")
@@ -143,13 +156,14 @@ proc lowerInterface(
   )
 
 ## Collects declarations in dependency-safe passes, then analyzes callable bodies.
-proc analyzeProgram*(
+proc analyzeProgramPass(
   program: astProgram.Program,
   target: ProjectTarget = ptExecutable,
-  captureValidator: TypedCaptureValidator = nil
+  captureValidator: TypedCaptureValidator = nil,
+  extraTypes: seq[TypeRef] = @[]
 ): hirProgram.HirProgram =
   let layoutSelections = analyzeLayoutSelections(program)
-  let specializedProgram = specializeGenericClasses(program)
+  let specializedProgram = specializeGenericClasses(program, extraTypes)
   let privateHelpers = initPrivateHelpers(specializedProgram.functions.len)
   validateStaticStorageReservations(specializedProgram)
   var symbols = initNominalSymbols()
@@ -187,6 +201,7 @@ proc analyzeProgram*(
       name: sourceClass.name,
       moduleName: sourceClass.moduleName,
       typ: classType(sourceClass.name),
+      representation: representationOf(sourceClass),
       implements: implementedInterfaces,
       hasInvariant: sourceClass.invariants.len > 0,
       fields: @[],
@@ -194,6 +209,8 @@ proc analyzeProgram*(
       methods: @[],
       span: sourceClass.span
     )
+
+  resolveCompositeRepresentations(specializedProgram.classes, symbols)
 
   # Pass 3: resolve interface inheritance and direct method contracts.
   validateInterfaceInheritance(specializedProgram.interfaces, symbols)
@@ -240,7 +257,8 @@ proc analyzeProgram*(
 
       let methodResult = resolveFunctionResult(sourceMethod.result, symbols)
       if sourceMethod.isNative and
-          not isConcreteStorageTypeName(sourceClass.name):
+          not isConcreteStorageTypeName(sourceClass.name) and
+          not (sourceClass.span.embeddedSdk and numericSdkFamily(sourceClass.name).len > 0):
         validateNativeSignature(
           sourceMethod,
           parameterTypes,
@@ -249,20 +267,22 @@ proc analyzeProgram*(
             sourceMethod.name == "start" and sourceMethod.span.embeddedSdk,
           sourceClass.name == "eido.stdlib.concurrency.NativeRuntimeIdentity" and
             sourceMethod.name == "identity" and sourceMethod.span.embeddedSdk,
-          sourceClass.name.startsWith("eido.stdlib.concurrency.TaskValues<") and
-            sourceMethod.name in ["present", "optional"] and sourceMethod.span.embeddedSdk,
+          ((sourceClass.name.startsWith("eido.stdlib.concurrency.TaskValues<") and
+            sourceMethod.name in ["present", "optional", "unreachable"]) or
+            (sourceClass.name.startsWith("eido.stdlib.resources.ResourceValues<") and
+            sourceMethod.name == "present")) and sourceMethod.span.embeddedSdk,
           sourceClass.name.startsWith("eido.stdlib.concurrency.NativeTaskRunner<") and
-            sourceMethod.name in ["begin", "canSuspend", "step", "wakeAt", "ready", "pollIo", "takeJob", "hasJob", "rejectJob", "outcome", "release"] and
+            sourceMethod.name in ["begin", "runDirect", "faultStatus", "faultCode", "canSuspend", "step", "wakeAt", "ready", "pollIo", "takeJob", "hasJob", "rejectJob", "outcome", "release"] and
             sourceMethod.span.embeddedSdk
         )
 
       let storageResultProvenance =
         if isConcreteStorageTypeName(sourceClass.name):
           case sourceMethod.name
-          of "allocate", "allocateRaw", "reserveAt",
+          of "allocate", "allocateRaw", "allocateBits", "allocatePacked", "reserveAt",
               StorageInternalFromRaw, StorageInternalRaw:
             svpOwned
-          of "borrowAddress", "view", "viewAt", "slice":
+          of "borrowAddress", "view", "viewAt", "viewBits", "slice":
             svpBorrowed
           else:
             svpNotStorage
@@ -283,6 +303,7 @@ proc analyzeProgram*(
       )
       inc nextMethodId
 
+    validateRepresentationMethods(classSymbol)
     symbols.addClass classSymbol
 
   # Private adapters are ordinary checked class implementations, but never
@@ -411,6 +432,17 @@ proc analyzeProgram*(
     mainFunctionId: mainId
   )
 
-  let contractSafety = inferContractSafety(analyzedProgram)
-  validateContractSafety(analyzedProgram, contractSafety)
   analyzedProgram
+
+## Type check the original program, instantiate only the needed task result
+## specializations, then lower explicit concurrency before effect validation.
+proc analyzeProgram*(program: astProgram.Program, target: ProjectTarget = ptExecutable,
+    captureValidator: TypedCaptureValidator = nil): hirProgram.HirProgram =
+  result = analyzeProgramPass(program, target, captureValidator)
+  let discovered = flowSeeds(result)
+  if discovered.hasFlow:
+    if discovered.types.len > 0:
+      result = analyzeProgramPass(program, target, captureValidator, discovered.types)
+    result.lowerFlows()
+  let contractSafety = inferContractSafety(result)
+  validateContractSafety(result, contractSafety)

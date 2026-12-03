@@ -1,0 +1,37 @@
+function main() returns Int {
+    var path = Process.argument(0);
+    var first = Process.argument(1);
+    var second = Process.argument(2);
+    var group = ResourceGroups.create();
+    if (writeData(path, 7, group) != 7) { group.close(); return 1; }
+    if (readData(path, group) != 0) { group.close(); return 2; }
+    var duplicate = Files.open(path, FileOptions.createNew(), group);
+    if (duplicate.status != -22) { group.close(); return 3; }
+    var options = RuntimeOptions.defaults();
+    options.setComputeWorkers(1);
+    options.setIoWorkers(1);
+    options.setBlockingWorkers(1);
+    var opened = Runtimes.create(options);
+    if opened.runtime exists {
+        var runtime = opened.runtime;
+        var outcome = concurrentFiles(runtime, first, second, group);
+        var stopped = runtime.shutdown();
+        var cleaned = group.close();
+        if (outcome != 24 or stopped != 0 or cleaned != 0) { return 4; }
+        var written = Files.writeText(second, "Grüße Eido", FileOptions.createOrTruncate());
+        if (written.status != 0) { return 6; }
+        var text = Files.readText(second, 64);
+        if (text.status != 0 or text.value != "Grüße Eido" or text.bytesTransferred != 12) { return 7; }
+        var limited = Files.readText(second, 2);
+        if (limited.status != -20) { return 8; }
+        var directories = directoryChecks(path, first, second);
+        if (directories != 0) { return directories; }
+        var extra = extraChecks(path);
+        if (extra != 0) { return extra; }
+        var missing = missingPoolCheck(path);
+        if (missing != 0) { return missing; }
+        return cancelChecks(path);
+    }
+    group.close();
+    return 5;
+}

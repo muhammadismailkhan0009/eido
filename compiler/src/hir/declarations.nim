@@ -47,6 +47,7 @@ type
     case kind*: MethodKind
     of mkInstance:
       receiverLocalId*: LocalId
+      receiverRepresentation*: ValueRepresentation
     of mkStatic:
       discard
 
@@ -84,6 +85,7 @@ type
     bodySource*: string
 
   HirClass* = object
+    representation*: ValueRepresentation
     compilerPrivate*: bool
     span*: SourceSpan
     sourceName*: string
@@ -107,3 +109,10 @@ type
     ensures*: seq[HirExpr]
     ensureResultLocalId*: LocalId
     body*: seq[HirStmt]
+
+
+## Owner remains nominal for method identity; receiver is a value when declared.
+proc methodReceiverType*(meth: HirMethod): EidoType =
+  if meth.kind == mkInstance and meth.receiverRepresentation.kind != vrNone:
+    definedValueType(meth.ownerType.className, meth.receiverRepresentation)
+  else: meth.ownerType

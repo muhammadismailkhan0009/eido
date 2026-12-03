@@ -1,0 +1,6 @@
+// Caller-owned dependency builder. Implementations are closed to this module.
+interface TaskDependencies {
+ function add(Int identity) returns Int;
+ function addIfPending(Int identity) returns Int;
+ function first() returns TaskDependencyCursor?;
+}

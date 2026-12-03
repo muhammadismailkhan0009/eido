@@ -1,0 +1,11 @@
+class FailureBody implements TaskBody<Int> {
+ Int input;
+ AtomicInt effects;
+ function run() returns TaskResult<Int> {
+  flow {
+   var value = cpu failInChild(self.input);
+   cpu recordDependent(self.effects, value);
+   return TaskResults<Int>.success(value);
+  }
+ }
+}

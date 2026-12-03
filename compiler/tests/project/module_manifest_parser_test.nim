@@ -103,7 +103,7 @@ suite "Module manifest parsing":
 
     check manifest.name == "stdlib"
     check manifest.sources.len == 0
-    check manifest.children.len == 10
+    check manifest.children.len == 13
     check manifest.children[0].name == "process"
     check manifest.children[1].name == "io"
     check manifest.children[2].name == "storage"
@@ -114,16 +114,58 @@ suite "Module manifest parsing":
     check manifest.children[7].name == "network"
     check manifest.children[8].name == "concurrency"
     check manifest.children[9].name == "syntax"
+    check manifest.children[10].name == "resources"
+    check manifest.children[11].name == "filesystem"
+    check manifest.children[12].name == "numeric"
     check manifest.dependencies.len == 0
     check manifest.exports == @[
       "process.Process",
+      "resources.Resource",
+      "resources.ResourceGroup",
+      "resources.ResourceGroups",
+      "resources.ResourceBody",
+      "resources.Resources",
+      "filesystem.Files",
+      "filesystem.FileHandle",
+      "filesystem.Paths",
+      "filesystem.Directories",
+      "filesystem.DirectoryHandle",
+      "filesystem.TemporaryFiles",
       "io.Console",
+      "io.Reader",
+      "io.Writer",
+      "io.Seekable",
+      "io.RandomReader",
+      "io.RandomWriter",
+      "io.Flushable",
+      "io.SeekOrigin",
+      "io.IoStatus",
+      "io.Streams",
+      "io.ByteBuffer",
+      "io.ByteBuffers",
+      "io.MemoryStreams",
+      "io.BufferedReaders",
+      "io.BufferedWriter",
+      "io.BufferedWriters",
       "storage.Storage",
       "storage.Alignment",
+      "numeric.Convert",
+      "numeric.Bits",
+      "numeric.BitCast",
+      "numeric.Rounding",
+      "numeric.Int32",
+      "numeric.UInt8",
+      "numeric.UInt16",
+      "numeric.UInt32",
+      "numeric.UInt64",
+      "numeric.Float32",
       "collections.Array",
       "collections.Arrays",
       "network.NetworkStatus",
-      "network.Tcp", "network.TcpConnection", "network.TcpListener",
+      "network.Tcp",
+      "network.TcpConnection",
+      "network.TcpListener",
+      "network.TcpStreams",
       "concurrency.AtomicInt",
       "concurrency.AtomicInts",
       "concurrency.AtomicBool",
@@ -157,7 +199,11 @@ suite "Module manifest parsing":
       "concurrency.Mapper",
       "concurrency.Combiner",
       "concurrency.Maps",
-      "concurrency.Combinations"
+      "concurrency.Combinations",
+      "concurrency.FlowOps",
+      "concurrency.FlowScopes",
+      "concurrency.TaskDependencies",
+      "concurrency.TaskDependencySets"
     ]
     check manifest.provides.len == 0
     check manifest.adopts.len == 0

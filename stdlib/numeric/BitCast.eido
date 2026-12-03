@@ -1,0 +1,3 @@
+class BitCast<S, T> {
+    native function convert(S value) returns T;
+}

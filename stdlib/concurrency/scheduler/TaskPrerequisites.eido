@@ -1,0 +1,3 @@
+class TaskPrerequisites {
+ function empty() returns TaskPrerequisite? { return none; }
+}

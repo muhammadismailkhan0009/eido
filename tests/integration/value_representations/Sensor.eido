@@ -1,0 +1,6 @@
+class Sensor {
+    UInt6 temperature;
+    UInt6 humidity;
+    function temperatureValue() returns UInt6 { return self.temperature; }
+    function humidityValue() returns UInt6 { return self.humidity; }
+}

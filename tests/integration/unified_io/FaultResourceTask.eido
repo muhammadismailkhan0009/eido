@@ -1,0 +1,7 @@
+class FaultResourceTask implements TaskBody<Int> {
+    AtomicInt sequence;
+    function run() returns TaskResult<Int> {
+        var result = Resources<Int>.run(FaultResourceBody { sequence = self.sequence; });
+        return TaskResults<Int>.success(result.value);
+    }
+}

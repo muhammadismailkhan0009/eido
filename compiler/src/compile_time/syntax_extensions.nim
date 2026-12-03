@@ -1,6 +1,6 @@
 ## Authorized build-machine syntax worker sessions and validated expression
 ## recipes. No extension-specific code is emitted into target programs.
-import std/[json, os, osproc, tempfiles, monotimes, times, tables, strutils, sets, algorithm]
+import std/[sequtils, json, os, osproc, tempfiles, monotimes, times, tables, strutils, sets, algorithm]
 import host
 import ../project/model
 import ../project/modules/model as moduleModel
@@ -358,7 +358,7 @@ proc instantiateQuotation(text: string, splices: Table[string, Expr], provider: 
 ## Generated local keys are in a compiler-only namespace that source lexing
 ## cannot express. The semantic analyzer assigns ordinary unique LocalIds.
 proc applyRecipe(response: JsonNode, captures: seq[GrammarCapture], invocationSpan: SourceSpan,
-    identity: string, typed: bool = false, declaration: bool = false, provider: string = "", typeExpansion: bool = false): RecipeNode =
+    identity: string, typed: bool = false, declaration: bool = false, provider: string = "", typeExpansion: bool = false, typedBlock: bool = false): RecipeNode =
   let span = invocationSpan.withExpansionOrigin(if provider.len == 0: identity else: provider & "." & identity)
   var nodes: seq[RecipeNode]
   for capture in captures:
@@ -401,6 +401,10 @@ proc applyRecipe(response: JsonNode, captures: seq[GrammarCapture], invocationSp
     source.name
   for item in recipe:
     let kind = item.stringField("kind")
+    if typedBlock and kind notin ["integer", "boolean", "floating", "string", "binary", "unary",
+        "symbol", "reference", "variable", "assignment", "returnValue", "returnVoid",
+        "emptyBlock", "blockOf", "concatBlocks", "ifElse"]:
+      raise newException(ValueError, "typed block recipe cannot introduce unchecked names or calls: " & kind)
     if typed and kind notin ["integer", "boolean", "floating", "string", "binary", "unary",
         "helperParameter", "privateFunction", "helperCall", "adapterArgument", "privateAdapter", "adapterResult", "withResultField", "scopedAdapter"]:
       raise newException(ValueError, "typed expansion cannot introduce new names, calls or declarations: " & kind)
@@ -771,6 +775,41 @@ proc statementExpansion(worker: SyntaxWorker, rule: string): StatementExpansion 
     except CatchableError as error:
       failAt(span, "statement expansion " & worker.provider & "." & rule & ": " & error.msg)
 
+## Recheck return-last shape after a typed recipe has inserted captured blocks.
+proc validateTypedBlockShape(body: seq[Stmt]) =
+  for i, stmt in body:
+    if stmt.kind == skReturn and i != body.high:
+      failAt(stmt.span, "generated return must end its containing block")
+    case stmt.kind
+    of skIf:
+      validateTypedBlockShape(stmt.thenBranch)
+      validateTypedBlockShape(stmt.elseBranch)
+    of skWhile: validateTypedBlockShape(stmt.body)
+    of skFor: validateTypedBlockShape(stmt.forBody)
+    of skExists: validateTypedBlockShape(stmt.existsBody)
+    else: discard
+
+## Transform one checked block through a bounded, ordinary statement recipe.
+proc typedBlockExpansion(worker: SyntaxWorker, rule, captureName: string): TypedRegionExpansion =
+  result = proc(body: seq[Stmt], facts: seq[TypedRegionFact], span: SourceSpan): Stmt =
+    try:
+      let captures = @[GrammarCapture(name: captureName, isBlock: true, body: body)]
+      let request = %*{"kind": "expand", "rule": rule, "operands": [
+        {"kind": "block", "capture": captureName}], "statement": true,
+        "typed": false, "regionFacts": facts, "path": span.sourcePath,
+        "start": span.startOffset, "end": span.endOffset}
+      let response = worker.exchange(request)
+      let generated = applyRecipe(response, captures, span, rule,
+        provider = worker.provider, typedBlock = true)
+      # The bounded slice preserves the enclosing lexical scope and cannot
+      # introduce a new loop barrier around captured break/continue statements.
+      if generated.kind != rnStatement or generated.statement.kind != skIf:
+        raise newException(ValueError, "typed block must produce a lexical conditional wrapper")
+      validateTypedBlockShape(@[generated.statement])
+      generated.statement
+    except CatchableError as error:
+      failAt(span, "typed block expansion " & worker.provider & "." & rule & ": " & error.msg)
+
 ## Generate a declaration only before module qualification and specialization.
 proc declarationExpansion(worker: SyntaxWorker, rule: string): DeclarationExpansion =
   result = proc(captures: seq[GrammarCapture], span: SourceSpan): Program =
@@ -839,6 +878,14 @@ proc registerRules(registry: OperatorRegistry, provider: string, worker: SyntaxW
       group: qualifiedGroup(provider, rule.stringField("group")),
       associativity: Associativity(assoc), expand: worker.expansion(identity)))
 
+## Region declarations and restrictions are provider-local identities.
+proc qualifiedRegion(record: JsonNode, provider: string): string =
+  if not record.hasKey("region"): return ""
+  let name = record.stringField("region")
+  if name.len == 0 or name.len > 128 or name.anyIt(it notin {'a'..'z', 'A'..'Z', '0'..'9', '_'}):
+    raise newException(ValueError, "invalid lexical grammar region name")
+  provider & "." & name
+
 ## Decode a backwards-only declarative pattern arena and install namespaced
 ## categories and expression productions before sealing the consumer registry.
 proc registerProductions(registry: OperatorRegistry, provider: string, worker: SyntaxWorker) =
@@ -870,7 +917,7 @@ proc registerProductions(registry: OperatorRegistry, provider: string, worker: S
       if handle <= 0 or handle > patterns.len.int64:
         raise newException(ValueError, "invalid grammar child handle")
       children.add patterns[int(handle - 1)]
-    patterns.add GrammarPattern(kind: kind, text: text, children: children)
+    patterns.add GrammarPattern(kind: kind, text: text, region: qualifiedRegion(item, provider), children: children)
   ## Resolve a registered category/production root in the completed arena.
   proc root(record: JsonNode): GrammarPattern =
     let handle = record.intField("pattern")
@@ -889,7 +936,7 @@ proc registerProductions(registry: OperatorRegistry, provider: string, worker: S
       if typed.kind != JBool: raise newException(ValueError, "invalid typed production flag")
       if typed.getBool():
         var rule = ProductionRule(identity: provider & "." & identity,
-          pattern: root(item), typedExpand: worker.typedProductionExpansion(identity))
+          pattern: root(item), region: qualifiedRegion(item, provider), typedExpand: worker.typedProductionExpansion(identity))
         if item.hasKey("scope"):
           let scope = item.field("scope")
           rule.scoped = true
@@ -900,10 +947,16 @@ proc registerProductions(registry: OperatorRegistry, provider: string, worker: S
         registry.addProduction(rule)
       else:
         registry.addProduction(ProductionRule(identity: provider & "." & identity,
-          pattern: root(item), expand: worker.productionExpansion(identity)))
+          pattern: root(item), region: qualifiedRegion(item, provider), expand: worker.productionExpansion(identity)))
     of "statement":
       registry.addStatementProduction(StatementProductionRule(identity: provider & "." & identity,
-        pattern: root(item), expand: worker.statementExpansion(identity)))
+        pattern: root(item), region: qualifiedRegion(item, provider), expand: worker.statementExpansion(identity)))
+    of "typedBlock":
+      let body = item.stringField("body")
+      if body.len == 0 or body.len > 128: raise newException(ValueError, "invalid typed block capture")
+      registry.addStatementProduction(StatementProductionRule(identity: provider & "." & identity,
+        pattern: root(item), region: qualifiedRegion(item, provider), blockCapture: body,
+        typedBlockExpand: worker.typedBlockExpansion(identity, body)))
     of "type":
       registry.addTypeProduction(TypeProductionRule(identity: provider & "." & identity,
         pattern: root(item), expand: worker.typeProductionExpansion(identity)))

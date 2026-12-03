@@ -1,0 +1,2 @@
+module: one_billion_rows
+sources: [.]

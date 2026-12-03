@@ -11,13 +11,16 @@ proc analyzeConditional(
   functionResult: FunctionResult,
   loopDepth: int
 ): hirStatements.HirStmt =
-  let condition = analyzeExprExpected(
-    stmt.condition,
-    etBool,
-    locals,
-    functions,
-    classes
-  )
+  var condition: HirExpr
+  if stmt.flowRegion:
+    const runtimeName = "eido.stdlib.concurrency.ExecutionRuntime"
+    if not classes.containsInterface(runtimeName):
+      failAt(stmt.span, "flow requires the concurrency SDK")
+    if not stmt.condition.isNil:
+      condition = analyzeExprExpected(stmt.condition, interfaceType(runtimeName),
+        locals, functions, classes)
+  else:
+    condition = analyzeExprExpected(stmt.condition, etBool, locals, functions, classes)
 
   let thenBranch = analyzeScopedStatementBlock(
     stmt.thenBranch,
@@ -104,7 +107,8 @@ proc stmtAlwaysReturns*(stmt: hirStatements.HirStmt): bool =
   of hskReturn:
     true
   of hskIf:
-    stmt.elseBranch.len > 0 and
+    if stmt.flowRegion: blockAlwaysReturns(stmt.thenBranch)
+    else: stmt.elseBranch.len > 0 and
       blockAlwaysReturns(stmt.thenBranch) and
       blockAlwaysReturns(stmt.elseBranch)
   else:

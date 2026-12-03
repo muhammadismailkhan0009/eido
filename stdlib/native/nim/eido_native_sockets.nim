@@ -325,50 +325,88 @@ when not defined(nimscript) and compileOption("threads"):
   proc eido_native_method_NativeSockets_monotonicMs*(): int64 =
     eido_native_method_NativeSync_monotonicTicks() div 1000000
 
-# Shared, primitive-only job state. Only the blocking worker constructs a Nim
-# string from the copied bytes; neither a GC reference nor an Eido object
-# crosses the native worker boundary. Completion is published under the
-# scheduler lock; the owning continuation consumes it exactly once.
+# Primitive-only completion transport for sockets and regular files.
+# Job memory and borrowed byte backing live until the continuation consumes it.
 when not defined(nimscript) and compileOption("threads"):
-  type SocketJob = object
-    host: pointer
-    length: int
-    port, option: int64
-    listening, done: bool
+  import eido_native_files
+  type NativeIoJob = object
+    text, other: pointer
+    length, otherLength: int
+    operation: int64
+    a, b, c, d: int64
+    flag, done: bool
     value: int64
 
-  proc socketJobAt(handle: int64): ptr SocketJob =
-    cast[ptr SocketJob](cast[uint](handle))
+  proc ioJobAt(handle: int64): ptr NativeIoJob =
+    cast[ptr NativeIoJob](cast[uint](handle))
 
-  proc eidoSocketJobCreate*(host: string, port, option: int64, listening: bool): int64 =
-    let job = cast[ptr SocketJob](allocShared0(sizeof(SocketJob)))
-    job.length = host.len
-    job.host = allocShared0(max(1, host.len))
-    if host.len > 0: copyMem(job.host, unsafeAddr host[0], host.len)
-    job.port = port
-    job.option = option
-    job.listening = listening
+  proc eidoIoJobCreate*(operation: int64, text: string, a,b,c: int64, flag: bool, other = "", d = 0'i64): int64 =
+    let job = cast[ptr NativeIoJob](allocShared0(sizeof(NativeIoJob)))
+    job.length = text.len
+    if text.len > 0:
+      job.text = allocShared0(text.len)
+      copyMem(job.text, unsafeAddr text[0], text.len)
+    job.otherLength = other.len
+    if other.len > 0:
+      job.other = allocShared0(other.len)
+      copyMem(job.other, unsafeAddr other[0], other.len)
+    job.operation = operation
+    job.a = a
+    job.b = b
+    job.c = c
+    job.d = d
+    job.flag = flag
     int64(cast[uint](job))
 
-  proc eidoSocketJobDone*(handle: int64): bool = socketJobAt(handle).done
+  proc eidoIoJobDone*(handle: int64): bool = ioJobAt(handle).done
 
-  proc eidoSocketJobReject*(handle: int64) =
-    # Caller holds the scheduler lock; no worker was admitted.
-    let job = socketJobAt(handle)
-    job.value = -17
+  proc rejectedIoValue(job: ptr NativeIoJob, status: int64): int64 =
+    if job.operation in [3'i64, 17'i64]: packFileTransfer(status, 0) else: status
+
+  proc eidoIoJobReject*(handle: int64) =
+    # Caller holds the scheduler lock. No worker has started the job.
+    let job = ioJobAt(handle)
+    job.value = rejectedIoValue(job, -17)
     job.done = true
     eido_native_method_NativeScheduler_notifyChange()
 
-  proc eido_native_method_NativeSocketJobs_run*(handle: int64) =
-    let job = socketJobAt(handle)
-    var host = newString(job.length)
-    if job.length > 0: copyMem(addr host[0], job.host, job.length)
-    var value = -16'i64
+  proc eido_native_method_NativeIoJobs_cancel*(handle: int64): bool =
+    # Close must execute even in a cancelled cleanup scope.
+    let job = ioJobAt(handle)
+    if job.operation in [8'i64, 14'i64]: return false
+    job.value = rejectedIoValue(job, -2)
+    job.done = true
+    eido_native_method_NativeScheduler_notifyChange()
+    true
+
+  proc eido_native_method_NativeIoJobs_run*(handle: int64) =
+    let job = ioJobAt(handle)
+    var text = newString(job.length)
+    if job.length > 0: copyMem(addr text[0], job.text, job.length)
+    var other = newString(job.otherLength)
+    if job.otherLength > 0: copyMem(addr other[0], job.other, job.otherLength)
+    var value = rejectedIoValue(job, -16)
     try:
-      value = if job.listening:
-        eido_native_method_NativeSockets_listen(host, job.port, job.option)
-      else:
-        eido_native_method_NativeSockets_connect(host, job.port, job.option)
+      case job.operation
+      of 0: value = eido_native_method_NativeSockets_connect(text, job.a, job.b)
+      of 1: value = eido_native_method_NativeSockets_listen(text, job.a, job.b)
+      of 2: value = eido_native_method_NativeFiles_open(text, job.a, job.b, job.flag)
+      of 3: value = eido_native_method_NativeFiles_transfer(job.a, job.b, job.c, job.flag)
+      of 4: value = eido_native_method_NativeFiles_seek(job.a, job.b, job.c)
+      of 5: value = eido_native_method_NativeFiles_size(job.a)
+      of 6: value = eido_native_method_NativeFiles_truncate(job.a, job.b)
+      of 7: value = eido_native_method_NativeFiles_sync(job.a, job.flag)
+      of 8: value = eido_native_method_NativeFiles_close(job.a)
+      of 9: value = eido_native_method_NativeFiles_pathOp(text, other, job.a)
+      of 10: value = eido_native_method_NativeFiles_stat(text, job.flag, job.a)
+      of 11: value = eido_native_method_NativeFiles_resolvePath(text, job.flag)
+      of 12: value = eido_native_method_NativeFiles_dirOpen(text)
+      of 13: value = eido_native_method_NativeFiles_dirNext(job.a)
+      of 14: value = eido_native_method_NativeFiles_dirClose(job.a)
+      of 15: value = eido_native_method_NativeFiles_tempOpen(text)
+      of 16: value = eido_native_method_NativeFiles_tempDirectory(text)
+      of 17: value = eido_native_method_NativeFiles_transferAt(job.a,job.b,job.c,job.d,job.flag)
+      else: discard
     except CatchableError:
       discard
     eido_native_method_NativeScheduler_acquire()
@@ -377,12 +415,26 @@ when not defined(nimscript) and compileOption("threads"):
     eido_native_method_NativeScheduler_notifyChange()
     eido_native_method_NativeScheduler_release()
 
-  proc eidoSocketJobConsume*(handle: int64, cancelled: bool): int64 =
-    let job = socketJobAt(handle)
+  proc eidoIoJobConsume*(handle: int64, cancelled, discarded: bool): int64 =
+    let job = ioJobAt(handle)
     doAssert job.done
     result = job.value
+    if (cancelled or discarded) and result >= 0:
+      case job.operation
+      of 0, 1:
+        eido_native_method_NativeSockets_close(result)
+      of 2, 15:
+        discard eido_native_method_NativeFiles_close(result)
+      of 11, 13: discardFileText(result)
+      of 12: discard eido_native_method_NativeFiles_dirClose(result)
+      else: discard
     if cancelled:
-      if result >= 0: eido_native_method_NativeSockets_close(result)
-      result = -2
-    deallocShared(job.host)
+      if job.operation in [3'i64, 17'i64]:
+        # Keep the actual byte count, even when cancellation is observed
+        # after an irreversible native transfer.
+        result = packFileTransfer(-2, result mod TransferBase)
+      elif job.operation notin [8'i64, 14'i64]:
+        result = -2
+    if job.text != nil: deallocShared(job.text)
+    if job.other != nil: deallocShared(job.other)
     deallocShared(job)

@@ -5,6 +5,8 @@ type
   CompileTimeFieldMetadata* = object
     fieldName*: string
     offset*: int64
+    packed*: bool
+    bitOffset*: int64
     containsIdentity*: bool
 
   CompileTimeTypeMetadata* = object
@@ -38,6 +40,7 @@ type
 
   CompileTimeMemoryMetadata* = object
     types*: seq[CompileTimeTypeMetadata]
+    valueLayouts*: seq[CompileTimeTypeMetadata]
     callables*: seq[CompileTimeCallableMetadata]
     namedLayouts*: seq[CompileTimeNamedLayoutMetadata]
     activeLayouts*: seq[CompileTimeAppliedLayout]

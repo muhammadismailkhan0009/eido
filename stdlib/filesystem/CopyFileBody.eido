@@ -1,0 +1,24 @@
+import eido.stdlib.resources.ResourceBody;
+import eido.stdlib.resources.ResourceGroup;
+import eido.stdlib.storage.Storage;
+import eido.stdlib.io.CopyResult;
+import eido.stdlib.io.Streams;
+class CopyFileBody implements ResourceBody<CopyResult> {
+    String source;
+    String destination;
+    FileOptions options;
+    function run(ResourceGroup group) returns CopyResult {
+        var input = Files.open(self.source, FileOptions.readOnly(), group);
+        if input.handle exists {
+            var output = Files.open(self.destination, self.options, group);
+            if output.handle exists {
+                var scratch = Storage<Byte>.allocate(65536);
+                var result = Streams.copyTo(input.handle.reader(), output.handle.writer(), scratch);
+                Storage<Byte>.release(scratch);
+                return result;
+            }
+            return CopyResult { status = output.status; bytesRead = 0; bytesWritten = 0; };
+        }
+        return CopyResult { status = input.status; bytesRead = 0; bytesWritten = 0; };
+    }
+}

@@ -1,0 +1,6 @@
+/// Normal body result plus independent cleanup status.
+class ResourceResult<T> {
+    T value;
+    Int cleanupStatus;
+    invariant { self.cleanupStatus <= 0; }
+}

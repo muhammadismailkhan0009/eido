@@ -186,7 +186,7 @@ proc validateResolvedDirectoryUses*(source: Program, program: hirProgram.HirProg
     for expr in decl.invariants: context.checkDirectoryExpr(expr)
     for meth in decl.methods:
       context.localTypes.clear()
-      if meth.kind == mkInstance: context.localTypes[meth.receiverLocalId.value] = meth.ownerType
+      if meth.kind == mkInstance: context.localTypes[meth.receiverLocalId.value] = meth.methodReceiverType
       for param in meth.parameters: context.localTypes[param.localId.value] = param.typ
       for expr in meth.requires: context.checkDirectoryExpr(expr)
       for expr in meth.ensures: context.checkDirectoryExpr(expr)

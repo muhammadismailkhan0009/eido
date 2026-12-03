@@ -1,0 +1,12 @@
+function main() returns Int {
+ var options = RuntimeOptions.defaults();
+ options.setComputeWorkers(1); options.setIoWorkers(0);
+ var opened = Runtimes.create(options);
+ if opened.runtime exists {
+  flow(opened.runtime) {
+   var value = io compute(1);
+   return value;
+  }
+ }
+ return -1;
+}
