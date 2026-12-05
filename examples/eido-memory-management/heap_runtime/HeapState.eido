@@ -1,79 +1,82 @@
 /// Eido-owned heap state over one raw Storage backing allocation.
 class HeapState {
-    Storage<Byte> backing;
-    Int capacity;
-    Int next;
-    Int allocations;
-    Bool active;
-
     invariant {
-        self.capacity > 0;
-        self.next >= 0;
-        self.next <= self.capacity;
-        self.allocations >= 0;
+        self.operations.capacity > 0;
+        self.operations.next >= 0;
+        self.operations.next <= self.operations.capacity;
+        self.operations.allocations >= 0;
     }
+    behavior operations {
+        Storage<Byte> backing;
+        Int capacity;
+        Int next;
+        Int allocations;
+        Bool active;
 
-    function alignUp(Int value, Int alignment) returns Int {
-        return ((value + alignment - 1) / alignment) * alignment;
-    }
 
-    function create(Int requestedCapacity) returns HeapState {
-        require { requestedCapacity > 0; }
-        return HeapState {
-            backing = Storage<Byte>.allocateRaw(1, requestedCapacity);
-            capacity = requestedCapacity;
-            next = 0;
-            allocations = 0;
-            active = true;
-        };
-    }
 
-    function allocate(Int bytes, Int alignment) returns MemoryBlock {
-        require {
-            self.active;
-            bytes > 0;
-            alignment > 0;
-            HeapState.alignUp(self.next, alignment) + bytes <= self.capacity;
+        function alignUp(Int value, Int alignment) returns Int {
+            return ((value + alignment - 1) / alignment) * alignment;
         }
 
-        var start = HeapState.alignUp(self.next, alignment);
-        set self.next = start + bytes;
-        set self.allocations = self.allocations + 1;
+        function create(Int requestedCapacity) returns HeapState {
+            require { requestedCapacity > 0; }
+            return HeapState {
+                operations.backing = Storage<Byte>.memory.allocateRaw(1, requestedCapacity);
+                operations.capacity = requestedCapacity;
+                operations.next = 0;
+                operations.allocations = 0;
+                operations.active = true;
+            };
+        }
 
-        return MemoryBlock {
-            address = Storage<Byte>.address(self.backing) + start;
-            bytes = bytes;
-            alignment = alignment;
-        };
-    }
+        function allocate(Int bytes, Int alignment) returns MemoryBlock {
+            require {
+                self.operations.active;
+                bytes > 0;
+                alignment > 0;
+                HeapState.operations.alignUp(self.operations.next, alignment) + bytes <= self.operations.capacity;
+            }
 
-    function allocateInt(Int value) returns MemoryBlock {
-        var block = self.allocate(
-            Storage<Int>.size(),
-            Storage<Int>.alignment()
-        );
-        block.writeInt(value);
-        return block;
-    }
+            var start = HeapState.operations.alignUp(self.operations.next, alignment);
+            set self.operations.next = start + bytes;
+            set self.operations.allocations = self.operations.allocations + 1;
 
-    function stats() returns MemoryStats {
-        return MemoryStats {
-            capacity = self.capacity;
-            used = self.next;
-            remaining = self.capacity - self.next;
-            allocations = self.allocations;
-        };
-    }
+            return MemoryBlock {
+                operations.address = Storage<Byte>.memory.address(self.operations.backing) + start;
+                operations.bytes = bytes;
+                operations.alignment = alignment;
+            };
+        }
 
-    function reset() {
-        require { self.active; }
-        set self.next = 0;
-        set self.allocations = 0;
-    }
+        function allocateInt(Int value) returns MemoryBlock {
+            var block = self.operations.allocate(
+                Storage<Int>.memory.size(),
+                Storage<Int>.memory.alignment()
+            );
+            block.operations.writeInt(value);
+            return block;
+        }
 
-    function release() {
-        require { self.active; }
-        Storage<Byte>.release(self.backing);
-        set self.active = false;
+        function stats() returns MemoryStats {
+            return MemoryStats {
+                operations.capacity = self.operations.capacity;
+                operations.used = self.operations.next;
+                operations.remaining = self.operations.capacity - self.operations.next;
+                operations.allocations = self.operations.allocations;
+            };
+        }
+
+        function reset() {
+            require { self.operations.active; }
+            set self.operations.next = 0;
+            set self.operations.allocations = 0;
+        }
+
+        function release() {
+            require { self.operations.active; }
+            Storage<Byte>.memory.release(self.operations.backing);
+            set self.operations.active = false;
+        }
     }
 }

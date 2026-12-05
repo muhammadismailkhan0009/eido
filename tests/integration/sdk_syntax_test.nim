@@ -43,7 +43,7 @@ suite "Embedded syntax providers":
     var project = loadModuleProject(fixture, ptExecutable)
     for source in project.sources.mitems:
       if source.path.endsWith("/Holder.eido"):
-        source.text = "class Holder { Maybe[Missing] value; Callable[Int] => Int callback; }"
+        source.text = "class Holder { behavior operations { Maybe[Missing] value; Callable[Int] => Int callback; } }"
     let checked = checkProject(project, trust)
     check not checked.success
     checkpoint(checked.diagnostics[0].message)

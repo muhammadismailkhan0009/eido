@@ -1,17 +1,20 @@
 /// Success has a connection; a negative status has no connection.
 class TcpConnectionResult {
-    Int status;
-    TcpConnection? connection;
-    invariant { self.valid(); }
-    function valid() returns Bool {
-        if self.connection exists { return self.status == NetworkStatus.success(); }
-        return self.status < 0;
-    }
-    function failed(Int code) returns TcpConnectionResult {
-        require { code < 0; }
-        return TcpConnectionResult { status = code; connection = none; };
-    }
-    function opened(TcpConnection value) returns TcpConnectionResult {
-        return TcpConnectionResult { status = NetworkStatus.success(); connection = value; };
+    invariant { self.operations.valid(); }
+    behavior operations {
+        Int status;
+        TcpConnection? connection;
+
+        function valid() returns Bool {
+            if self.operations.connection exists { return self.operations.status == NetworkStatus.operations.success(); }
+            return self.operations.status < 0;
+        }
+        function failed(Int code) returns TcpConnectionResult {
+            require { code < 0; }
+            return TcpConnectionResult { operations.status = code; operations.connection = none; };
+        }
+        function opened(TcpConnection value) returns TcpConnectionResult {
+            return TcpConnectionResult { operations.status = NetworkStatus.operations.success(); operations.connection = value; };
+        }
     }
 }

@@ -1,64 +1,64 @@
 function main() {
-    while (MacroHost.next()) {
-        if (MacroHost.registration()) {
-            var item = Grammar.expression("value");
-            var list = Grammar.sequence(Grammar.literal("["),
-                Grammar.sequence(Grammar.separated(item, Grammar.literal(",")), Grammar.literal("]")));
-            Grammar.typedProduction("add", Grammar.sequence(Grammar.literal("addAdapter"), list));
-            Grammar.typedProduction("mixed", Grammar.sequence(Grammar.literal("mixedAdapter"), list));
-            Grammar.typedProduction("call", Grammar.sequence(Grammar.literal("callAdapter"), list));
-            Grammar.typedProduction("task", Grammar.sequence(Grammar.literal("taskAdapter"), list));
-            Grammar.typedProduction("constant", Grammar.sequence(Grammar.literal("constantAdapter"), list));
-            Grammar.typedProduction("badArgument", Grammar.sequence(Grammar.literal("badArgument"), list));
-            Grammar.typedProduction("badIndex", Grammar.sequence(Grammar.literal("badIndex"), list));
-            Grammar.typedProduction("badRaw", Grammar.sequence(Grammar.literal("badRaw"), list));
-            Grammar.typedProduction("spawn", Grammar.sequence(Grammar.literal("spawn"), list));
-            Grammar.typedProduction("badResult", Grammar.sequence(Grammar.literal("badResult"), list));
-            MacroHost.finishRegistration();
+    while (MacroHost.operations.next()) {
+        if (MacroHost.operations.registration()) {
+            var item = Grammar.operations.expression("value");
+            var list = Grammar.operations.sequence(Grammar.operations.literal("["),
+                Grammar.operations.sequence(Grammar.operations.separated(item, Grammar.operations.literal(",")), Grammar.operations.literal("]")));
+            Grammar.operations.typedProduction("add", Grammar.operations.sequence(Grammar.operations.literal("addAdapter"), list));
+            Grammar.operations.typedProduction("mixed", Grammar.operations.sequence(Grammar.operations.literal("mixedAdapter"), list));
+            Grammar.operations.typedProduction("call", Grammar.operations.sequence(Grammar.operations.literal("callAdapter"), list));
+            Grammar.operations.typedProduction("task", Grammar.operations.sequence(Grammar.operations.literal("taskAdapter"), list));
+            Grammar.operations.typedProduction("constant", Grammar.operations.sequence(Grammar.operations.literal("constantAdapter"), list));
+            Grammar.operations.typedProduction("badArgument", Grammar.operations.sequence(Grammar.operations.literal("badArgument"), list));
+            Grammar.operations.typedProduction("badIndex", Grammar.operations.sequence(Grammar.operations.literal("badIndex"), list));
+            Grammar.operations.typedProduction("badRaw", Grammar.operations.sequence(Grammar.operations.literal("badRaw"), list));
+            Grammar.operations.typedProduction("spawn", Grammar.operations.sequence(Grammar.operations.literal("spawn"), list));
+            Grammar.operations.typedProduction("badResult", Grammar.operations.sequence(Grammar.operations.literal("badResult"), list));
+            MacroHost.operations.finishRegistration();
         } else {
-            var first = Syntax.captureAt("value", 0);
-            var body = Syntax.integer(0);
-            if (MacroHost.expanding("add")) {
-                var capture = Syntax.helperParameter(first);
-                var argument = Syntax.adapterArgument(0);
-                set body = Syntax.binary("+", capture, argument);
+            var first = Syntax.operations.captureAt("value", 0);
+            var body = Syntax.operations.integer(0);
+            if (MacroHost.operations.expanding("add")) {
+                var capture = Syntax.operations.helperParameter(first);
+                var argument = Syntax.operations.adapterArgument(0);
+                set body = Syntax.operations.binary("+", capture, argument);
             }
-            if (MacroHost.expanding("task")) {
-                var capture = Syntax.helperParameter(Syntax.captureAt("value", 1));
-                set body = Syntax.helperCall(first);
-                Syntax.argument(body, capture);
+            if (MacroHost.operations.expanding("task")) {
+                var capture = Syntax.operations.helperParameter(Syntax.operations.captureAt("value", 1));
+                set body = Syntax.operations.helperCall(first);
+                Syntax.operations.argument(body, capture);
             }
-            if (MacroHost.expanding("mixed")) {
-                var extra = Syntax.helperParameter(Syntax.captureAt("value", 1));
-                var invocation = Syntax.capturedCall(first);
-                set body = Syntax.binary("+", invocation, extra);
+            if (MacroHost.operations.expanding("mixed")) {
+                var extra = Syntax.operations.helperParameter(Syntax.operations.captureAt("value", 1));
+                var invocation = Syntax.operations.capturedCall(first);
+                set body = Syntax.operations.binary("+", invocation, extra);
             }
-            if (MacroHost.expanding("call")) {
-                set body = Syntax.capturedCall(first);
+            if (MacroHost.operations.expanding("call")) {
+                set body = Syntax.operations.capturedCall(first);
             }
-            if (MacroHost.expanding("constant")) {
-                set body = Syntax.helperParameter(first);
+            if (MacroHost.operations.expanding("constant")) {
+                set body = Syntax.operations.helperParameter(first);
             }
-            if (MacroHost.expanding("badArgument")) {
-                set body = Syntax.helperParameter(Semantic.argument(first, 100));
+            if (MacroHost.operations.expanding("badArgument")) {
+                set body = Syntax.operations.helperParameter(Semantic.operations.argument(first, 100));
             }
-            if (MacroHost.expanding("badIndex")) {
-                set body = Syntax.adapterArgument(20);
+            if (MacroHost.operations.expanding("badIndex")) {
+                set body = Syntax.operations.adapterArgument(20);
             }
-            if (MacroHost.expanding("badRaw")) {
+            if (MacroHost.operations.expanding("badRaw")) {
                 set body = first;
             }
-            if (MacroHost.expanding("spawn")) {
-                var invocation = Syntax.capturedCall(first);
-                var outcome = Syntax.adapterResult();
-                set outcome = Syntax.withResultField(outcome, "status", Syntax.integer(0));
-                set outcome = Syntax.withResultField(outcome, "errorCode", Syntax.integer(0));
-                set body = Syntax.withResultField(outcome, "value", invocation);
+            if (MacroHost.operations.expanding("spawn")) {
+                var invocation = Syntax.operations.capturedCall(first);
+                var outcome = Syntax.operations.adapterResult();
+                set outcome = Syntax.operations.withResultField(outcome, "operations.status", Syntax.operations.integer(0));
+                set outcome = Syntax.operations.withResultField(outcome, "operations.errorCode", Syntax.operations.integer(0));
+                set body = Syntax.operations.withResultField(outcome, "operations.value", invocation);
             }
-            if (MacroHost.expanding("badResult")) {
-                set body = Syntax.withResultField(Syntax.adapterResult(), "missing", Syntax.integer(1));
+            if (MacroHost.operations.expanding("badResult")) {
+                set body = Syntax.operations.withResultField(Syntax.operations.adapterResult(), "operations.missing", Syntax.operations.integer(1));
             }
-            MacroHost.finishExpansion(Syntax.privateAdapter(body));
+            MacroHost.operations.finishExpansion(Syntax.operations.privateAdapter(body));
         }
     }
 }

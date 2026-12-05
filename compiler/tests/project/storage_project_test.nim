@@ -26,10 +26,10 @@ suite "Storage project integration":
     """)
     writeFile(root / "Main.eido", """
       function main() returns Int {
-        var storage = Storage<Int>.allocate(2);
-        Storage<Int>.write(storage, 1, 42);
-        var value = Storage<Int>.read(storage, 1);
-        Storage<Int>.release(storage);
+        var storage = Storage<Int>.memory.allocate(2);
+        Storage<Int>.memory.write(storage, 1, 42);
+        var value = Storage<Int>.memory.read(storage, 1);
+        Storage<Int>.memory.release(storage);
         return value;
       }
     """)
@@ -59,8 +59,8 @@ suite "Storage project integration":
     """)
     writeFile(root / "Main.eido", """
       function main() returns Int {
-        var storage = Storage<Int>.allocate(1);
-        return Storage<Int>.compilerRead(storage, 0);
+        var storage = Storage<Int>.memory.allocate(1);
+        return Storage<Int>.memory.compilerRead(storage, 0);
       }
     """)
 
@@ -79,7 +79,7 @@ suite "Storage project integration":
       let project = initProject(ptExecutable, @[
         initSourceUnit(0, path, """
           function main() {
-            Storage<Byte>.compilerReleaseNativeAddress(4096);
+            Storage<Byte>.memory.compilerReleaseNativeAddress(4096);
           }
         """)
       ])

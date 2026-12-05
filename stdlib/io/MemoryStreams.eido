@@ -1,8 +1,10 @@
 class MemoryStreams {
-    function reader(ByteBuffer buffer) returns Reader {
-        return MemoryStreamReader { buffer = buffer; cursor = 0; };
-    }
-    function writer(ByteBuffer buffer) returns Writer {
-        return MemoryStreamWriter { buffer = buffer; cursor = 0; };
+    behavior operations {
+        function reader(ByteBuffer buffer) returns Reader {
+            return MemoryStreamReader { operations.buffer = buffer; operations.cursor = 0; };
+        }
+        function writer(ByteBuffer buffer) returns Writer {
+            return MemoryStreamWriter { operations.buffer = buffer; operations.cursor = 0; };
+        }
     }
 }

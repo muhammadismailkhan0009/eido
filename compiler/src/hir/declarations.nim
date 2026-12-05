@@ -7,14 +7,17 @@ import ../types/method_kind
 import ../semantic/symbols/ids
 import statements
 import expressions
+import ../frontend/ast/declarations as astDeclarations
 
 type
   HirField* = object
+    behaviorName*: string
     span*: SourceSpan
     sourceName*: string
     typ*: EidoType
 
   HirClassField* = object
+    behaviorName*: string
     span*: SourceSpan
     sourceName*: string
     typ*: EidoType
@@ -31,6 +34,7 @@ type
     expr*: HirExpr
 
   HirMethod* = object
+    behaviorName*: string
     span*: SourceSpan
     methodId*: MethodId
     sourceName*: string
@@ -85,6 +89,7 @@ type
     bodySource*: string
 
   HirClass* = object
+    behaviors*: seq[astDeclarations.BehaviorDecl]
     representation*: ValueRepresentation
     compilerPrivate*: bool
     span*: SourceSpan

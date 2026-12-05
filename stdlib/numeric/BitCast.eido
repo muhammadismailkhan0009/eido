@@ -1,3 +1,5 @@
 class BitCast<S, T> {
-    native function convert(S value) returns T;
+    behavior operations {
+        native function convert(S value) returns T;
+    }
 }

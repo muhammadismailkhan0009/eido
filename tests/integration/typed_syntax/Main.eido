@@ -1,26 +1,26 @@
 function main() returns Int {
-    var intBox = Box<Int> { value = 4; };
-    var boolBox = Box<Bool> { value = true; };
-    var counter = Counter { value = 6; };
+    var intBox = Box<Int> { operations.value = 4; };
+    var boolBox = Box<Bool> { operations.value = true; };
+    var counter = Counter { operations.value = 6; };
     var value = optionalValue();
     var optionalTag = typeTag [value];
     var presentTag = 0;
     if value exists {
         set presentTag = typeTag [value];
     }
-    var label = typeNameOf [counter.get(1)];
+    var label = typeNameOf [counter.operations.get(1)];
     var labelTag = 0;
     if (label == "Int") {
         set labelTag = 1;
     }
-    var result = intBox.tag() + boolBox.tag() + typeTag [counter]
-        + signature [calculate(3)] + signature [Counter.constant(3)]
-        + signature [counter.get(2)] + read(counter)
-        + signature [counter.touch()] + parameterTag(1)
-        + optionalTag + presentTag + increment [counter.get(1)] + labelTag;
+    var result = intBox.operations.tag() + boolBox.operations.tag() + typeTag [counter]
+        + signature [calculate(3)] + signature [Counter.operations.constant(3)]
+        + signature [counter.operations.get(2)] + read(counter)
+        + signature [counter.operations.touch()] + parameterTag(1)
+        + optionalTag + presentTag + increment [counter.operations.get(1)] + labelTag;
     if (contextual() == 7) {
         set result = result + 7;
     }
-    return result + counter.value + fieldTag [intBox] + fieldTag [boolBox]
+    return result + counter.operations.value + fieldTag [intBox] + fieldTag [boolBox]
         + wrap [typeTag [1]] + typeTag [typeTag [true]];
 }

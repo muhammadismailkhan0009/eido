@@ -44,17 +44,21 @@ suite "Suspension inference":
       interface Operation { function run() returns Int; }
       interface Child extends Operation { function extra() returns Int; }
       class Async implements Child {
-        Int input;
-        function run() returns Int { return pause(self.input); }
-        function extra() returns Int { return self.input; }
+        behavior operations {
+          Int input;
+          function run() returns Int { return pause(self.operations.input); }
+          function extra() returns Int { return self.operations.input; }
+        }
       }
       class Sync {
-        Int input;
-        function run() returns Int { return self.input; }
+        behavior operations {
+          Int input;
+          function run() returns Int { return self.operations.input; }
+        }
       }
       function apply(Operation operation) returns Int { return operation.run(); }
       function main() returns Int {
-        var action = Async { input = 1; };
+        var action = Async { operations.input = 1; };
         return apply(action);
       }
     """)
@@ -70,12 +74,14 @@ suite "Suspension inference":
     let p = analyzeSource("""
       interface Operation { function run() returns Int; }
       class Sync implements Operation {
-        Int input;
-        function run() returns Int { return self.input; }
+        behavior operations {
+          Int input;
+          function run() returns Int { return self.operations.input; }
+        }
       }
       function apply(Operation operation) returns Int { return operation.run(); }
       function main() returns Int {
-        var action = Sync { input = 1; };
+        var action = Sync { operations.input = 1; };
         return apply(action);
       }
     """)

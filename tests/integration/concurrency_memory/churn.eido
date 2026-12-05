@@ -1,4 +1,4 @@
 function churn(ExecutionRuntime runtime) returns Int {
- var result = Scopes<Int>.run(runtime, ChurnScope { count = 16; }, ScopeOptions.defaults());
- return result.status;
+ var result = Scopes<Int>.operations.run(runtime, ChurnScope { operations.count = 16; }, ScopeOptions.operations.defaults());
+ return result.operations.status;
 }

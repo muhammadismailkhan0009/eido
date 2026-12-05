@@ -1,17 +1,19 @@
 class RendezvousScope implements ScopeBody<Int> {
- Channel<Int> channel; Barrier barrier; AtomicInt counter; Mutex mutex;
- function run(TaskScope scope) returns TaskResult<Int> {
-  var first = Tasks<Int>.start(scope, RendezvousSender { channel = self.channel; barrier = self.barrier; counter = self.counter; mutex = self.mutex; }, TaskOptions.defaults());
-  var second = Tasks<Int>.start(scope, RendezvousReceiver { channel = self.channel; barrier = self.barrier; counter = self.counter; mutex = self.mutex; }, TaskOptions.defaults());
-  if first.task exists {
-   if second.task exists {
-    if (first.task.waitFor(15000) == 0 and second.task.waitFor(15000) == 0) {
-     if (first.task.result().status == 0 and second.task.result().status == 0) {
-      return TaskResults<Int>.success(self.counter.load());
+ behavior operations {
+  Channel<Int> channel; Barrier barrier; AtomicInt counter; Mutex mutex;
+  function run(TaskScope scope) returns TaskResult<Int> {
+   var first = Tasks<Int>.operations.start(scope, RendezvousSender { operations.channel = self.operations.channel; operations.barrier = self.operations.barrier; operations.counter = self.operations.counter; operations.mutex = self.operations.mutex; }, TaskOptions.operations.defaults());
+   var second = Tasks<Int>.operations.start(scope, RendezvousReceiver { operations.channel = self.operations.channel; operations.barrier = self.operations.barrier; operations.counter = self.operations.counter; operations.mutex = self.operations.mutex; }, TaskOptions.operations.defaults());
+   if first.operations.task exists {
+    if second.operations.task exists {
+     if (first.operations.task.waitFor(15000) == 0 and second.operations.task.waitFor(15000) == 0) {
+      if (first.operations.task.result().operations.status == 0 and second.operations.task.result().operations.status == 0) {
+       return TaskResults<Int>.operations.success(self.operations.counter.load());
+      }
      }
     }
    }
+   return TaskResults<Int>.operations.failed(47);
   }
-  return TaskResults<Int>.failed(47);
  }
 }

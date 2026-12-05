@@ -1,155 +1,158 @@
 /// In-memory package release and dependency catalog backed by primitive/String Storage tables.
 class PackageCatalog {
-    Storage<String> releaseNames;
-    Storage<Int> releaseMajors;
-    Storage<Int> releaseMinors;
-    Storage<Int> releasePatches;
-    Int releaseCapacity;
-    Int releases;
-
-    Storage<Int> dependencyOwners;
-    Storage<String> dependencyNames;
-    Storage<Int> dependencyMajors;
-    Storage<Int> dependencyMinors;
-    Storage<Int> dependencyPatches;
-    Int dependencyCapacity;
-    Int dependencies;
-    Bool active;
-
     invariant {
-        self.releaseCapacity > 0;
-        self.dependencyCapacity > 0;
-        self.releases >= 0;
-        self.releases <= self.releaseCapacity;
-        self.dependencies >= 0;
-        self.dependencies <= self.dependencyCapacity;
+        self.operations.releaseCapacity > 0;
+        self.operations.dependencyCapacity > 0;
+        self.operations.releases >= 0;
+        self.operations.releases <= self.operations.releaseCapacity;
+        self.operations.dependencies >= 0;
+        self.operations.dependencies <= self.operations.dependencyCapacity;
     }
+    behavior operations {
+        Storage<String> releaseNames;
+        Storage<Int> releaseMajors;
+        Storage<Int> releaseMinors;
+        Storage<Int> releasePatches;
+        Int releaseCapacity;
+        Int releases;
 
-    function create(Int maxReleases, Int maxDependencies) returns PackageCatalog {
-        require {
-            maxReleases > 0;
-            maxDependencies > 0;
+        Storage<Int> dependencyOwners;
+        Storage<String> dependencyNames;
+        Storage<Int> dependencyMajors;
+        Storage<Int> dependencyMinors;
+        Storage<Int> dependencyPatches;
+        Int dependencyCapacity;
+        Int dependencies;
+        Bool active;
+
+
+
+        function create(Int maxReleases, Int maxDependencies) returns PackageCatalog {
+            require {
+                maxReleases > 0;
+                maxDependencies > 0;
+            }
+            return PackageCatalog {
+                operations.releaseNames = Storage<String>.memory.allocate(maxReleases);
+                operations.releaseMajors = Storage<Int>.memory.allocate(maxReleases);
+                operations.releaseMinors = Storage<Int>.memory.allocate(maxReleases);
+                operations.releasePatches = Storage<Int>.memory.allocate(maxReleases);
+                operations.releaseCapacity = maxReleases;
+                operations.releases = 0;
+                operations.dependencyOwners = Storage<Int>.memory.allocate(maxDependencies);
+                operations.dependencyNames = Storage<String>.memory.allocate(maxDependencies);
+                operations.dependencyMajors = Storage<Int>.memory.allocate(maxDependencies);
+                operations.dependencyMinors = Storage<Int>.memory.allocate(maxDependencies);
+                operations.dependencyPatches = Storage<Int>.memory.allocate(maxDependencies);
+                operations.dependencyCapacity = maxDependencies;
+                operations.dependencies = 0;
+                operations.active = true;
+            };
         }
-        return PackageCatalog {
-            releaseNames = Storage<String>.allocate(maxReleases);
-            releaseMajors = Storage<Int>.allocate(maxReleases);
-            releaseMinors = Storage<Int>.allocate(maxReleases);
-            releasePatches = Storage<Int>.allocate(maxReleases);
-            releaseCapacity = maxReleases;
-            releases = 0;
-            dependencyOwners = Storage<Int>.allocate(maxDependencies);
-            dependencyNames = Storage<String>.allocate(maxDependencies);
-            dependencyMajors = Storage<Int>.allocate(maxDependencies);
-            dependencyMinors = Storage<Int>.allocate(maxDependencies);
-            dependencyPatches = Storage<Int>.allocate(maxDependencies);
-            dependencyCapacity = maxDependencies;
-            dependencies = 0;
-            active = true;
-        };
-    }
 
-    function addRelease(String name, Version version) returns Int {
-        require {
-            self.active;
-            name != "";
-            self.releases < self.releaseCapacity;
+        function addRelease(String name, Version version) returns Int {
+            require {
+                self.operations.active;
+                name != "";
+                self.operations.releases < self.operations.releaseCapacity;
+            }
+            var index = self.operations.releases;
+            Storage<String>.memory.write(self.operations.releaseNames, index, name);
+            Storage<Int>.memory.write(self.operations.releaseMajors, index, version.operations.major);
+            Storage<Int>.memory.write(self.operations.releaseMinors, index, version.operations.minor);
+            Storage<Int>.memory.write(self.operations.releasePatches, index, version.operations.patch);
+            set self.operations.releases = self.operations.releases + 1;
+            return index;
         }
-        var index = self.releases;
-        Storage<String>.write(self.releaseNames, index, name);
-        Storage<Int>.write(self.releaseMajors, index, version.major);
-        Storage<Int>.write(self.releaseMinors, index, version.minor);
-        Storage<Int>.write(self.releasePatches, index, version.patch);
-        set self.releases = self.releases + 1;
-        return index;
-    }
 
-    function addDependency(Int ownerRelease, String name, Version minimum) {
-        require {
-            self.active;
-            ownerRelease >= 0;
-            ownerRelease < self.releases;
-            name != "";
-            self.dependencies < self.dependencyCapacity;
+        function addDependency(Int ownerRelease, String name, Version minimum) {
+            require {
+                self.operations.active;
+                ownerRelease >= 0;
+                ownerRelease < self.operations.releases;
+                name != "";
+                self.operations.dependencies < self.operations.dependencyCapacity;
+            }
+            var index = self.operations.dependencies;
+            Storage<Int>.memory.write(self.operations.dependencyOwners, index, ownerRelease);
+            Storage<String>.memory.write(self.operations.dependencyNames, index, name);
+            Storage<Int>.memory.write(self.operations.dependencyMajors, index, minimum.operations.major);
+            Storage<Int>.memory.write(self.operations.dependencyMinors, index, minimum.operations.minor);
+            Storage<Int>.memory.write(self.operations.dependencyPatches, index, minimum.operations.patch);
+            set self.operations.dependencies = self.operations.dependencies + 1;
         }
-        var index = self.dependencies;
-        Storage<Int>.write(self.dependencyOwners, index, ownerRelease);
-        Storage<String>.write(self.dependencyNames, index, name);
-        Storage<Int>.write(self.dependencyMajors, index, minimum.major);
-        Storage<Int>.write(self.dependencyMinors, index, minimum.minor);
-        Storage<Int>.write(self.dependencyPatches, index, minimum.patch);
-        set self.dependencies = self.dependencies + 1;
-    }
 
-    function releaseCount() returns Int { return self.releases; }
-    function dependencyCount() returns Int { return self.dependencies; }
+        function releaseCount() returns Int { return self.operations.releases; }
+        function dependencyCount() returns Int { return self.operations.dependencies; }
 
-    function releaseNameAt(Int index) returns String {
-        require { index >= 0; index < self.releases; }
-        return Storage<String>.read(self.releaseNames, index);
-    }
+        function releaseNameAt(Int index) returns String {
+            require { index >= 0; index < self.operations.releases; }
+            return Storage<String>.memory.read(self.operations.releaseNames, index);
+        }
 
-    function releaseVersionAt(Int index) returns Version {
-        require { index >= 0; index < self.releases; }
-        return Version {
-            major = Storage<Int>.read(self.releaseMajors, index);
-            minor = Storage<Int>.read(self.releaseMinors, index);
-            patch = Storage<Int>.read(self.releasePatches, index);
-        };
-    }
+        function releaseVersionAt(Int index) returns Version {
+            require { index >= 0; index < self.operations.releases; }
+            return Version {
+                operations.major = Storage<Int>.memory.read(self.operations.releaseMajors, index);
+                operations.minor = Storage<Int>.memory.read(self.operations.releaseMinors, index);
+                operations.patch = Storage<Int>.memory.read(self.operations.releasePatches, index);
+            };
+        }
 
-    function dependencyOwnerAt(Int index) returns Int {
-        require { index >= 0; index < self.dependencies; }
-        return Storage<Int>.read(self.dependencyOwners, index);
-    }
+        function dependencyOwnerAt(Int index) returns Int {
+            require { index >= 0; index < self.operations.dependencies; }
+            return Storage<Int>.memory.read(self.operations.dependencyOwners, index);
+        }
 
-    function dependencyNameAt(Int index) returns String {
-        require { index >= 0; index < self.dependencies; }
-        return Storage<String>.read(self.dependencyNames, index);
-    }
+        function dependencyNameAt(Int index) returns String {
+            require { index >= 0; index < self.operations.dependencies; }
+            return Storage<String>.memory.read(self.operations.dependencyNames, index);
+        }
 
-    function dependencyMinimumAt(Int index) returns Version {
-        require { index >= 0; index < self.dependencies; }
-        return Version {
-            major = Storage<Int>.read(self.dependencyMajors, index);
-            minor = Storage<Int>.read(self.dependencyMinors, index);
-            patch = Storage<Int>.read(self.dependencyPatches, index);
-        };
-    }
+        function dependencyMinimumAt(Int index) returns Version {
+            require { index >= 0; index < self.operations.dependencies; }
+            return Version {
+                operations.major = Storage<Int>.memory.read(self.operations.dependencyMajors, index);
+                operations.minor = Storage<Int>.memory.read(self.operations.dependencyMinors, index);
+                operations.patch = Storage<Int>.memory.read(self.operations.dependencyPatches, index);
+            };
+        }
 
-    function findHighestSatisfying(String name, Version minimum) returns Int {
-        require { self.active; name != ""; }
-        var best = -1;
-        var index = 0;
-        while (index < self.releases) {
-            if (self.releaseNameAt(index) == name) {
-                var candidate = self.releaseVersionAt(index);
-                if (candidate.isAtLeast(minimum)) {
-                    if (best < 0) {
-                        set best = index;
-                    } else {
-                        var currentBest = self.releaseVersionAt(best);
-                        if (candidate.isGreaterThan(currentBest)) {
+        function findHighestSatisfying(String name, Version minimum) returns Int {
+            require { self.operations.active; name != ""; }
+            var best = -1;
+            var index = 0;
+            while (index < self.operations.releases) {
+                if (self.operations.releaseNameAt(index) == name) {
+                    var candidate = self.operations.releaseVersionAt(index);
+                    if (candidate.operations.isAtLeast(minimum)) {
+                        if (best < 0) {
                             set best = index;
+                        } else {
+                            var currentBest = self.operations.releaseVersionAt(best);
+                            if (candidate.operations.isGreaterThan(currentBest)) {
+                                set best = index;
+                            }
                         }
                     }
                 }
+                set index = index + 1;
             }
-            set index = index + 1;
+            return best;
         }
-        return best;
-    }
 
-    function release() {
-        require { self.active; }
-        Storage<String>.release(self.releaseNames);
-        Storage<Int>.release(self.releaseMajors);
-        Storage<Int>.release(self.releaseMinors);
-        Storage<Int>.release(self.releasePatches);
-        Storage<Int>.release(self.dependencyOwners);
-        Storage<String>.release(self.dependencyNames);
-        Storage<Int>.release(self.dependencyMajors);
-        Storage<Int>.release(self.dependencyMinors);
-        Storage<Int>.release(self.dependencyPatches);
-        set self.active = false;
+        function release() {
+            require { self.operations.active; }
+            Storage<String>.memory.release(self.operations.releaseNames);
+            Storage<Int>.memory.release(self.operations.releaseMajors);
+            Storage<Int>.memory.release(self.operations.releaseMinors);
+            Storage<Int>.memory.release(self.operations.releasePatches);
+            Storage<Int>.memory.release(self.operations.dependencyOwners);
+            Storage<String>.memory.release(self.operations.dependencyNames);
+            Storage<Int>.memory.release(self.operations.dependencyMajors);
+            Storage<Int>.memory.release(self.operations.dependencyMinors);
+            Storage<Int>.memory.release(self.operations.dependencyPatches);
+            set self.operations.active = false;
+        }
     }
 }

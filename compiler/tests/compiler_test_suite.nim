@@ -137,6 +137,7 @@ import features/classes/generic_class_variants_test
 import features/classes/class_construction_variants_test
 import features/classes/class_field_access_variants_test
 import features/classes/class_method_variants_test
+import features/classes/behavior_variants_test
 import features/classes/class_static_method_variants_test
 import features/classes/self_receiver_variants_test
 import features/classes/class_copy_ref_variants_test

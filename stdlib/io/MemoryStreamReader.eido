@@ -1,10 +1,12 @@
 import eido.stdlib.storage.Storage;
 class MemoryStreamReader implements Reader {
-    ByteBuffer buffer;
-    Int cursor;
-    function read(Storage<Byte> destination) returns IoResult {
-        var result = self.buffer.readAt(self.cursor, destination);
-        set self.cursor = self.cursor + result.bytesTransferred;
-        return result;
+    behavior operations {
+        ByteBuffer buffer;
+        Int cursor;
+        function read(Storage<Byte> destination) returns IoResult {
+            var result = self.operations.buffer.readAt(self.operations.cursor, destination);
+            set self.operations.cursor = self.operations.cursor + result.operations.bytesTransferred;
+            return result;
+        }
     }
 }

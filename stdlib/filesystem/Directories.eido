@@ -1,18 +1,20 @@
 import eido.stdlib.resources.ResourceGroup;
 class Directories {
-    function create(String path) returns Int { return NativeFiles.pathOp(path, "", 3); }
-    function createParents(String path) returns Int { return NativeFiles.pathOp(path, "", 4); }
-    function removeEmpty(String path) returns Int { return NativeFiles.pathOp(path, "", 5); }
-    function removeRecursive(String path) returns Int { return NativeFiles.pathOp(path, "", 6); }
-    function open(String path, ResourceGroup group) returns DirectoryOpenResult {
-        var handle = NativeFiles.dirOpen(path);
-        if (handle < 0) { return DirectoryOpenResult { status = handle; directory = none; }; }
-        var directory = OsDirectory { handle = handle; busy = false; closing = false; closeStatus = 0; };
-        var registered = group.register(DirectoryResource { directory = directory; });
-        if (registered != 0) {
-            directory.close();
-            return DirectoryOpenResult { status = registered; directory = none; };
+    behavior operations {
+        function create(String path) returns Int { return NativeFiles.operations.pathOp(path, "", 3); }
+        function createParents(String path) returns Int { return NativeFiles.operations.pathOp(path, "", 4); }
+        function removeEmpty(String path) returns Int { return NativeFiles.operations.pathOp(path, "", 5); }
+        function removeRecursive(String path) returns Int { return NativeFiles.operations.pathOp(path, "", 6); }
+        function open(String path, ResourceGroup group) returns DirectoryOpenResult {
+            var handle = NativeFiles.operations.dirOpen(path);
+            if (handle < 0) { return DirectoryOpenResult { operations.status = handle; operations.directory = none; }; }
+            var directory = OsDirectory { operations.handle = handle; operations.busy = false; operations.closing = false; operations.closeStatus = 0; };
+            var registered = group.register(DirectoryResource { operations.directory = directory; });
+            if (registered != 0) {
+                directory.operations.close();
+                return DirectoryOpenResult { operations.status = registered; operations.directory = none; };
+            }
+            return DirectoryOpenResult { operations.status = 0; operations.directory = directory; };
         }
-        return DirectoryOpenResult { status = 0; directory = directory; };
     }
 }

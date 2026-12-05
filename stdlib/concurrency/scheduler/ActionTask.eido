@@ -1,9 +1,11 @@
 class ActionTask implements TaskBody<Bool> {
- ActionBody body;
- function run() returns TaskResult<Bool> {
-  var status = self.body.run();
-  if (status == 0) { return TaskResults<Bool>.success(true); }
-  if (status == -2) { return TaskResults<Bool>.cancelled(); }
-  return TaskResults<Bool>.failed(status);
+ behavior operations {
+  ActionBody body;
+  function run() returns TaskResult<Bool> {
+   var status = self.operations.body.run();
+   if (status == 0) { return TaskResults<Bool>.operations.success(true); }
+   if (status == -2) { return TaskResults<Bool>.operations.cancelled(); }
+   return TaskResults<Bool>.operations.failed(status);
+  }
  }
 }

@@ -57,12 +57,12 @@ suite "Lexical and typed block syntax":
   test "generated statement receives ordinary return-type checking":
     let project = provider("""
 function main() {
- while (MacroHost.next()) {
-  if (MacroHost.registration()) {
-   Grammar.typedBlockProduction("inspect", Grammar.sequence(Grammar.literal("audit"), Grammar.block("body")), "body");
-   MacroHost.finishRegistration();
+ while (MacroHost.operations.next()) {
+  if (MacroHost.operations.registration()) {
+   Grammar.operations.typedBlockProduction("inspect", Grammar.operations.sequence(Grammar.operations.literal("audit"), Grammar.operations.block("body")), "body");
+   MacroHost.operations.finishRegistration();
   } else {
-   MacroHost.finishStatementExpansion(Syntax.ifElse(Syntax.boolean(true), Syntax.blockOf(Syntax.returnValue(Syntax.stringLiteral("invalid"))), Syntax.emptyBlock()));
+   MacroHost.operations.finishStatementExpansion(Syntax.operations.ifElse(Syntax.operations.boolean(true), Syntax.operations.blockOf(Syntax.operations.returnValue(Syntax.operations.stringLiteral("invalid"))), Syntax.operations.emptyBlock()));
   }
  }
 }
@@ -76,12 +76,12 @@ function main() {
   test "a local rule must reference an actual declared region":
     let result = checkProject(provider("""
 function main() {
- while (MacroHost.next()) {
-  if (MacroHost.registration()) {
-   Grammar.regionProduction("Missing", "local", Grammar.sequence(Grammar.literal("tag"), Grammar.expression("value")));
-   MacroHost.finishRegistration();
+ while (MacroHost.operations.next()) {
+  if (MacroHost.operations.registration()) {
+   Grammar.operations.regionProduction("Missing", "local", Grammar.operations.sequence(Grammar.operations.literal("tag"), Grammar.operations.expression("value")));
+   MacroHost.operations.finishRegistration();
   } else {
-   MacroHost.finishExpansion(Syntax.integer(0));
+   MacroHost.operations.finishExpansion(Syntax.operations.integer(0));
   }
  }
 }

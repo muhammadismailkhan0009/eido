@@ -7,9 +7,11 @@ suite "Self expression parsing":
   test "parses self field access":
     let source = """
       class Account {
-        Int balance;
-        function value() returns Int {
-          return self.balance;
+        behavior operations {
+          Int balance;
+          function value() returns Int {
+            return self.operations.balance;
+          }
         }
       }
       function main() {}
@@ -25,9 +27,11 @@ suite "Self expression parsing":
   test "parses self method call":
     let source = """
       class Account {
-        function valid() returns Bool { return true; }
-        function inspect() returns Bool {
-          return self.valid();
+        behavior operations {
+          function valid() returns Bool { return true; }
+          function inspect() returns Bool {
+            return self.operations.valid();
+          }
         }
       }
       function main() {}
@@ -43,9 +47,11 @@ suite "Self expression parsing":
   test "parses self method call statement":
     let source = """
       class Marker {
-        function inspect() {}
-        function run() {
-          self.inspect();
+        behavior operations {
+          function inspect() {}
+          function run() {
+            self.operations.inspect();
+          }
         }
       }
       function main() {}
@@ -58,9 +64,11 @@ suite "Self expression parsing":
   test "parses set self field target":
     let source = """
       class Account {
-        Int balance;
-        function clear() {
-          set self.balance = 0;
+        behavior operations {
+          Int balance;
+          function clear() {
+            set self.operations.balance = 0;
+          }
         }
       }
       function main() {}

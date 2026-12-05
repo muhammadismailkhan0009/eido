@@ -5,18 +5,21 @@ suite "Design by Contract execution":
   test "accepts satisfied require ensure and invariant clauses":
     let source = """
       class Account {
-        Int balance;
-        invariant { self.balance >= 0; }
+        invariant { self.operations.balance >= 0; }
+        behavior operations {
+          Int balance;
 
-        function debit(Int amount) {
-          require { amount > 0; amount <= self.balance; }
-          set self.balance = self.balance - amount;
-          ensure { self.balance >= 0; }
+
+          function debit(Int amount) {
+            require { amount > 0; amount <= self.operations.balance; }
+            set self.operations.balance = self.operations.balance - amount;
+            ensure { self.operations.balance >= 0; }
+          }
         }
       }
       function main() {
-        var account = Account { balance = 10; };
-        account.debit(4);
+        var account = Account { operations.balance = 10; };
+        account.operations.debit(4);
       }
     """
 
@@ -36,11 +39,13 @@ suite "Design by Contract execution":
   test "rejects an invalid constructed class invariant":
     let source = """
       class Account {
-        Int balance;
-        invariant { self.balance >= 0; }
+        invariant { self.operations.balance >= 0; }
+        behavior operations {
+          Int balance;
+        }
       }
       function main() {
-        var account = Account { balance = -1; };
+        var account = Account { operations.balance = -1; };
       }
     """
 
@@ -50,15 +55,18 @@ suite "Design by Contract execution":
   test "rechecks class invariant after instance method execution":
     let source = """
       class Account {
-        Int balance;
-        invariant { self.balance >= 0; }
-        function breakState() {
-          set self.balance = -1;
+        invariant { self.operations.balance >= 0; }
+        behavior operations {
+          Int balance;
+
+          function breakState() {
+            set self.operations.balance = -1;
+          }
         }
       }
       function main() {
-        var account = Account { balance = 1; };
-        account.breakState();
+        var account = Account { operations.balance = 1; };
+        account.operations.breakState();
       }
     """
 
@@ -85,15 +93,17 @@ suite "Contract call safety":
   test "rejects effectful helper calls before execution":
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function mutateAndCheck() returns Bool {
-          set self.balance = self.balance + 1;
-          return true;
-        }
+          function mutateAndCheck() returns Bool {
+            set self.operations.balance = self.operations.balance + 1;
+            return true;
+          }
 
-        function checked() {
-          require { self.mutateAndCheck(); }
+          function checked() {
+            require { self.operations.mutateAndCheck(); }
+          }
         }
       }
 
@@ -107,17 +117,20 @@ suite "Contract boundary semantics":
   test "invariant may call an observational instance helper without recursion":
     let source = """
       class Account {
-        Int balance;
+        invariant { self.operations.valid(); }
+        behavior operations {
+          Int balance;
 
-        invariant { self.valid(); }
 
-        function valid() returns Bool {
-          return self.balance >= 0;
+
+          function valid() returns Bool {
+            return self.operations.balance >= 0;
+          }
         }
       }
 
       function main() {
-        var account = Account { balance = 1; };
+        var account = Account { operations.balance = 1; };
       }
     """
 
@@ -126,19 +139,22 @@ suite "Contract boundary semantics":
   test "rejects an invariant-breaking field mutation immediately":
     let source = """
       class Account {
-        Int balance;
+        invariant { self.operations.balance > 0; }
+        behavior operations {
+          Int balance;
 
-        invariant { self.balance > 0; }
 
-        function breakThenRepair() {
-          set self.balance = 0;
-          set self.balance = 1;
+
+          function breakThenRepair() {
+            set self.operations.balance = 0;
+            set self.operations.balance = 1;
+          }
         }
       }
 
       function main() {
-        var account = Account { balance = 1; };
-        account.breakThenRepair();
+        var account = Account { operations.balance = 1; };
+        account.operations.breakThenRepair();
       }
     """
 
@@ -148,22 +164,25 @@ suite "Contract boundary semantics":
   test "nested method calls check the same object invariant":
     let source = """
       class Account {
-        Int balance;
+        invariant { self.operations.balance > 0; }
+        behavior operations {
+          Int balance;
 
-        invariant { self.balance > 0; }
 
-        function observe() {
-          if (self.balance > 0) {}
-        }
 
-        function useNestedCall() {
-          self.observe();
+          function observe() {
+            if (self.operations.balance > 0) {}
+          }
+
+          function useNestedCall() {
+            self.operations.observe();
+          }
         }
       }
 
       function main() {
-        var account = Account { balance = 1; };
-        account.useNestedCall();
+        var account = Account { operations.balance = 1; };
+        account.operations.useNestedCall();
       }
     """
 
@@ -237,12 +256,14 @@ suite "Postcondition result binding":
   test "result supports class member checks":
     let source = """
       class Box {
-        Int value;
+        behavior operations {
+          Int value;
+        }
       }
 
       function makeBox(Int value) returns Box {
-        return Box { value = value; };
-        ensure { result.value == value; }
+        return Box { operations.value = value; };
+        ensure { result.operations.value == value; }
       }
 
       function main() {
@@ -256,17 +277,19 @@ suite "Postcondition result binding":
   test "result works for class-owned methods":
     let source = """
       class Numbers {
-        function absolute(Int value) returns Int {
-          if (value < 0) {
-            return -value;
+        behavior operations {
+          function absolute(Int value) returns Int {
+            if (value < 0) {
+              return -value;
+            }
+            return value;
+            ensure { result >= 0; }
           }
-          return value;
-          ensure { result >= 0; }
         }
       }
 
       function main() {
-        Numbers.absolute(-4);
+        Numbers.operations.absolute(-4);
       }
     """
 
@@ -277,20 +300,23 @@ suite "Post-state guarantees":
   test "ensure constrains side effects in a zero-result method":
     let source = """
       class Account {
-        Int balance;
+        invariant { self.operations.balance >= 0; }
+        behavior operations {
+          Int balance;
 
-        invariant { self.balance >= 0; }
 
-        function deposit(Int amount) {
-          require { amount > 0; }
-          set self.balance = self.balance + amount;
-          ensure { self.balance >= amount; }
+
+          function deposit(Int amount) {
+            require { amount > 0; }
+            set self.operations.balance = self.operations.balance + amount;
+            ensure { self.operations.balance >= amount; }
+          }
         }
       }
 
       function main() {
-        var account = Account { balance = 10; };
-        account.deposit(5);
+        var account = Account { operations.balance = 10; };
+        account.operations.deposit(5);
       }
     """
 

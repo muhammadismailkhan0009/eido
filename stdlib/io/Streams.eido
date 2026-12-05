@@ -1,92 +1,94 @@
 import eido.stdlib.storage.Storage;
 /// Shared byte-transfer algorithms. The caller owns scratch and exclusive cursor use.
 class Streams {
-    function readExactly(Reader reader, Storage<Byte> buffer) returns IoResult {
-        var size = Storage<Byte>.capacity(buffer);
-        if (Storage<Byte>.strideBytes(buffer) != 1) { return IoResult { status = IoStatus.invalidBuffer(); bytesTransferred = 0; }; }
-        var done = 0;
-        while (done < size) {
-            var part = reader.read(Storage<Byte>.slice(buffer, done, size - done));
-            if (part.bytesTransferred > size - done) { return IoResult { status = IoStatus.ioError(); bytesTransferred = done; }; }
-            set done = done + part.bytesTransferred;
-            if (part.status != 0) {
-                if (part.status == IoStatus.endOfStream() and done == size) { return IoResult { status = 0; bytesTransferred = done; }; }
-                return IoResult { status = part.status; bytesTransferred = done; };
-            }
-            if (part.bytesTransferred == 0) { return IoResult { status = IoStatus.noProgress(); bytesTransferred = done; }; }
-        }
-        return IoResult { status = 0; bytesTransferred = done; };
-    }
-
-    function writeAll(Writer writer, Storage<Byte> buffer) returns IoResult {
-        var size = Storage<Byte>.capacity(buffer);
-        if (Storage<Byte>.strideBytes(buffer) != 1) { return IoResult { status = IoStatus.invalidBuffer(); bytesTransferred = 0; }; }
-        var done = 0;
-        while (done < size) {
-            var part = writer.write(Storage<Byte>.slice(buffer, done, size - done));
-            if (part.bytesTransferred > size - done) { return IoResult { status = IoStatus.ioError(); bytesTransferred = done; }; }
-            set done = done + part.bytesTransferred;
-            if (part.status != 0) { return IoResult { status = part.status; bytesTransferred = done; }; }
-            if (part.bytesTransferred == 0) { return IoResult { status = IoStatus.noProgress(); bytesTransferred = done; }; }
-        }
-        return IoResult { status = 0; bytesTransferred = done; };
-    }
-
-    function copyTo(Reader reader, Writer writer, Storage<Byte> scratch) returns CopyResult {
-        return Streams.copyUpTo(reader, writer, scratch, 9223372036854775807);
-    }
-
-    /// On sink failure, compact the unwritten suffix to the beginning of scratch.
-    /// Its length is bytesRead - bytesWritten.
-    function copyUpTo(Reader reader, Writer writer, Storage<Byte> scratch, Int limit) returns CopyResult {
-        var size = Storage<Byte>.capacity(scratch);
-        if (limit < 0 or size <= 0 or Storage<Byte>.strideBytes(scratch) != 1) {
-            return CopyResult { status = IoStatus.invalidBuffer(); bytesRead = 0; bytesWritten = 0; };
-        }
-        var consumed = 0;
-        var written = 0;
-        while (consumed < limit) {
-            var request = size + 0;
-            if (request > limit - consumed) { set request = limit - consumed; }
-            var part = reader.read(Storage<Byte>.slice(scratch, 0, request));
-            if (part.bytesTransferred > request) {
-                return CopyResult { status = IoStatus.ioError(); bytesRead = consumed; bytesWritten = written; };
-            }
-            set consumed = consumed + part.bytesTransferred;
-            if (part.bytesTransferred > 0) {
-                var sent = Streams.writeAll(writer, Storage<Byte>.slice(scratch, 0, part.bytesTransferred));
-                set written = written + sent.bytesTransferred;
-                if (sent.status != 0) {
-                    var offset = 0;
-                    while (offset < part.bytesTransferred - sent.bytesTransferred) {
-                        Storage<Byte>.write(scratch, offset, Storage<Byte>.read(scratch, sent.bytesTransferred + offset));
-                        set offset = offset + 1;
-                    }
-                    return CopyResult { status = sent.status; bytesRead = consumed; bytesWritten = written; };
+    behavior operations {
+        function readExactly(Reader reader, Storage<Byte> buffer) returns IoResult {
+            var size = Storage<Byte>.memory.capacity(buffer);
+            if (Storage<Byte>.memory.strideBytes(buffer) != 1) { return IoResult { operations.status = IoStatus.operations.invalidBuffer(); operations.bytesTransferred = 0; }; }
+            var done = 0;
+            while (done < size) {
+                var part = reader.read(Storage<Byte>.memory.slice(buffer, done, size - done));
+                if (part.operations.bytesTransferred > size - done) { return IoResult { operations.status = IoStatus.operations.ioError(); operations.bytesTransferred = done; }; }
+                set done = done + part.operations.bytesTransferred;
+                if (part.operations.status != 0) {
+                    if (part.operations.status == IoStatus.operations.endOfStream() and done == size) { return IoResult { operations.status = 0; operations.bytesTransferred = done; }; }
+                    return IoResult { operations.status = part.operations.status; operations.bytesTransferred = done; };
                 }
+                if (part.operations.bytesTransferred == 0) { return IoResult { operations.status = IoStatus.operations.noProgress(); operations.bytesTransferred = done; }; }
             }
-            if (part.status == IoStatus.endOfStream()) { return CopyResult { status = 0; bytesRead = consumed; bytesWritten = written; }; }
-            if (part.status != 0) { return CopyResult { status = part.status; bytesRead = consumed; bytesWritten = written; }; }
-            if (part.bytesTransferred == 0) { return CopyResult { status = IoStatus.noProgress(); bytesRead = consumed; bytesWritten = written; }; }
+            return IoResult { operations.status = 0; operations.bytesTransferred = done; };
         }
-        return CopyResult { status = 0; bytesRead = consumed; bytesWritten = written; };
-    }
 
-    /// Bounded read into caller storage; reaching the limit is success, not
-    /// evidence of EOF. Does not consume an extra byte to test for EOF.
-    function readToEnd(Reader reader, Storage<Byte> buffer, Int limit) returns IoResult {
-        if (limit < 0 or limit > Storage<Byte>.capacity(buffer) or Storage<Byte>.strideBytes(buffer) != 1) {
-            return IoResult { status = IoStatus.invalidBuffer(); bytesTransferred = 0; };
+        function writeAll(Writer writer, Storage<Byte> buffer) returns IoResult {
+            var size = Storage<Byte>.memory.capacity(buffer);
+            if (Storage<Byte>.memory.strideBytes(buffer) != 1) { return IoResult { operations.status = IoStatus.operations.invalidBuffer(); operations.bytesTransferred = 0; }; }
+            var done = 0;
+            while (done < size) {
+                var part = writer.write(Storage<Byte>.memory.slice(buffer, done, size - done));
+                if (part.operations.bytesTransferred > size - done) { return IoResult { operations.status = IoStatus.operations.ioError(); operations.bytesTransferred = done; }; }
+                set done = done + part.operations.bytesTransferred;
+                if (part.operations.status != 0) { return IoResult { operations.status = part.operations.status; operations.bytesTransferred = done; }; }
+                if (part.operations.bytesTransferred == 0) { return IoResult { operations.status = IoStatus.operations.noProgress(); operations.bytesTransferred = done; }; }
+            }
+            return IoResult { operations.status = 0; operations.bytesTransferred = done; };
         }
-        var done = 0;
-        while (done < limit) {
-            var part = reader.read(Storage<Byte>.slice(buffer, done, limit - done));
-            if (part.bytesTransferred > limit - done) { return IoResult { status = IoStatus.ioError(); bytesTransferred = done; }; }
-            set done = done + part.bytesTransferred;
-            if (part.status == IoStatus.endOfStream()) { return IoResult { status = 0; bytesTransferred = done; }; }
-            if (part.status != 0) { return IoResult { status = part.status; bytesTransferred = done; }; }
-            if (part.bytesTransferred == 0) { return IoResult { status = IoStatus.noProgress(); bytesTransferred = done; }; }
+
+        function copyTo(Reader reader, Writer writer, Storage<Byte> scratch) returns CopyResult {
+            return Streams.operations.copyUpTo(reader, writer, scratch, 9223372036854775807);
         }
-        return IoResult { status = 0; bytesTransferred = done; };
+
+        /// On sink failure, compact the unwritten suffix to the beginning of scratch.
+        /// Its length is bytesRead - bytesWritten.
+        function copyUpTo(Reader reader, Writer writer, Storage<Byte> scratch, Int limit) returns CopyResult {
+            var size = Storage<Byte>.memory.capacity(scratch);
+            if (limit < 0 or size <= 0 or Storage<Byte>.memory.strideBytes(scratch) != 1) {
+                return CopyResult { operations.status = IoStatus.operations.invalidBuffer(); operations.bytesRead = 0; operations.bytesWritten = 0; };
+            }
+            var consumed = 0;
+            var written = 0;
+            while (consumed < limit) {
+                var request = size + 0;
+                if (request > limit - consumed) { set request = limit - consumed; }
+                var part = reader.read(Storage<Byte>.memory.slice(scratch, 0, request));
+                if (part.operations.bytesTransferred > request) {
+                    return CopyResult { operations.status = IoStatus.operations.ioError(); operations.bytesRead = consumed; operations.bytesWritten = written; };
+                }
+                set consumed = consumed + part.operations.bytesTransferred;
+                if (part.operations.bytesTransferred > 0) {
+                    var sent = Streams.operations.writeAll(writer, Storage<Byte>.memory.slice(scratch, 0, part.operations.bytesTransferred));
+                    set written = written + sent.operations.bytesTransferred;
+                    if (sent.operations.status != 0) {
+                        var offset = 0;
+                        while (offset < part.operations.bytesTransferred - sent.operations.bytesTransferred) {
+                            Storage<Byte>.memory.write(scratch, offset, Storage<Byte>.memory.read(scratch, sent.operations.bytesTransferred + offset));
+                            set offset = offset + 1;
+                        }
+                        return CopyResult { operations.status = sent.operations.status; operations.bytesRead = consumed; operations.bytesWritten = written; };
+                    }
+                }
+                if (part.operations.status == IoStatus.operations.endOfStream()) { return CopyResult { operations.status = 0; operations.bytesRead = consumed; operations.bytesWritten = written; }; }
+                if (part.operations.status != 0) { return CopyResult { operations.status = part.operations.status; operations.bytesRead = consumed; operations.bytesWritten = written; }; }
+                if (part.operations.bytesTransferred == 0) { return CopyResult { operations.status = IoStatus.operations.noProgress(); operations.bytesRead = consumed; operations.bytesWritten = written; }; }
+            }
+            return CopyResult { operations.status = 0; operations.bytesRead = consumed; operations.bytesWritten = written; };
+        }
+
+        /// Bounded read into caller storage; reaching the limit is success, not
+        /// evidence of EOF. Does not consume an extra byte to test for EOF.
+        function readToEnd(Reader reader, Storage<Byte> buffer, Int limit) returns IoResult {
+            if (limit < 0 or limit > Storage<Byte>.memory.capacity(buffer) or Storage<Byte>.memory.strideBytes(buffer) != 1) {
+                return IoResult { operations.status = IoStatus.operations.invalidBuffer(); operations.bytesTransferred = 0; };
+            }
+            var done = 0;
+            while (done < limit) {
+                var part = reader.read(Storage<Byte>.memory.slice(buffer, done, limit - done));
+                if (part.operations.bytesTransferred > limit - done) { return IoResult { operations.status = IoStatus.operations.ioError(); operations.bytesTransferred = done; }; }
+                set done = done + part.operations.bytesTransferred;
+                if (part.operations.status == IoStatus.operations.endOfStream()) { return IoResult { operations.status = 0; operations.bytesTransferred = done; }; }
+                if (part.operations.status != 0) { return IoResult { operations.status = part.operations.status; operations.bytesTransferred = done; }; }
+                if (part.operations.bytesTransferred == 0) { return IoResult { operations.status = IoStatus.operations.noProgress(); operations.bytesTransferred = done; }; }
+            }
+            return IoResult { operations.status = 0; operations.bytesTransferred = done; };
+        }
     }
 }

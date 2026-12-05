@@ -10,17 +10,17 @@ suite "Storage explicit placement":
         name: "reserveAt places typed data within native backing without another allocation",
         source: """
       function main() returns Int {
-        var backing = Storage<Byte>.allocateRaw(1, 128);
-        var address = Alignment.alignUp(Storage<Byte>.address(backing), 8);
-        var placed = Storage<Int>.reserveAt(backing, address, 3);
-        Storage<Int>.write(placed, 2, 73);
-        var seen = Storage<Int>.read(placed, 2);
-        Storage<Int>.release(placed);
-        var view = Storage<Int>.viewAt(
-            backing, address - Storage<Byte>.address(backing) + 16
+        var backing = Storage<Byte>.memory.allocateRaw(1, 128);
+        var address = Alignment.alignmentOps.alignUp(Storage<Byte>.memory.address(backing), 8);
+        var placed = Storage<Int>.memory.reserveAt(backing, address, 3);
+        Storage<Int>.memory.write(placed, 2, 73);
+        var seen = Storage<Int>.memory.read(placed, 2);
+        Storage<Int>.memory.release(placed);
+        var view = Storage<Int>.memory.viewAt(
+            backing, address - Storage<Byte>.memory.address(backing) + 16
         );
-        var afterRelease = Storage<Int>.read(view, 0);
-        Storage<Byte>.release(backing);
+        var afterRelease = Storage<Int>.memory.read(view, 0);
+        Storage<Byte>.memory.release(backing);
         return seen + afterRelease;
       }
     """,
@@ -30,15 +30,15 @@ suite "Storage explicit placement":
         name: "release of a placed region does not free backing",
         source: """
       function main() returns Int {
-        var backing = Storage<Byte>.allocateRaw(1, 64);
-        var at = Alignment.alignUp(Storage<Byte>.address(backing), 8);
-        var placed = Storage<Int>.reserveAt(backing, at, 1);
-        Storage<Int>.write(placed, 0, 33);
-        Storage<Int>.release(placed);
-        var again = Storage<Int>.reserveAt(backing, at, 1);
-        var value = Storage<Int>.read(again, 0);
-        Storage<Int>.release(again);
-        Storage<Byte>.release(backing);
+        var backing = Storage<Byte>.memory.allocateRaw(1, 64);
+        var at = Alignment.alignmentOps.alignUp(Storage<Byte>.memory.address(backing), 8);
+        var placed = Storage<Int>.memory.reserveAt(backing, at, 1);
+        Storage<Int>.memory.write(placed, 0, 33);
+        Storage<Int>.memory.release(placed);
+        var again = Storage<Int>.memory.reserveAt(backing, at, 1);
+        var value = Storage<Int>.memory.read(again, 0);
+        Storage<Int>.memory.release(again);
+        Storage<Byte>.memory.release(backing);
         return value;
       }
     """,
@@ -49,15 +49,15 @@ suite "Storage explicit placement":
         source: """
       function main() returns Int {
         // Simulate the hardware-provided SRAM address using valid host memory.
-        var ownedByPlatform = Storage<Byte>.allocateRaw(1, 128);
-        var address = Storage<Byte>.address(ownedByPlatform);
-        var sram = Storage<Byte>.borrowAddress(address, 1, 128);
-        var placement = Alignment.alignUp(address, Storage<Int>.alignment());
-        var users = Storage<Int>.reserveAt(sram, placement, 2);
-        Storage<Int>.write(users, 1, 87);
-        var resultValue = Storage<Int>.read(users, 1);
-        Storage<Int>.release(users);
-        Storage<Byte>.release(ownedByPlatform);
+        var ownedByPlatform = Storage<Byte>.memory.allocateRaw(1, 128);
+        var address = Storage<Byte>.memory.address(ownedByPlatform);
+        var sram = Storage<Byte>.memory.borrowAddress(address, 1, 128);
+        var placement = Alignment.alignmentOps.alignUp(address, Storage<Int>.memory.alignment());
+        var users = Storage<Int>.memory.reserveAt(sram, placement, 2);
+        Storage<Int>.memory.write(users, 1, 87);
+        var resultValue = Storage<Int>.memory.read(users, 1);
+        Storage<Int>.memory.release(users);
+        Storage<Byte>.memory.release(ownedByPlatform);
         return resultValue;
       }
     """,
@@ -67,10 +67,10 @@ suite "Storage explicit placement":
         name: "Alignment performs pure arithmetic",
         source: """
       function main() returns Int {
-        var next = Alignment.alignUp(19, 16);
-        var padding = Alignment.padding(19, 16);
-        if (not Alignment.isAligned(next, 16)) { return 0; }
-        return next + padding + Alignment.alignDown(31, 16);
+        var next = Alignment.alignmentOps.alignUp(19, 16);
+        var padding = Alignment.alignmentOps.padding(19, 16);
+        if (not Alignment.alignmentOps.isAligned(next, 16)) { return 0; }
+        return next + padding + Alignment.alignmentOps.alignDown(31, 16);
       }
     """,
         expected: "61"
@@ -80,10 +80,10 @@ suite "Storage explicit placement":
         source: """
       function main() returns Int {
         var maximum = 9223372036854775807;
-        if (Alignment.alignUp(maximum, 1) != maximum) { return 0; }
-        if (Alignment.alignUp(maximum - 7, 8) != maximum - 7) { return 0; }
-        if (Alignment.isAligned(maximum, 8)) { return 0; }
-        return Alignment.padding(maximum, 8);
+        if (Alignment.alignmentOps.alignUp(maximum, 1) != maximum) { return 0; }
+        if (Alignment.alignmentOps.alignUp(maximum - 7, 8) != maximum - 7) { return 0; }
+        if (Alignment.alignmentOps.isAligned(maximum, 8)) { return 0; }
+        return Alignment.alignmentOps.padding(maximum, 8);
       }
     """,
         expected: "1"
@@ -92,16 +92,16 @@ suite "Storage explicit placement":
         name: "empty typed and raw allocations have no backing and can be released",
         source: """
       function main() returns Int {
-        var typed = Storage<Int>.allocate(0);
-        var raw = Storage<Byte>.allocateRaw(0, 8);
-        var sum = Storage<Int>.capacity(typed) + Storage<Int>.address(typed)
-            + Storage<Byte>.capacity(raw) + Storage<Byte>.address(raw);
-        Storage<Int>.release(typed);
-        Storage<Byte>.release(raw);
-        set typed = Storage<Int>.allocate(2);
-        Storage<Int>.write(typed, 1, 42);
-        var value = Storage<Int>.read(typed, 1);
-        Storage<Int>.release(typed);
+        var typed = Storage<Int>.memory.allocate(0);
+        var raw = Storage<Byte>.memory.allocateRaw(0, 8);
+        var sum = Storage<Int>.memory.capacity(typed) + Storage<Int>.memory.address(typed)
+            + Storage<Byte>.memory.capacity(raw) + Storage<Byte>.memory.address(raw);
+        Storage<Int>.memory.release(typed);
+        Storage<Byte>.memory.release(raw);
+        set typed = Storage<Int>.memory.allocate(2);
+        Storage<Int>.memory.write(typed, 1, 42);
+        var value = Storage<Int>.memory.read(typed, 1);
+        Storage<Int>.memory.release(typed);
         return sum + value;
       }
     """,
@@ -115,9 +115,9 @@ suite "Storage explicit placement":
   test "reserveAt rejects memory outside backing region":
     let source = """
       function main() {
-        var backing = Storage<Byte>.allocateRaw(1, 24);
-        var placed = Storage<Int>.reserveAt(
-            backing, Storage<Byte>.address(backing), 4
+        var backing = Storage<Byte>.memory.allocateRaw(1, 24);
+        var placed = Storage<Int>.memory.reserveAt(
+            backing, Storage<Byte>.memory.address(backing), 4
         );
       }
     """
@@ -128,9 +128,9 @@ suite "Storage explicit placement":
   test "reserveAt rejects a misaligned address":
     let source = """
       function main() {
-        var backing = Storage<Byte>.allocateRaw(1, 64);
-        var badAddress = Storage<Byte>.address(backing) + 1;
-        var placed = Storage<Int>.reserveAt(backing, badAddress, 1);
+        var backing = Storage<Byte>.memory.allocateRaw(1, 64);
+        var badAddress = Storage<Byte>.memory.address(backing) + 1;
+        var placed = Storage<Int>.memory.reserveAt(backing, badAddress, 1);
       }
     """
     let execution = runFailingNativeFeatureSource(source, "storage_reserve_misaligned")
@@ -141,8 +141,8 @@ suite "Storage explicit placement":
   test "borrowAddress rejects a nonempty null native region":
     let source = """
       function main() returns Int {
-        var raw = Storage<Byte>.borrowAddress(0, 1, 8);
-        return Storage<Byte>.capacity(raw);
+        var raw = Storage<Byte>.memory.borrowAddress(0, 1, 8);
+        return Storage<Byte>.memory.capacity(raw);
       }
     """
     let execution = runFailingNativeFeatureSource(source, "storage_borrow_null")

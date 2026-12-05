@@ -1,12 +1,14 @@
 /// Outgoing TCP establishment and established-connection options.
 class TcpClientOptions {
-    Int connectTimeoutMs;
-    TcpConnectionOptions connectionOptions;
-    function defaults() returns TcpClientOptions {
-        return TcpClientOptions { connectTimeoutMs = 0; connectionOptions = TcpConnectionOptions.defaults(); };
-    }
-    function setConnectTimeout(Int timeoutMs) {
-        require { timeoutMs >= 0; }
-        set self.connectTimeoutMs = timeoutMs;
+    behavior operations {
+        Int connectTimeoutMs;
+        TcpConnectionOptions connectionOptions;
+        function defaults() returns TcpClientOptions {
+            return TcpClientOptions { operations.connectTimeoutMs = 0; operations.connectionOptions = TcpConnectionOptions.operations.defaults(); };
+        }
+        function setConnectTimeout(Int timeoutMs) {
+            require { timeoutMs >= 0; }
+            set self.operations.connectTimeoutMs = timeoutMs;
+        }
     }
 }

@@ -1,6 +1,6 @@
 function cpsRecursive(Int value, Int depth) returns Int {
  if (depth == 0) {
-  if (Execution.sleep(20) != 0) { return -1; }
+  if (Execution.operations.sleep(20) != 0) { return -1; }
   return value;
  }
  return cpsRecursive(value, depth - 1);

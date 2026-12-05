@@ -1,13 +1,15 @@
 class BenchConsumer implements TaskBody<Int> {
- Channel<Int> channel; AtomicInt total;
- function run() returns TaskResult<Int> {
-  var i = 0;
-  while (i < 128) {
-   var item = self.channel.receive();
-   if (item.status != 0) { return TaskResults<Int>.failed(6); }
-   if item.value exists { self.total.fetchAdd(item.value); }
-   set i = i + 1;
+ behavior operations {
+  Channel<Int> channel; AtomicInt total;
+  function run() returns TaskResult<Int> {
+   var i = 0;
+   while (i < 128) {
+    var item = self.operations.channel.receive();
+    if (item.operations.status != 0) { return TaskResults<Int>.operations.failed(6); }
+    if item.operations.value exists { self.operations.total.fetchAdd(item.operations.value); }
+    set i = i + 1;
+   }
+   return TaskResults<Int>.operations.success(i);
   }
-  return TaskResults<Int>.success(i);
  }
 }

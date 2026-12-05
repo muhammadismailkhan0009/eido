@@ -5,6 +5,7 @@ import std/[tables, sets, sha1]
 import ../../diagnostics/errors
 import ../../source/span
 import ../../frontend/ast/type_references
+import ../../frontend/ast/declarations as astDeclarations
 import ../../hir/[program, declarations, expressions, statements]
 import ../../types/[model, function_result, method_kind, storage]
 import ../symbols/ids
@@ -202,7 +203,7 @@ proc capture(c: var Captures, value: HirExpr): HirExpr =
   if value.typ.kind == etkClass and isConcreteStorageTypeName(value.typ.className):
     failAt(value.span, "raw Storage cannot cross a flow task boundary; pass a coordinated owning abstraction")
   let field = "capture_" & $c.fields.len
-  c.fields.add HirField(span: value.span, sourceName: field, typ: value.typ)
+  c.fields.add HirField(span: value.span, behaviorName: "adapter", sourceName: field, typ: value.typ)
   c.values.add HirConstructionField(span: value.span, sourceName: field, value: value)
   HirExpr(kind: hekFieldAccess, span: value.span, typ: value.typ, sourceFieldName: field,
     target: HirExpr(kind: hekLocal, span: value.span, typ: c.adapterType, localId: LocalId(0), sourceName: "receiver"))
@@ -284,8 +285,9 @@ proc submit(ctx: var FlowLowerer, body: var BodyLowerer, stmt: HirStmt,
   taskCode.add HirStmt(kind: hskReturn, span: stmt.span, value: completed)
   let contract = taskBodyType(typ)
   ctx.generated.add HirClass(compilerPrivate: true, span: stmt.span, sourceName: name,
+    behaviors: @[astDeclarations.BehaviorDecl(span: stmt.span, name: "adapter")],
     typ: c.adapterType, implements: @[contract.interfaceName], fields: c.fields,
-    methods: @[HirMethod(kind: mkInstance, span: stmt.span, methodId: MethodId(ctx.nextMethod),
+    methods: @[HirMethod(kind: mkInstance, behaviorName: "adapter", span: stmt.span, methodId: MethodId(ctx.nextMethod),
       ownerType: c.adapterType, sourceName: "run", receiverLocalId: LocalId(0),
       ensureResultLocalId: LocalId(-1), result: singleResult(completed.typ), body: taskCode)])
   inc ctx.nextMethod

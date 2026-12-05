@@ -1,20 +1,20 @@
 function bufferChecks() returns Int {
-    var group = ResourceGroups.create();
-    var allocated = ByteBuffers.create(group, 4);
-    if allocated.buffer exists {
-        var buffer = allocated.buffer;
+    var group = ResourceGroups.operations.create();
+    var allocated = ByteBuffers.operations.create(group, 4);
+    if allocated.operations.buffer exists {
+        var buffer = allocated.operations.buffer;
         if (buffer.setAt(0, 42) != 0 or buffer.length() != 1 or buffer.get(0) != 42) { return 21; }
-        var data = Storage<Byte>.allocate(5);
-        var count = Streams.readExactly(MemoryStreams.reader(buffer), data);
-        if (count.status != -15 or count.bytesTransferred != 1) { Storage<Byte>.release(data); return 22; }
-        var read = buffer.readFrom(ChunkReader { remaining = 3; terminal = -15; });
-        if (read.status != 0 or read.bytesTransferred != 2 or buffer.length() != 2) { Storage<Byte>.release(data); return 23; }
-        var written = buffer.writeTo(ChunkWriter { remaining = 4; terminal = 0; });
-        if (written.status != 0 or written.bytesTransferred != 2) { Storage<Byte>.release(data); return 24; }
-        var writer = MemoryStreams.writer(buffer);
+        var data = Storage<Byte>.memory.allocate(5);
+        var count = Streams.operations.readExactly(MemoryStreams.operations.reader(buffer), data);
+        if (count.operations.status != -15 or count.operations.bytesTransferred != 1) { Storage<Byte>.memory.release(data); return 22; }
+        var read = buffer.readFrom(ChunkReader { operations.remaining = 3; operations.terminal = -15; });
+        if (read.operations.status != 0 or read.operations.bytesTransferred != 2 or buffer.length() != 2) { Storage<Byte>.memory.release(data); return 23; }
+        var written = buffer.writeTo(ChunkWriter { operations.remaining = 4; operations.terminal = 0; });
+        if (written.operations.status != 0 or written.operations.bytesTransferred != 2) { Storage<Byte>.memory.release(data); return 24; }
+        var writer = MemoryStreams.operations.writer(buffer);
         var limited = writer.write(data);
-        Storage<Byte>.release(data);
-        if (limited.status != -20 or limited.bytesTransferred != 4) { return 25; }
+        Storage<Byte>.memory.release(data);
+        if (limited.operations.status != -20 or limited.operations.bytesTransferred != 4) { return 25; }
         if (group.close() != 0 or buffer.setAt(0, 42) != -3 or buffer.close() != 0) { return 26; }
         return 0;
     }

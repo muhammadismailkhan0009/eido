@@ -1,6 +1,8 @@
 class SleepTask implements TaskBody<Int> {
-    Int value;
-    function run() returns TaskResult<Int> {
-        return TaskResults<Int>.success(invokeInside [slow(0), self.value]);
+    behavior operations {
+        Int value;
+        function run() returns TaskResult<Int> {
+            return TaskResults<Int>.operations.success(invokeInside [slow(0), self.operations.value]);
+        }
     }
 }

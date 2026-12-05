@@ -1,24 +1,26 @@
 class Execution {
- function currentId() returns Int { return NativeScheduler.currentId(); }
- function isCancellationRequested() returns Bool {
-  NativeScheduler.acquire(); var link = ExecutionRegistry.find(Execution.currentId());
-  var value = false;
-  if link exists { set value = link.item.isCancellationRequested(); }
-  var scope = ScopeRegistry.current(Execution.currentId());
-  if scope exists { set value = value or scope.cancellation(); }
-  NativeScheduler.release(); return value;
- }
- function checkpoint() returns Int {
-  if (Execution.isCancellationRequested()) { return TaskStatus.cancelled(); } return 0;
- }
- function yield() returns Int { NativeScheduler.pause(0); return Execution.checkpoint(); }
- function sleep(Int milliseconds) returns Int {
-  if (milliseconds < 0) { return TaskStatus.invalid(); }
-  var start = NativeSync.monotonicTicks() / 1000000;
-  while (NativeSync.monotonicTicks() / 1000000 - start < milliseconds) {
-   if (Execution.isCancellationRequested()) { return TaskStatus.cancelled(); }
-   NativeScheduler.pause(1);
+ behavior operations {
+  function currentId() returns Int { return NativeScheduler.operations.currentId(); }
+  function isCancellationRequested() returns Bool {
+   NativeScheduler.operations.acquire(); var link = ExecutionRegistry.operations.find(Execution.operations.currentId());
+   var value = false;
+   if link exists { set value = link.operations.item.isCancellationRequested(); }
+   var scope = ScopeRegistry.operations.current(Execution.operations.currentId());
+   if scope exists { set value = value or scope.operations.cancellation(); }
+   NativeScheduler.operations.release(); return value;
   }
-  return Execution.checkpoint();
+  function checkpoint() returns Int {
+   if (Execution.operations.isCancellationRequested()) { return TaskStatus.operations.cancelled(); } return 0;
+  }
+  function yield() returns Int { NativeScheduler.operations.pause(0); return Execution.operations.checkpoint(); }
+  function sleep(Int milliseconds) returns Int {
+   if (milliseconds < 0) { return TaskStatus.operations.invalid(); }
+   var start = NativeSync.operations.monotonicTicks() / 1000000;
+   while (NativeSync.operations.monotonicTicks() / 1000000 - start < milliseconds) {
+    if (Execution.operations.isCancellationRequested()) { return TaskStatus.operations.cancelled(); }
+    NativeScheduler.operations.pause(1);
+   }
+   return Execution.operations.checkpoint();
+  }
  }
 }

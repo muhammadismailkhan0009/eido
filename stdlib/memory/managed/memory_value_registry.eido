@@ -2,116 +2,118 @@
 // only on refill. A token is the address of its slot and can migrate with a
 // continuation. The collector reads chunks only at a quiescent boundary.
 class MemoryValueRegistry {
-    Int MemoryValueRegistry.chunks = 0;
-    Int MemoryValueRegistry.sharedFree = 0;
+    behavior operations {
+        Int MemoryValueRegistry.chunks = 0;
+        Int MemoryValueRegistry.sharedFree = 0;
 
-    function read(Int address) returns Int {
-        return Storage<Int>.read(Storage<Int>.view(Storage<Byte>.borrowAddress(address, 1, 8), 0), 0);
-    }
-    function write(Int address, Int value) {
-        Storage<Int>.write(Storage<Int>.view(Storage<Byte>.borrowAddress(address, 1, 8), 0), 0, value);
-    }
-    function push(Int token) {
-        var first = NativeMemoryLocal.slot(0);
-        MemoryValueRegistry.write(token + 8, first);
-        if (first == 0) { NativeMemoryLocal.setSlot(1, token); }
-        NativeMemoryLocal.setSlot(0, token);
-        NativeMemoryLocal.setSlot(3, NativeMemoryLocal.slot(3) + 1);
-    }
-    function refill() {
-        NativeMemoryLocal.lock();
-        var first = MemoryValueRegistry.sharedFree + 0;
-        if (first != 0) {
-            var last = first + 0;
-            var count = 1;
-            while (count < 256 and MemoryValueRegistry.read(last + 8) != 0) {
-                set last = MemoryValueRegistry.read(last + 8);
-                set count = count + 1;
+        function read(Int address) returns Int {
+            return Storage<Int>.memory.read(Storage<Int>.memory.view(Storage<Byte>.memory.borrowAddress(address, 1, 8), 0), 0);
+        }
+        function write(Int address, Int value) {
+            Storage<Int>.memory.write(Storage<Int>.memory.view(Storage<Byte>.memory.borrowAddress(address, 1, 8), 0), 0, value);
+        }
+        function push(Int token) {
+            var first = NativeMemoryLocal.operations.slot(0);
+            MemoryValueRegistry.operations.write(token + 8, first);
+            if (first == 0) { NativeMemoryLocal.operations.setSlot(1, token); }
+            NativeMemoryLocal.operations.setSlot(0, token);
+            NativeMemoryLocal.operations.setSlot(3, NativeMemoryLocal.operations.slot(3) + 1);
+        }
+        function refill() {
+            NativeMemoryLocal.operations.lock();
+            var first = MemoryValueRegistry.operations.sharedFree + 0;
+            if (first != 0) {
+                var last = first + 0;
+                var count = 1;
+                while (count < 256 and MemoryValueRegistry.operations.read(last + 8) != 0) {
+                    set last = MemoryValueRegistry.operations.read(last + 8);
+                    set count = count + 1;
+                }
+                set MemoryValueRegistry.operations.sharedFree = MemoryValueRegistry.operations.read(last + 8);
+                MemoryValueRegistry.operations.write(last + 8, 0);
+                NativeMemoryLocal.operations.unlock();
+                NativeMemoryLocal.operations.setSlot(0, first);
+                NativeMemoryLocal.operations.setSlot(1, last);
+                NativeMemoryLocal.operations.setSlot(3, count);
+                return;
             }
-            set MemoryValueRegistry.sharedFree = MemoryValueRegistry.read(last + 8);
-            MemoryValueRegistry.write(last + 8, 0);
-            NativeMemoryLocal.unlock();
-            NativeMemoryLocal.setSlot(0, first);
-            NativeMemoryLocal.setSlot(1, last);
-            NativeMemoryLocal.setSlot(3, count);
-            return;
-        }
-        NativeMemoryLocal.unlock();
-        var backing = AlignedHeapBacking.allocate(1, 16 + 256 * 16, 16);
-        var chunk = Storage<Byte>.address(backing);
-        var index = 0;
-        while (index < 256) {
-            MemoryValueRegistry.push(chunk + 16 + index * 16);
-            set index = index + 1;
-        }
-        NativeMemoryLocal.lock();
-        MemoryValueRegistry.write(chunk, MemoryValueRegistry.chunks);
-        set MemoryValueRegistry.chunks = chunk;
-        NativeMemoryLocal.unlock();
-    }
-    function take(Int value, Int mode) returns Int {
-        if (NativeMemoryLocal.slot(0) == 0) { MemoryValueRegistry.refill(); }
-        var token = NativeMemoryLocal.slot(0);
-        var next = MemoryValueRegistry.read(token + 8);
-        NativeMemoryLocal.setSlot(0, next);
-        NativeMemoryLocal.setSlot(3, NativeMemoryLocal.slot(3) - 1);
-        if (next == 0) { NativeMemoryLocal.setSlot(1, 0); }
-        MemoryValueRegistry.write(token, value);
-        MemoryValueRegistry.write(token + 8, mode);
-        return token;
-    }
-    function enter(Int identity) returns Int { return MemoryValueRegistry.take(identity, 0); }
-    function enterAddress(Int address) returns Int { return MemoryValueRegistry.take(address, 1); }
-    function update(Int token, Int identity) { MemoryValueRegistry.write(token, identity); }
-    function leave(Int token) {
-        MemoryValueRegistry.write(token, 0);
-        MemoryValueRegistry.push(token);
-        // A migrating task can release on a different worker. Bound the
-        // local free cache and return excess slots to the shared pool.
-        if (NativeMemoryLocal.slot(3) >= 1024) { MemoryValueRegistry.returnLocal(); }
-    }
-    function returnLocal() {
-        var first = NativeMemoryLocal.slot(0);
-        if (first == 0) { return; }
-        NativeMemoryLocal.lock();
-        MemoryValueRegistry.write(NativeMemoryLocal.slot(1) + 8, MemoryValueRegistry.sharedFree);
-        set MemoryValueRegistry.sharedFree = first;
-        NativeMemoryLocal.unlock();
-        NativeMemoryLocal.setSlot(0, 0);
-        NativeMemoryLocal.setSlot(1, 0);
-        NativeMemoryLocal.setSlot(3, 0);
-    }
-    function firstChunk() returns Int { return MemoryValueRegistry.chunks; }
-    function nextChunk(Int chunk) returns Int { return MemoryValueRegistry.read(chunk); }
-    function valueAt(Int token) returns Int {
-        var value = MemoryValueRegistry.read(token);
-        if (value != 0 and MemoryValueRegistry.read(token + 8) == 1) {
-            return MemoryValueRegistry.read(value);
-        }
-        return value;
-    }
-    function clear() {
-        var chunk = MemoryValueRegistry.chunks + 0;
-        while (chunk != 0) {
+            NativeMemoryLocal.operations.unlock();
+            var backing = AlignedHeapBacking.memory.allocate(1, 16 + 256 * 16, 16);
+            var chunk = Storage<Byte>.memory.address(backing);
             var index = 0;
             while (index < 256) {
-                MemoryValueRegistry.write(chunk + 16 + index * 16, 0);
+                MemoryValueRegistry.operations.push(chunk + 16 + index * 16);
                 set index = index + 1;
             }
-            set chunk = MemoryValueRegistry.nextChunk(chunk);
+            NativeMemoryLocal.operations.lock();
+            MemoryValueRegistry.operations.write(chunk, MemoryValueRegistry.operations.chunks);
+            set MemoryValueRegistry.operations.chunks = chunk;
+            NativeMemoryLocal.operations.unlock();
         }
-    }
-    function shutdown() {
-        var chunk = MemoryValueRegistry.chunks + 0;
-        while (chunk != 0) {
-            var next = MemoryValueRegistry.nextChunk(chunk);
-            AlignedHeapBacking.releaseAddress(chunk);
-            set chunk = next;
+        function take(Int value, Int mode) returns Int {
+            if (NativeMemoryLocal.operations.slot(0) == 0) { MemoryValueRegistry.operations.refill(); }
+            var token = NativeMemoryLocal.operations.slot(0);
+            var next = MemoryValueRegistry.operations.read(token + 8);
+            NativeMemoryLocal.operations.setSlot(0, next);
+            NativeMemoryLocal.operations.setSlot(3, NativeMemoryLocal.operations.slot(3) - 1);
+            if (next == 0) { NativeMemoryLocal.operations.setSlot(1, 0); }
+            MemoryValueRegistry.operations.write(token, value);
+            MemoryValueRegistry.operations.write(token + 8, mode);
+            return token;
         }
-        set MemoryValueRegistry.chunks = 0;
-        set MemoryValueRegistry.sharedFree = 0;
-        NativeMemoryLocal.setSlot(0, 0);
-        NativeMemoryLocal.setSlot(1, 0);
-        NativeMemoryLocal.setSlot(3, 0);
+        function enter(Int identity) returns Int { return MemoryValueRegistry.operations.take(identity, 0); }
+        function enterAddress(Int address) returns Int { return MemoryValueRegistry.operations.take(address, 1); }
+        function update(Int token, Int identity) { MemoryValueRegistry.operations.write(token, identity); }
+        function leave(Int token) {
+            MemoryValueRegistry.operations.write(token, 0);
+            MemoryValueRegistry.operations.push(token);
+            // A migrating task can release on a different worker. Bound the
+            // local free cache and return excess slots to the shared pool.
+            if (NativeMemoryLocal.operations.slot(3) >= 1024) { MemoryValueRegistry.operations.returnLocal(); }
+        }
+        function returnLocal() {
+            var first = NativeMemoryLocal.operations.slot(0);
+            if (first == 0) { return; }
+            NativeMemoryLocal.operations.lock();
+            MemoryValueRegistry.operations.write(NativeMemoryLocal.operations.slot(1) + 8, MemoryValueRegistry.operations.sharedFree);
+            set MemoryValueRegistry.operations.sharedFree = first;
+            NativeMemoryLocal.operations.unlock();
+            NativeMemoryLocal.operations.setSlot(0, 0);
+            NativeMemoryLocal.operations.setSlot(1, 0);
+            NativeMemoryLocal.operations.setSlot(3, 0);
+        }
+        function firstChunk() returns Int { return MemoryValueRegistry.operations.chunks; }
+        function nextChunk(Int chunk) returns Int { return MemoryValueRegistry.operations.read(chunk); }
+        function valueAt(Int token) returns Int {
+            var value = MemoryValueRegistry.operations.read(token);
+            if (value != 0 and MemoryValueRegistry.operations.read(token + 8) == 1) {
+                return MemoryValueRegistry.operations.read(value);
+            }
+            return value;
+        }
+        function clear() {
+            var chunk = MemoryValueRegistry.operations.chunks + 0;
+            while (chunk != 0) {
+                var index = 0;
+                while (index < 256) {
+                    MemoryValueRegistry.operations.write(chunk + 16 + index * 16, 0);
+                    set index = index + 1;
+                }
+                set chunk = MemoryValueRegistry.operations.nextChunk(chunk);
+            }
+        }
+        function shutdown() {
+            var chunk = MemoryValueRegistry.operations.chunks + 0;
+            while (chunk != 0) {
+                var next = MemoryValueRegistry.operations.nextChunk(chunk);
+                AlignedHeapBacking.memory.releaseAddress(chunk);
+                set chunk = next;
+            }
+            set MemoryValueRegistry.operations.chunks = 0;
+            set MemoryValueRegistry.operations.sharedFree = 0;
+            NativeMemoryLocal.operations.setSlot(0, 0);
+            NativeMemoryLocal.operations.setSlot(1, 0);
+            NativeMemoryLocal.operations.setSlot(3, 0);
+        }
     }
 }

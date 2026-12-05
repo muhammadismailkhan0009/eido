@@ -1,31 +1,33 @@
 // Builder of scope-local completion dependencies. IDs are checked at submission.
 class TaskDependencySetState implements TaskDependencies {
- TaskDependencyId? head;
- Int count;
- function first() returns TaskDependencyCursor? {
-  if self.head exists { return self.head; }
-  return none;
- }
- // Internal flow lowering can also pass a completed replacement (ID zero).
- function addIfPending(Int identity) returns Int {
-  if (identity == 0) { return self.count - self.count; }
-  return self.add(identity);
- }
- function add(Int identity) returns Int {
-  if (identity <= 0) { return TaskStatus.invalid(); }
-  var node = ref self.head;
-  while (true) {
-   var present = false;
-   if node exists {
-    set present = true;
-    if (node.identity == identity) { return 0; }
-    set node = ref node.next;
-   }
-   if (not present) { break; }
+ behavior operations {
+  TaskDependencyId? head;
+  Int count;
+  function first() returns TaskDependencyCursor? {
+   if self.operations.head exists { return self.operations.head; }
+   return none;
   }
-  var entry = TaskDependencyId { identity = identity; next = ref self.head; };
-  set self.head = ref entry;
-  set self.count = self.count + 1;
-  return 0;
+  // Internal flow lowering can also pass a completed replacement (ID zero).
+  function addIfPending(Int identity) returns Int {
+   if (identity == 0) { return self.operations.count - self.operations.count; }
+   return self.operations.add(identity);
+  }
+  function add(Int identity) returns Int {
+   if (identity <= 0) { return TaskStatus.operations.invalid(); }
+   var node = ref self.operations.head;
+   while (true) {
+    var present = false;
+    if node exists {
+     set present = true;
+     if (node.operations.identity == identity) { return 0; }
+     set node = ref node.operations.next;
+    }
+    if (not present) { break; }
+   }
+   var entry = TaskDependencyId { operations.identity = identity; operations.next = ref self.operations.head; };
+   set self.operations.head = ref entry;
+   set self.operations.count = self.operations.count + 1;
+   return 0;
+  }
  }
 }

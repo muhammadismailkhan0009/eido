@@ -9,6 +9,7 @@ import ../../types/model
 import ../../types/function_result
 import ../../types/storage
 import ../symbols/model
+import ../symbols/ids
 import ../symbols/functions
 import ../symbols/nominals
 import ../symbols/scope
@@ -265,8 +266,9 @@ proc analyzeCoreStmt(
           classFieldValue: value
         )
 
-      if stmt.target.target.kind != astExpressions.ekIdentifier or
-          stmt.target.target.name != "self":
+      if not locals.contains("self") or target.kind != hekFieldAccess or
+          target.target.kind != hekLocal or
+          target.target.localId.value != locals.get("self").id.value:
         failAt(
           stmt.target.span,
           "instance field mutation requires a self.<field> target"
@@ -325,8 +327,8 @@ proc analyzeCoreStmt(
       if not invocation.functionCall.isNil:
         return HirStmt(kind: hskCall, span: stmt.span, call: invocation.functionCall)
       let methodCall = invocation.methodCall
-      if stmt.call.receiver.kind == astExpressions.ekIdentifier and
-          isConcreteStorageTypeName(stmt.call.receiver.name) and
+      if methodCall.dispatchKind == hmdClass and methodCall.ownerType.kind == etkClass and
+          isConcreteStorageTypeName(methodCall.ownerType.className) and
           stmt.call.methodName == "release" and
           stmt.call.methodArguments.len == 1 and
           stmt.call.methodArguments[0].kind == astExpressions.ekIdentifier:

@@ -23,6 +23,8 @@ proc analyzeMethod*(
   inheritedContracts: seq[InterfaceMethodSymbol] = @[]
 ): hirDeclarations.HirMethod =
   var locals = initLocalScope()
+  locals.behaviorOwner = owner.name
+  locals.behaviorName = sourceMethod.behaviorName
   var receiverLocalId = LocalId(-1)
   let receiverType = if owner.representation.kind != vrNone: definedValueType(owner.name, owner.representation) else: owner.typ
 
@@ -95,6 +97,7 @@ proc analyzeMethod*(
   var inheritedRequires: seq[hirDeclarations.HirInheritedContractClause]
   for contract in inheritedContracts:
     var contractLocals = initLocalScope()
+    contractLocals.inheritedInterfaceContract = true
     if symbol.kind == mkInstance:
       contractLocals.add(
         "self",
@@ -168,6 +171,7 @@ proc analyzeMethod*(
     if contract.sourceDecl.ensures.len == 0:
       continue
     var contractLocals = initLocalScope()
+    contractLocals.inheritedInterfaceContract = true
     if symbol.kind == mkInstance:
       contractLocals.add(
         "self",
@@ -248,6 +252,7 @@ proc analyzeMethod*(
     )
 
   result = hirDeclarations.HirMethod(
+    behaviorName: sourceMethod.behaviorName,
     span: sourceMethod.span,
     methodId: symbol.id,
     sourceName: sourceMethod.name,

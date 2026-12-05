@@ -1,55 +1,57 @@
 class ManualEvent implements Event {
-    Bool signalled;
-    Int generation;
-    Bool closed;
-    function observe(Int observedGeneration) returns Int {
-        NativeScheduler.acquire();
-        var status = -6;
-        if (self.closed) { set status = -5; }
-        else if (self.signalled or self.generation != observedGeneration) { set status = 0; }
-        NativeScheduler.release();
-        return status;
-    }
-    function wait() returns Int { return self.await(-1); }
-    function waitFor(Int timeoutMs) returns Int {
-        if (timeoutMs < 0) { return -7; }
-        return self.await(timeoutMs);
-    }
-    function await(Int timeoutMs) returns Int {
-        var started = SyncWait.now();
-        NativeScheduler.acquire();
-        var observedGeneration = self.generation + 0;
-        var observedSignal = self.signalled or false;
-        var observedClose = self.closed or false;
-        NativeScheduler.release();
-        if (observedClose) { return -5; }
-        if (observedSignal) { return 0; }
-        while (true) {
-            var change = NativeScheduler.generation();
-            if (Execution.isCancellationRequested()) { return -2; }
-            var status = self.observe(observedGeneration);
-            if (status != -6) { return status; }
-            set status = SyncWait.retry(started, timeoutMs, change);
-            if (status != 0) { return status; }
+    behavior operations {
+        Bool signalled;
+        Int generation;
+        Bool closed;
+        function observe(Int observedGeneration) returns Int {
+            NativeScheduler.operations.acquire();
+            var status = -6;
+            if (self.operations.closed) { set status = -5; }
+            else if (self.operations.signalled or self.operations.generation != observedGeneration) { set status = 0; }
+            NativeScheduler.operations.release();
+            return status;
         }
-        return -7;
-    }
+        function wait() returns Int { return self.operations.await(-1); }
+        function waitFor(Int timeoutMs) returns Int {
+            if (timeoutMs < 0) { return -7; }
+            return self.operations.await(timeoutMs);
+        }
+        function await(Int timeoutMs) returns Int {
+            var started = SyncWait.operations.now();
+            NativeScheduler.operations.acquire();
+            var observedGeneration = self.operations.generation + 0;
+            var observedSignal = self.operations.signalled or false;
+            var observedClose = self.operations.closed or false;
+            NativeScheduler.operations.release();
+            if (observedClose) { return -5; }
+            if (observedSignal) { return 0; }
+            while (true) {
+                var change = NativeScheduler.operations.generation();
+                if (Execution.operations.isCancellationRequested()) { return -2; }
+                var status = self.operations.observe(observedGeneration);
+                if (status != -6) { return status; }
+                set status = SyncWait.operations.retry(started, timeoutMs, change);
+                if (status != 0) { return status; }
+            }
+            return -7;
+        }
 
-    function isSignalled() returns Bool {
-        NativeScheduler.acquire(); var value = self.signalled or false; NativeScheduler.release(); return value;
-    }
-    function signal() {
-        NativeScheduler.acquire();
-        if (not self.closed and not self.signalled) {
-            set self.generation = self.generation + 1;
-            set self.signalled = true; NativeScheduler.notifyChange();
+        function isSignalled() returns Bool {
+            NativeScheduler.operations.acquire(); var value = self.operations.signalled or false; NativeScheduler.operations.release(); return value;
         }
-        NativeScheduler.release();
-    }
-    function reset() {
-        NativeScheduler.acquire(); if (not self.closed) { set self.signalled = false; } NativeScheduler.release();
-    }
-    function close() returns Int {
-        NativeScheduler.acquire(); set self.closed = true; NativeScheduler.notifyChange(); NativeScheduler.release(); return 0;
+        function signal() {
+            NativeScheduler.operations.acquire();
+            if (not self.operations.closed and not self.operations.signalled) {
+                set self.operations.generation = self.operations.generation + 1;
+                set self.operations.signalled = true; NativeScheduler.operations.notifyChange();
+            }
+            NativeScheduler.operations.release();
+        }
+        function reset() {
+            NativeScheduler.operations.acquire(); if (not self.operations.closed) { set self.operations.signalled = false; } NativeScheduler.operations.release();
+        }
+        function close() returns Int {
+            NativeScheduler.operations.acquire(); set self.operations.closed = true; NativeScheduler.operations.notifyChange(); NativeScheduler.operations.release(); return 0;
+        }
     }
 }

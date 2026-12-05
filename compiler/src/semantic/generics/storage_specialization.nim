@@ -14,6 +14,7 @@ proc storageMethod(
   resultRef: FunctionResultRef
 ): FunctionDecl =
   FunctionDecl(
+    behaviorName: "memory",
     span: span,
     name: name,
     moduleName: moduleName,
@@ -193,6 +194,7 @@ proc specializeRawStorageClass*(
   methods.add makeMethod("copyBits", @[arg("source", rawType), arg("sourceOffset", intRef), arg("destination", rawType), arg("destinationOffset", intRef), arg("count", intRef)], noResult)
 
   ClassDecl(
+    behaviors: @[BehaviorDecl(span: span, name: "memory")],
     span: span,
     name: concreteName,
     moduleName: moduleName,

@@ -1,7 +1,10 @@
 // Public callable-handle inspection API available to memory-policy modules.
 class CallableInfo {
-    native function parameterCount(Int callable) returns Int;
-    native function parameterAt(Int callable, Int index) returns Int;
-    native function localCount(Int callable) returns Int;
-    native function localAt(Int callable, Int index) returns Int;
+    behavior operations {
+        native function behaviorName(Int callable) returns String;
+        native function parameterCount(Int callable) returns Int;
+        native function parameterAt(Int callable, Int index) returns Int;
+        native function localCount(Int callable) returns Int;
+        native function localAt(Int callable, Int index) returns Int;
+    }
 }

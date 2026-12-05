@@ -1,4 +1,6 @@
 class DirectoryEntry {
-    Int status;
-    String name;
+    behavior operations {
+        Int status;
+        String name;
+    }
 }

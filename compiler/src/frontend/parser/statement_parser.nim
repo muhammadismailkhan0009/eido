@@ -39,44 +39,17 @@ proc parseVarStmt*(parser: var Parser): Stmt =
 ## Parses the restricted mutation target forms supported by `set`.
 ## Example: `value` is a local target while `self.balance` is an own-field target.
 proc parseSetTarget(parser: var Parser): Expr =
-  if parser.check(tkIdentifier):
-    let target = parser.advance()
-    let targetExpr = Expr(
-      kind: ekIdentifier,
-      span: target.span,
-      name: target.lexeme
-    )
-    if parser.check(tkDot):
-      discard parser.advance()
-      let field = parser.consume(
-        tkIdentifier,
-        "expected field name after class qualifier"
-      )
-      return Expr(
-        kind: ekFieldAccess,
-        span: coverSpan(target.span, field.span),
-        target: targetExpr,
-        fieldName: field.lexeme
-      )
-    return targetExpr
-
-  if parser.check(tkSelf):
-    let receiver = parser.advance()
-    discard parser.consume(tkDot, "expected '.' after 'self' in set target")
-    let field = parser.consume(tkIdentifier, "expected field name after 'self.'")
-    let selfExpr = Expr(
-      kind: ekIdentifier,
-      span: receiver.span,
-      name: receiver.lexeme
-    )
-    return Expr(
-      kind: ekFieldAccess,
-      span: coverSpan(receiver.span, field.span),
-      target: selfExpr,
-      fieldName: field.lexeme
-    )
-
-  failAt(parser.peek.span, "expected local, 'self.<field>', or 'Class.field' after 'set'")
+  if not (parser.check(tkIdentifier) or parser.check(tkSelf)):
+    failAt(parser.peek.span, "expected local or class member after 'set'")
+  let first = parser.advance()
+  result = Expr(kind: ekIdentifier, span: first.span, name: first.lexeme)
+  if first.kind == tkSelf and not parser.check(tkDot):
+    failAt(first.span, "self is not a mutable binding")
+  while parser.check(tkDot):
+    discard parser.advance()
+    let member = parser.consume(tkIdentifier, "expected field name after '.'")
+    result = Expr(kind: ekFieldAccess, span: coverSpan(result.span, member.span),
+      target: result, fieldName: member.lexeme)
 
 ## Parses explicit mutation of an existing binding or own-class field.
 ## Example: `set salary = 6000;` and `set self.balance = 0;`.

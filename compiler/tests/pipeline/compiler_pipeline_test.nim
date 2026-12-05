@@ -93,12 +93,12 @@ suite "Compiler pipeline":
     let project = initProject(ptExecutable, @[
       initSourceUnit(0, "src/main.eido", """
         function main() returns Int {
-          var account = Account { balance = 42; };
+          var account = Account { operations.balance = 42; };
           return read(account);
         }
       """),
       initSourceUnit(1, "src/account.eido", """
-        class Account { Int balance; }
+        class Account { behavior operations { Int balance; } }
       """),
       initSourceUnit(2, "src/functions.eido", """
         function read(Account account) returns Int { return account.balance; }
@@ -146,12 +146,15 @@ suite "Compiler pipeline":
     # Given
     let source = """
       class Account {
-        Int balance;
-        invariant { self.valid(); }
-        function valid() returns Bool { return self.balance > 0; }
+        invariant { self.operations.valid(); }
+        behavior operations {
+          Int balance;
+
+          function valid() returns Bool { return self.operations.balance > 0; }
+        }
       }
       function main() returns Int {
-        var account = Account { balance = 1; };
+        var account = Account { operations.balance = 1; };
         return 7;
       }
     """
@@ -166,16 +169,19 @@ suite "Compiler pipeline":
     # Given
     let source = """
       class Account {
-        Int balance;
-        invariant { self.balance > 0; }
-        function breakThenRepair() {
-          set self.balance = 0;
-          set self.balance = 1;
+        invariant { self.operations.balance > 0; }
+        behavior operations {
+          Int balance;
+
+          function breakThenRepair() {
+            set self.operations.balance = 0;
+            set self.operations.balance = 1;
+          }
         }
       }
       function main() {
-        var account = Account { balance = 1; };
-        account.breakThenRepair();
+        var account = Account { operations.balance = 1; };
+        account.operations.breakThenRepair();
       }
     """
     let outputPath =
@@ -223,11 +229,11 @@ suite "Compiler pipeline":
   test "manual Storage substrate compiles with Nim memory management disabled":
     let source = """
       function main() returns Int {
-        var raw = Storage<Byte>.allocateRaw(4, 8);
-        var ints = Storage<Int>.view(raw, 0);
-        Storage<Int>.write(ints, 1, 73);
-        var value = Storage<Int>.read(ints, 1);
-        Storage<Byte>.release(raw);
+        var raw = Storage<Byte>.memory.allocateRaw(4, 8);
+        var ints = Storage<Int>.memory.view(raw, 0);
+        Storage<Int>.memory.write(ints, 1, 73);
+        var value = Storage<Int>.memory.read(ints, 1);
+        Storage<Byte>.memory.release(raw);
         return value;
       }
     """
@@ -316,11 +322,11 @@ suite "Compiler pipeline":
     check "CopyRuntime" notin stringGenerated
 
     let copyGenerated = compileProjectToNim(fixtureProject("""
-      class Box { Int value; }
+      class Box { behavior operations { Int value; } }
       function main() returns Int {
-        var box = Box { value = 7; };
+        var box = Box { operations.value = 7; };
         var detached = copy box;
-        return detached.value;
+        return detached.operations.value;
       }
     """))
     check "eido_copy_memo_begin" in copyGenerated

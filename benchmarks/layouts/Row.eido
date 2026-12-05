@@ -1,7 +1,9 @@
 // Interleave byte and Int fields to create padding.
 class Row {
-    Byte flag;
-    Int value;
-    Byte category;
-    Int other;
+    behavior operations {
+        Byte flag;
+        Int value;
+        Byte category;
+        Int other;
+    }
 }

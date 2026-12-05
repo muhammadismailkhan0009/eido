@@ -198,6 +198,7 @@ proc analyzeProgramPass(
       implementedInterfaces.add implemented.name
 
     symbols.addClass ClassSymbol(
+      behaviors: sourceClass.behaviors,
       name: sourceClass.name,
       moduleName: sourceClass.moduleName,
       typ: classType(sourceClass.name),
@@ -226,12 +227,14 @@ proc analyzeProgramPass(
     var classSymbol = symbols.getClass(sourceClass.name)
     for field in analyzedClass.fields:
       classSymbol.fields.add ClassFieldSymbol(
+        behaviorName: field.behaviorName,
         name: field.sourceName,
         typ: field.typ,
         span: field.span
       )
     for field in analyzedClass.classFields:
       classSymbol.classFields.add ClassFieldSymbol(
+        behaviorName: field.behaviorName,
         name: field.sourceName,
         typ: field.typ,
         span: field.span
@@ -290,6 +293,7 @@ proc analyzeProgramPass(
           inferStorageResultProvenance(sourceMethod)
 
       classSymbol.methods.add MethodSymbol(
+        behaviorName: sourceMethod.behaviorName,
         id: MethodId(nextMethodId),
         name: sourceMethod.name,
         isNative: sourceMethod.isNative,

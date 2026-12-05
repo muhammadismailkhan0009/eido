@@ -1,44 +1,44 @@
 function main() returns Int {
-    var byte = Convert<Int, Byte>.exact(-128);
-    if (Convert<Byte, Int>.exact(byte) != -128) { return 1; }
-    var absent = Convert<Int, Byte>.tryExact(128);
+    var byte = Convert<Int, Byte>.operations.exact(-128);
+    if (Convert<Byte, Int>.operations.exact(byte) != -128) { return 1; }
+    var absent = Convert<Int, Byte>.operations.tryExact(128);
     if absent exists { return 2; }
-    if (Convert<Int, Byte>.saturating(300) != 127) { return 3; }
-    if (Convert<Int, Byte>.truncateBits(300) != 44) { return 4; }
-    if (Convert<Float, Int>.rounded(-3.7, Rounding.towardZero()) != -3) { return 5; }
-    if (Convert<Float, Int>.rounded(-3.7, Rounding.floor()) != -4) { return 6; }
-    if (Convert<Float, Int>.rounded(2.5, Rounding.nearestEven()) != 2) { return 7; }
-    if (Convert<Float, Int>.rounded(3.5, Rounding.nearestEven()) != 4) { return 8; }
-    var inexact = Convert<Int, Float>.tryExact(9007199254740993);
+    if (Convert<Int, Byte>.operations.saturating(300) != 127) { return 3; }
+    if (Convert<Int, Byte>.operations.truncateBits(300) != 44) { return 4; }
+    if (Convert<Float, Int>.operations.rounded(-3.7, Rounding.operations.towardZero()) != -3) { return 5; }
+    if (Convert<Float, Int>.operations.rounded(-3.7, Rounding.operations.floor()) != -4) { return 6; }
+    if (Convert<Float, Int>.operations.rounded(2.5, Rounding.operations.nearestEven()) != 2) { return 7; }
+    if (Convert<Float, Int>.operations.rounded(3.5, Rounding.operations.nearestEven()) != 4) { return 8; }
+    var inexact = Convert<Int, Float>.operations.tryExact(9007199254740993);
     if inexact exists { return 9; }
-    if (Convert<Int, Float>.rounded(9007199254740993, Rounding.ceil()) != 9007199254740994.0) { return 10; }
-    var tooLarge = Convert<Float, Int>.tryExact(9223372036854775808.0);
+    if (Convert<Int, Float>.operations.rounded(9007199254740993, Rounding.operations.ceil()) != 9007199254740994.0) { return 10; }
+    var tooLarge = Convert<Float, Int>.operations.tryExact(9223372036854775808.0);
     if tooLarge exists { return 11; }
-    var min = Bits<Int>.fromBits(-9223372036854775807 - 1);
-    if (BitCast<Float, Int>.convert(BitCast<Int, Float>.convert(min)) != min) { return 12; }
-    if (Bits<Byte>.toBits(byte) != 128) { return 13; }
-    if (Bits<Byte>.countOnes(byte) != 1) { return 14; }
-    if (Bits<Byte>.leadingZeros(byte) != 0) { return 15; }
-    if (Bits<Byte>.trailingZeros(byte) != 7) { return 16; }
-    if (Bits<Byte>.toBits(Bits<Byte>.rotateLeft(byte, 1)) != 1) { return 17; }
-    if (Bits<Byte>.toBits(Bits<Byte>.shiftRightLogical(byte, 1)) != 64) { return 18; }
-    if (Bits<Byte>.toBits(Bits<Byte>.shiftRightArithmetic(byte, 1)) != 192) { return 19; }
-    var raw = Storage<Byte>.allocateBits(13);
-    if (Storage<Byte>.capacityBits(raw) != 13) { return 20; }
-    if (Storage<Byte>.capacity(raw) != 1) { return 21; }
-    Storage<Byte>.fillBits(raw, 0, 13, false);
-    Storage<Byte>.writeBits(raw, 0, 6, 45);
-    Storage<Byte>.writeBits(raw, 6, 6, 27);
-    Storage<Byte>.writeBit(raw, 12, true);
-    if (Storage<Byte>.readBits(raw, 0, 6) != 45) { return 22; }
-    if (Storage<Byte>.readBits(raw, 6, 6) != 27) { return 23; }
-    if (not Storage<Byte>.readBit(raw, 12)) { return 24; }
-    Storage<Byte>.copyBits(raw, 0, raw, 1, 12);
-    if (Storage<Byte>.readBits(raw, 1, 6) != 45) { return 25; }
-    if (Storage<Byte>.readBits(raw, 7, 6) != 27) { return 26; }
-    Storage<Byte>.copyBits(raw, 1, raw, 0, 12);
-    if (Storage<Byte>.readBits(raw, 0, 6) != 45) { return 27; }
-    if (Storage<Byte>.readBits(raw, 6, 6) != 27) { return 28; }
-    Storage<Byte>.release(raw);
+    var min = Bits<Int>.operations.fromBits(-9223372036854775807 - 1);
+    if (BitCast<Float, Int>.operations.convert(BitCast<Int, Float>.operations.convert(min)) != min) { return 12; }
+    if (Bits<Byte>.operations.toBits(byte) != 128) { return 13; }
+    if (Bits<Byte>.operations.countOnes(byte) != 1) { return 14; }
+    if (Bits<Byte>.operations.leadingZeros(byte) != 0) { return 15; }
+    if (Bits<Byte>.operations.trailingZeros(byte) != 7) { return 16; }
+    if (Bits<Byte>.operations.toBits(Bits<Byte>.operations.rotateLeft(byte, 1)) != 1) { return 17; }
+    if (Bits<Byte>.operations.toBits(Bits<Byte>.operations.shiftRightLogical(byte, 1)) != 64) { return 18; }
+    if (Bits<Byte>.operations.toBits(Bits<Byte>.operations.shiftRightArithmetic(byte, 1)) != 192) { return 19; }
+    var raw = Storage<Byte>.memory.allocateBits(13);
+    if (Storage<Byte>.memory.capacityBits(raw) != 13) { return 20; }
+    if (Storage<Byte>.memory.capacity(raw) != 1) { return 21; }
+    Storage<Byte>.memory.fillBits(raw, 0, 13, false);
+    Storage<Byte>.memory.writeBits(raw, 0, 6, 45);
+    Storage<Byte>.memory.writeBits(raw, 6, 6, 27);
+    Storage<Byte>.memory.writeBit(raw, 12, true);
+    if (Storage<Byte>.memory.readBits(raw, 0, 6) != 45) { return 22; }
+    if (Storage<Byte>.memory.readBits(raw, 6, 6) != 27) { return 23; }
+    if (not Storage<Byte>.memory.readBit(raw, 12)) { return 24; }
+    Storage<Byte>.memory.copyBits(raw, 0, raw, 1, 12);
+    if (Storage<Byte>.memory.readBits(raw, 1, 6) != 45) { return 25; }
+    if (Storage<Byte>.memory.readBits(raw, 7, 6) != 27) { return 26; }
+    Storage<Byte>.memory.copyBits(raw, 1, raw, 0, 12);
+    if (Storage<Byte>.memory.readBits(raw, 0, 6) != 45) { return 27; }
+    if (Storage<Byte>.memory.readBits(raw, 6, 6) != 27) { return 28; }
+    Storage<Byte>.memory.release(raw);
     return 0;
 }

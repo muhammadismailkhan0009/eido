@@ -1,19 +1,21 @@
 class StorageArray<T> implements Array<T> {
-    Storage<T> storage;
+    behavior operations {
+        Storage<T> storage;
 
-    function size() returns Int {
-        return Storage<T>.capacity(self.storage);
-    }
+        function size() returns Int {
+            return Storage<T>.memory.capacity(self.operations.storage);
+        }
 
-    function get(Int index) returns T {
-        return Storage<T>.read(self.storage, index);
-    }
+        function get(Int index) returns T {
+            return Storage<T>.memory.read(self.operations.storage, index);
+        }
 
-    function setAt(Int index, T value) {
-        Storage<T>.write(self.storage, index, value);
-    }
+        function setAt(Int index, T value) {
+            Storage<T>.memory.write(self.operations.storage, index, value);
+        }
 
-    function release() {
-        Storage<T>.release(self.storage);
+        function release() {
+            Storage<T>.memory.release(self.operations.storage);
+        }
     }
 }

@@ -1,6 +1,8 @@
 class ExecutionPolicy {
- function compute() returns Int { return 0; }
- function io() returns Int { return 1; }
- function blocking() returns Int { return 2; }
- function dedicated() returns Int { return 3; }
+ behavior operations {
+  function compute() returns Int { return 0; }
+  function io() returns Int { return 1; }
+  function blocking() returns Int { return 2; }
+  function dedicated() returns Int { return 3; }
+ }
 }

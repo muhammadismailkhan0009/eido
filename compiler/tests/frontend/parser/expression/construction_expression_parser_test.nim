@@ -8,14 +8,16 @@ suite "Construction expression parsing":
     # Given
     let source = """
       class Point {
-        Int x;
-        Int y;
+        behavior operations {
+          Int x;
+          Int y;
+        }
       }
 
       function main() {
         var point = Point {
-          x = 10;
-          y = 20;
+          operations.x = 10;
+          operations.y = 20;
         };
       }
     """
@@ -35,13 +37,13 @@ suite "Construction expression parsing":
   test "parses nested construction":
     # Given
     let source = """
-      class Address { Int zip; }
-      class Employee { Address address; }
+      class Address { behavior operations { Int zip; } }
+      class Employee { behavior operations { Address address; } }
 
       function main() {
         var employee = Employee {
-          address = Address {
-            zip = 54000;
+          operations.address = Address {
+            operations.zip = 54000;
           };
         };
       }
@@ -77,10 +79,10 @@ suite "Construction expression parsing":
   test "requires semicolon after every field initializer":
     # Given
     let source = """
-      class Point { Int x; }
+      class Point { behavior operations { Int x; } }
       function main() {
         var point = Point {
-          x = 10
+          operations.x = 10
         };
       }
     """
@@ -92,7 +94,7 @@ suite "Construction expression parsing":
   test "rejects colon construction assignment syntax":
     # Given
     let source = """
-      class Point { Int x; }
+      class Point { behavior operations { Int x; } }
       function main() {
         var point = Point { x: 10; };
       }

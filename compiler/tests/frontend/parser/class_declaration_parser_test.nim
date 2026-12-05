@@ -6,8 +6,10 @@ suite "Class declaration parsing":
     # Given
     let source = """
       class Point {
-        Int x;
-        Int y;
+        behavior operations {
+          Int x;
+          Int y;
+        }
       }
 
       function main() returns Int {
@@ -31,8 +33,10 @@ suite "Class declaration parsing":
   test "parses an explicitly class-owned field":
     let source = """
       class Counter {
-        Int value;
-        Int Counter.count = 0;
+        behavior operations {
+          Int value;
+          Int Counter.count = 0;
+        }
       }
 
       function main() {}
@@ -50,7 +54,9 @@ suite "Class declaration parsing":
   test "requires the owning class qualifier on class-owned fields":
     let source = """
       class Counter {
-        Int Other.count = 0;
+        behavior operations {
+          Int Other.count = 0;
+        }
       }
 
       function main() {}
@@ -79,11 +85,15 @@ suite "Class declaration parsing":
     # Given
     let source = """
       class Address {
-        Int zip;
+        behavior operations {
+          Int zip;
+        }
       }
 
       class Employee {
-        Address address;
+        behavior operations {
+          Address address;
+        }
       }
 
       function main() {}
@@ -114,7 +124,9 @@ suite "Class declaration parsing":
     # Given
     let source = """
       class Point {
-        Int x;
+        behavior operations {
+          Int x;
+        }
       };
 
       function main() {}

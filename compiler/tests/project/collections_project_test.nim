@@ -28,7 +28,7 @@ suite "Collections project integration":
     """)
     writeFile(root / "Main.eido", """
       function main() returns Int {
-        var values = Arrays<Int>.create(3);
+        var values = Arrays<Int>.operations.create(3);
         values.setAt(0, 40);
         values.setAt(1, 2);
         var resultValue = first(values) + values.get(1) + values.size();
@@ -69,7 +69,7 @@ suite "Collections project integration":
     writeFile(root / "Main.eido", """
       function main() {
         var hidden = StorageArray<Int> {
-          storage = Storage<Int>.allocate(1);
+          operations.storage = Storage<Int>.memory.allocate(1);
         };
       }
     """)

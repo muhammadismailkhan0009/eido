@@ -1,29 +1,32 @@
 class StandardOrderProcessor implements OrderProcessor {
-    String channel;
-
     invariant {
-        self.channel != "";
+        self.operations.channel != "";
     }
+    behavior operations {
+        String channel;
 
-    function process(Order order, String action) returns ProcessingResult {
-        if (action == "approve") {
-            order.approve();
+
+
+        function process(Order order, String action) returns ProcessingResult {
+            if (action == "approve") {
+                order.workflow.approve();
+                return ProcessingResult {
+                    operations.orderReference = order.details.reference;
+                    operations.approved = true;
+                    operations.message = order.reporting.summary() + " via " + self.operations.channel;
+                };
+            }
+
+            order.workflow.reject();
             return ProcessingResult {
-                orderReference = order.reference;
-                approved = true;
-                message = order.summary() + " via " + self.channel;
+                operations.orderReference = order.details.reference;
+                operations.approved = false;
+                operations.message = order.reporting.summary() + " via " + self.operations.channel;
             };
-        }
 
-        order.reject();
-        return ProcessingResult {
-            orderReference = order.reference;
-            approved = false;
-            message = order.summary() + " via " + self.channel;
-        };
-
-        ensure {
-            result.message == order.summary() + " via " + self.channel;
+            ensure {
+                result.operations.message == order.reporting.summary() + " via " + self.operations.channel;
+            }
         }
     }
 }

@@ -31,8 +31,7 @@ proc inferStorageExpr(
     sriBorrowed
 
   of ekMethodCall:
-    if expr.receiver.kind == ekIdentifier and
-        isConcreteStorageTypeName(expr.receiver.name):
+    if isConcreteStorageTypeName(staticReceiverCandidate(expr.receiver)):
       case expr.methodName
       of "allocate", "allocateRaw", "allocateBits", "allocatePacked", "reserveAt", StorageInternalReserveAt, StorageInternalRebaseOwned:
         sriOwned
@@ -40,8 +39,7 @@ proc inferStorageExpr(
         sriBorrowed
       else:
         sriUnknown
-    elif expr.receiver.kind == ekIdentifier and
-        expr.receiver.name in ["AlignedHeapBacking", "eido.stdlib.storage.AlignedHeapBacking"] and
+    elif staticReceiverCandidate(expr.receiver) in ["AlignedHeapBacking", "eido.stdlib.storage.AlignedHeapBacking"] and
         expr.methodName == "allocate":
       sriOwned
     else:

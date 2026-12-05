@@ -1,7 +1,9 @@
 class Arrays<T> {
-    function create(Int length) returns Array<T> {
-        return StorageArray<T> {
-            storage = Storage<T>.allocate(length);
-        };
+    behavior operations {
+        function create(Int length) returns Array<T> {
+            return StorageArray<T> {
+                operations.storage = Storage<T>.memory.allocate(length);
+            };
+        }
     }
 }

@@ -1,5 +1,7 @@
 class NativeBuffers {
-    native function lock();
-    native function unlock();
-    native function invalidAccess();
+    behavior operations {
+        native function lock();
+        native function unlock();
+        native function invalidAccess();
+    }
 }

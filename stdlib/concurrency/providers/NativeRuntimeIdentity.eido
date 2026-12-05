@@ -1,4 +1,6 @@
 // Compiler bridge to the receiver of the closed ExecutionRuntime interface.
 class NativeRuntimeIdentity {
- native function identity(ExecutionRuntime runtime) returns Int;
+ behavior operations {
+  native function identity(ExecutionRuntime runtime) returns Int;
+ }
 }

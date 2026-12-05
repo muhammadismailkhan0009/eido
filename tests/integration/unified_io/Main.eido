@@ -1,7 +1,7 @@
 function main() returns Int {
-    var buffer = Storage<Byte>.allocate(4);
+    var buffer = Storage<Byte>.memory.allocate(4);
     var result = checks(buffer);
-    Storage<Byte>.release(buffer);
+    Storage<Byte>.memory.release(buffer);
     if (result != 0) { return result; }
     var resources = resourceChecks();
     if (resources != 0) { return resources; }

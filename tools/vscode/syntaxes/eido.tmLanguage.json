@@ -33,7 +33,7 @@
     },
     {
       "name": "keyword.declaration.eido",
-      "match": "\\b(import|implements|extends|native|returns|var|set|require|ensure|invariant)\\b"
+      "match": "\\b(import|implements|extends|native|returns|var|set|require|ensure|invariant|behavior|uses)\\b"
     },
     {
       "name": "keyword.operator.word.eido",

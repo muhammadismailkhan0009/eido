@@ -10,10 +10,10 @@ suite "Storage execution":
         name: "reports target storage size and alignment through the unified API",
         source: """
       function main() returns Int {
-        return Storage<Int>.size() +
-          Storage<Int>.alignment() +
-          Storage<Byte>.size() +
-          Storage<Byte>.alignment();
+        return Storage<Int>.memory.size() +
+          Storage<Int>.memory.alignment() +
+          Storage<Byte>.memory.size() +
+          Storage<Byte>.memory.alignment();
       }
     """,
         expected: "18"
@@ -22,12 +22,12 @@ suite "Storage execution":
         name: "reports actual stride of a typed view and slice",
         source: """
       function main() returns Int {
-        var raw = Storage<Byte>.allocateRaw(3, 16);
-        var typed = Storage<Int>.view(raw, 0);
-        var sliced = Storage<Int>.slice(typed, 1, 1);
-        var result = Storage<Byte>.strideBytes(raw) +
-          Storage<Int>.strideBytes(typed) + Storage<Int>.strideBytes(sliced);
-        Storage<Byte>.release(raw);
+        var raw = Storage<Byte>.memory.allocateRaw(3, 16);
+        var typed = Storage<Int>.memory.view(raw, 0);
+        var sliced = Storage<Int>.memory.slice(typed, 1, 1);
+        var result = Storage<Byte>.memory.strideBytes(raw) +
+          Storage<Int>.memory.strideBytes(typed) + Storage<Int>.memory.strideBytes(sliced);
+        Storage<Byte>.memory.release(raw);
         return result;
       }
     """,
@@ -37,13 +37,13 @@ suite "Storage execution":
         name: "allocates typed slots and assigns values independently",
         source: """
       function main() returns Int {
-        var storage = Storage<Int>.allocate(3);
-        Storage<Int>.write(storage, 2, 7);
-        var initial = Storage<Int>.read(storage, 2);
-        Storage<Int>.write(storage, 1, 35);
-        var updated = Storage<Int>.read(storage, 1);
-        var size = Storage<Int>.capacity(storage);
-        Storage<Int>.release(storage);
+        var storage = Storage<Int>.memory.allocate(3);
+        Storage<Int>.memory.write(storage, 2, 7);
+        var initial = Storage<Int>.memory.read(storage, 2);
+        Storage<Int>.memory.write(storage, 1, 35);
+        var updated = Storage<Int>.memory.read(storage, 1);
+        var size = Storage<Int>.memory.capacity(storage);
+        Storage<Int>.memory.release(storage);
         return initial + updated + size;
       }
     """,
@@ -53,10 +53,10 @@ suite "Storage execution":
         name: "supports String storage through the same generic API",
         source: """
       function main() returns String {
-        var storage = Storage<String>.allocate(2);
-        Storage<String>.write(storage, 0, "stored");
-        var value = Storage<String>.read(storage, 0);
-        Storage<String>.release(storage);
+        var storage = Storage<String>.memory.allocate(2);
+        Storage<String>.memory.write(storage, 0, "stored");
+        var value = Storage<String>.memory.read(storage, 0);
+        Storage<String>.memory.release(storage);
         return value;
       }
     """,
@@ -66,14 +66,14 @@ suite "Storage execution":
         name: "borrowed storage remains live after a helper call",
         source: """
       function first(Storage<Int> storage) returns Int {
-        return Storage<Int>.read(storage, 0);
+        return Storage<Int>.memory.read(storage, 0);
       }
 
       function main() returns Int {
-        var storage = Storage<Int>.allocate(1);
-        Storage<Int>.write(storage, 0, 42);
+        var storage = Storage<Int>.memory.allocate(1);
+        Storage<Int>.memory.write(storage, 0, 42);
         var value = first(storage);
-        Storage<Int>.release(storage);
+        Storage<Int>.memory.release(storage);
         return value;
       }
     """,
@@ -83,18 +83,20 @@ suite "Storage execution":
         name: "an owning class field can release its raw storage",
         source: """
       class Buffer {
-        Storage<Int> storage;
+        behavior operations {
+          Storage<Int> storage;
 
-        function close() {
-          Storage<Int>.release(self.storage);
+          function close() {
+            Storage<Int>.memory.release(self.operations.storage);
+          }
         }
       }
 
       function main() returns Int {
         var buffer = Buffer {
-          storage = Storage<Int>.allocate(2);
+          operations.storage = Storage<Int>.memory.allocate(2);
         };
-        buffer.close();
+        buffer.operations.close();
         return 9;
       }
     """,
@@ -104,18 +106,20 @@ suite "Storage execution":
         name: "a class-owned Storage field releases its descriptor in place",
         source: """
       class Buffer {
-        Storage<Int> Buffer.storage = Storage<Int>.allocate(1);
+        behavior operations {
+          Storage<Int> Buffer.storage = Storage<Int>.memory.allocate(1);
 
-        function useAndClose() returns Int {
-          Storage<Int>.write(Buffer.storage, 0, 42);
-          var value = Storage<Int>.read(Buffer.storage, 0);
-          Storage<Int>.release(Buffer.storage);
-          return value;
+          function useAndClose() returns Int {
+            Storage<Int>.memory.write(Buffer.operations.storage, 0, 42);
+            var value = Storage<Int>.memory.read(Buffer.operations.storage, 0);
+            Storage<Int>.memory.release(Buffer.operations.storage);
+            return value;
+          }
         }
       }
 
       function main() returns Int {
-        return Buffer.useAndClose();
+        return Buffer.operations.useAndClose();
       }
     """,
         expected: "42"
@@ -124,11 +128,11 @@ suite "Storage execution":
         name: "creates allocation-free typed views over byte storage",
         source: """
       function main() returns Int {
-        var raw = Storage<Byte>.allocateRaw(4, 8);
-        var ints = Storage<Int>.view(raw, 0);
-        Storage<Int>.write(ints, 1, 55);
-        var resultValue = Storage<Int>.read(ints, 1);
-        Storage<Byte>.release(raw);
+        var raw = Storage<Byte>.memory.allocateRaw(4, 8);
+        var ints = Storage<Int>.memory.view(raw, 0);
+        Storage<Int>.memory.write(ints, 1, 55);
+        var resultValue = Storage<Int>.memory.read(ints, 1);
+        Storage<Byte>.memory.release(raw);
         return resultValue;
       }
     """,
@@ -138,14 +142,14 @@ suite "Storage execution":
         name: "creates typed views at byte offsets inside one raw block",
         source: """
       function main() returns Int {
-        var raw = Storage<Byte>.allocateRaw(1, 16);
-        var first = Storage<Int>.viewAt(raw, 0);
-        var second = Storage<Int>.viewAt(raw, 8);
-        Storage<Int>.write(first, 0, 20);
-        Storage<Int>.write(second, 0, 22);
-        var resultValue = Storage<Int>.read(first, 0) +
-          Storage<Int>.read(second, 0);
-        Storage<Byte>.release(raw);
+        var raw = Storage<Byte>.memory.allocateRaw(1, 16);
+        var first = Storage<Int>.memory.viewAt(raw, 0);
+        var second = Storage<Int>.memory.viewAt(raw, 8);
+        Storage<Int>.memory.write(first, 0, 20);
+        Storage<Int>.memory.write(second, 0, 22);
+        var resultValue = Storage<Int>.memory.read(first, 0) +
+          Storage<Int>.memory.read(second, 0);
+        Storage<Byte>.memory.release(raw);
         return resultValue;
       }
     """,
@@ -155,12 +159,12 @@ suite "Storage execution":
         name: "borrowed address is usable without adopting native ownership",
         source: """
       function main() returns Int {
-        var original = Storage<Byte>.allocateRaw(1, 8);
-        var address = Storage<Byte>.address(original);
-        var borrowed = Storage<Byte>.borrowAddress(address, 1, 8);
-        Storage<Byte>.write(borrowed, 0, 7);
-        var value = Storage<Int>.read(Storage<Int>.view(original, 0), 0);
-        Storage<Byte>.release(original);
+        var original = Storage<Byte>.memory.allocateRaw(1, 8);
+        var address = Storage<Byte>.memory.address(original);
+        var borrowed = Storage<Byte>.memory.borrowAddress(address, 1, 8);
+        Storage<Byte>.memory.write(borrowed, 0, 7);
+        var value = Storage<Int>.memory.read(Storage<Int>.memory.view(original, 0), 0);
+        Storage<Byte>.memory.release(original);
         return value;
       }
     """,
@@ -170,11 +174,11 @@ suite "Storage execution":
         name: "slices typed storage without allocating backing memory",
         source: """
       function main() returns Int {
-        var storage = Storage<Int>.allocate(4);
-        Storage<Int>.write(storage, 2, 77);
-        var tail = Storage<Int>.slice(storage, 2, 2);
-        var value = Storage<Int>.read(tail, 0);
-        Storage<Int>.release(storage);
+        var storage = Storage<Int>.memory.allocate(4);
+        Storage<Int>.memory.write(storage, 2, 77);
+        var tail = Storage<Int>.memory.slice(storage, 2, 2);
+        var value = Storage<Int>.memory.read(tail, 0);
+        Storage<Int>.memory.release(storage);
         return value;
       }
     """,
@@ -184,14 +188,14 @@ suite "Storage execution":
         name: "borrowAddress creates non-owning raw storage over an existing address",
         source: """
       function main() returns Int {
-        var owner = Storage<Byte>.allocateRaw(1, 8);
-        var address = Storage<Byte>.address(owner);
-        var borrowed = Storage<Byte>.borrowAddress(address, 1, 8);
-        var borrowedInt = Storage<Int>.view(borrowed, 0);
-        Storage<Int>.write(borrowedInt, 0, 42);
-        var ownerInt = Storage<Int>.view(owner, 0);
-        var value = Storage<Int>.read(ownerInt, 0);
-        Storage<Byte>.release(owner);
+        var owner = Storage<Byte>.memory.allocateRaw(1, 8);
+        var address = Storage<Byte>.memory.address(owner);
+        var borrowed = Storage<Byte>.memory.borrowAddress(address, 1, 8);
+        var borrowedInt = Storage<Int>.memory.view(borrowed, 0);
+        Storage<Int>.memory.write(borrowedInt, 0, 42);
+        var ownerInt = Storage<Int>.memory.view(owner, 0);
+        var value = Storage<Int>.memory.read(ownerInt, 0);
+        Storage<Byte>.memory.release(owner);
         return value;
       }
     """,
@@ -205,8 +209,8 @@ suite "Storage execution":
   test "rejects out-of-bounds access at runtime":
     let source = """
       function main() returns Int {
-        var storage = Storage<Int>.allocate(2);
-        return Storage<Int>.read(storage, 2);
+        var storage = Storage<Int>.memory.allocate(2);
+        return Storage<Int>.memory.read(storage, 2);
       }
     """
 
@@ -220,19 +224,21 @@ suite "Storage execution":
   test "typed release invalidates an instance field descriptor":
     let source = """
       class Buffer {
-        Storage<Int> storage;
+        behavior operations {
+          Storage<Int> storage;
 
-        function close() {
-          Storage<Int>.release(self.storage);
+          function close() {
+            Storage<Int>.memory.release(self.operations.storage);
+          }
         }
       }
 
       function main() {
         var buffer = Buffer {
-          storage = Storage<Int>.allocate(1);
+          operations.storage = Storage<Int>.memory.allocate(1);
         };
-        buffer.close();
-        buffer.close();
+        buffer.operations.close();
+        buffer.operations.close();
       }
     """
 
@@ -246,16 +252,18 @@ suite "Storage execution":
   test "typed release invalidates a class-owned field descriptor":
     let source = """
       class Buffer {
-        Storage<Int> Buffer.storage = Storage<Int>.allocate(1);
+        behavior operations {
+          Storage<Int> Buffer.storage = Storage<Int>.memory.allocate(1);
 
-        function close() {
-          Storage<Int>.release(Buffer.storage);
+          function close() {
+            Storage<Int>.memory.release(Buffer.operations.storage);
+          }
         }
       }
 
       function main() {
-        Buffer.close();
-        Buffer.close();
+        Buffer.operations.close();
+        Buffer.operations.close();
       }
     """
 
@@ -269,8 +277,8 @@ suite "Storage execution":
   test "rejects misaligned typed views over raw byte storage":
     let source = """
       function main() {
-        var raw = Storage<Byte>.allocateRaw(4, 9);
-        var ints = Storage<Int>.view(raw, 1);
+        var raw = Storage<Byte>.memory.allocateRaw(4, 9);
+        var ints = Storage<Int>.memory.view(raw, 1);
       }
     """
 
@@ -284,8 +292,8 @@ suite "Storage execution":
   test "rejects typed views whose type does not fit one raw block":
     let source = """
       function main() {
-        var raw = Storage<Byte>.allocateRaw(1, 4);
-        var ints = Storage<Int>.view(raw, 0);
+        var raw = Storage<Byte>.memory.allocateRaw(1, 4);
+        var ints = Storage<Int>.memory.view(raw, 0);
       }
     """
 

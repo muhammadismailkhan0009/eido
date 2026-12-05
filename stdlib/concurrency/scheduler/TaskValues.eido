@@ -1,6 +1,8 @@
 // Private typed payload forwarding bridge. Preserves identity without copying.
 class TaskValues<T> {
- native function present(T value) returns T;
- native function optional(T? value) returns T?;
- native function unreachable() returns T;
+ behavior operations {
+  native function present(T value) returns T;
+  native function optional(T? value) returns T?;
+  native function unreachable() returns T;
+ }
 }

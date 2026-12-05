@@ -1,15 +1,15 @@
 function main() returns Int {
-    var mode = Process.argument(0);
-    var root = Process.argument(1);
-    var options = RuntimeOptions.defaults();
-    options.setComputeWorkers(2);
-    options.setIoWorkers(1);
-    options.setBlockingWorkers(2);
-    var opened = Runtimes.create(options);
-    if opened.runtime exists {
-        var runtime = opened.runtime;
-        var a = Paths.join(root, "first.bin");
-        var b = Paths.join(root, "second.bin");
+    var mode = Process.operations.argument(0);
+    var root = Process.operations.argument(1);
+    var options = RuntimeOptions.operations.defaults();
+    options.operations.setComputeWorkers(2);
+    options.operations.setIoWorkers(1);
+    options.operations.setBlockingWorkers(2);
+    var opened = Runtimes.operations.create(options);
+    if opened.operations.runtime exists {
+        var runtime = opened.operations.runtime;
+        var a = Paths.operations.join(root, "first.bin");
+        var b = Paths.operations.join(root, "second.bin");
         var total = 0;
         var iteration = 0;
         while (iteration < 8) {

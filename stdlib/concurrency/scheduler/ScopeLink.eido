@@ -1,6 +1,8 @@
 class ScopeLink {
- function noTask() returns WorkItem? { return none; }
- function absent() returns ScopeLink? { return none; }
- ScopeState state; ScopeLink? next;
- function putNext(ScopeLink? value) { set self.next = ref value; }
+ behavior operations {
+  function noTask() returns WorkItem? { return none; }
+  function absent() returns ScopeLink? { return none; }
+  ScopeState state; ScopeLink? next;
+  function putNext(ScopeLink? value) { set self.operations.next = ref value; }
+ }
 }

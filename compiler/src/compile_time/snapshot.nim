@@ -16,6 +16,7 @@ type
     identity: bool
 
   SnapshotField = object
+    behaviorName: string
     ownerType: int64
     sourceName: string
     typ: int64
@@ -27,6 +28,7 @@ type
     typ: int64
 
   SnapshotCallable = object
+    behaviorName: string
     kind: int64
     semanticId: int64
     ownerName: string
@@ -97,6 +99,7 @@ proc addClass(
     snapshot.fields.add SnapshotField(
       ownerType: typeHandle,
       sourceName: field.sourceName,
+      behaviorName: field.behaviorName,
       typ: fieldTypeHandle
     )
     snapshot.types[int(typeHandle)].fields.add fieldHandle
@@ -224,6 +227,7 @@ proc addMethod(
     semanticId: int64(methodDecl.methodId.value),
     ownerName: methodDecl.ownerType.className,
     sourceName: methodDecl.sourceName,
+    behaviorName: methodDecl.behaviorName,
     parameters: @[],
     locals: @[]
   )
@@ -368,6 +372,7 @@ proc toJson(snapshot: CompileTimeSnapshot): JsonNode =
     fields.add %*{
       "owner": entry.ownerType,
       "name": entry.sourceName,
+      "behaviorName": entry.behaviorName,
       "type": entry.typ
     }
 
@@ -396,6 +401,7 @@ proc toJson(snapshot: CompileTimeSnapshot): JsonNode =
       "semanticId": entry.semanticId,
       "ownerName": entry.ownerName,
       "sourceName": entry.sourceName,
+      "behaviorName": entry.behaviorName,
       "parameters": parameters,
       "locals": locals
     }

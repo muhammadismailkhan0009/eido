@@ -14,13 +14,13 @@ function apply(function(Int, Int) returns Int operation, Int a, Int b) returns I
     return operation(a, b);
 }
 function effect(Int value) {
-    Counter.add(value);
+    Counter.operations.add(value);
 }
 function invokeEffect(function(Int) operation, Int value) {
     operation(value);
 }
 function slow(Int value) returns Int {
-    if (Execution.sleep(2) != 0) {
+    if (Execution.operations.sleep(2) != 0) {
         return -1;
     }
     return value + 1;

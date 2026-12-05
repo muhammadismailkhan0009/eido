@@ -6,9 +6,9 @@ import frontend/parser/program_parser
 suite "Class copy/ref parsing":
   test "parses copy and ref local initializers":
     let source = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
       function main() {
-        var account = Account { balance = 100; };
+        var account = Account { operations.balance = 100; };
         var detached = copy account;
         var alias = ref account;
       }
@@ -24,13 +24,13 @@ suite "Class copy/ref parsing":
 
   test "parses copy and ref in class construction fields":
     let source = """
-      class Account { Int balance; }
-      class Pair { Account first; Account second; }
+      class Account { behavior operations { Int balance; } }
+      class Pair { behavior operations { Account first; Account second; } }
       function main() {
-        var account = Account { balance = 100; };
+        var account = Account { operations.balance = 100; };
         var pair = Pair {
-          first = ref account;
-          second = copy account;
+          operations.first = ref account;
+          operations.second = copy account;
         };
       }
     """

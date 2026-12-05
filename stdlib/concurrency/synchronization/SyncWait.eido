@@ -1,14 +1,16 @@
 /// Deadline and cancellation helper; never called while the scheduler lock is held.
 class SyncWait {
-    function now() returns Int { return NativeSync.monotonicTicks() / 1000000; }
-    function retry(Int started, Int timeoutMs, Int observed) returns Int {
-        if (Execution.isCancellationRequested()) { return -2; }
-        var remaining = -1;
-        if (timeoutMs >= 0) {
-            set remaining = timeoutMs - (SyncWait.now() - started);
-            if (remaining <= 0) { return -3; }
+    behavior operations {
+        function now() returns Int { return NativeSync.operations.monotonicTicks() / 1000000; }
+        function retry(Int started, Int timeoutMs, Int observed) returns Int {
+            if (Execution.operations.isCancellationRequested()) { return -2; }
+            var remaining = -1;
+            if (timeoutMs >= 0) {
+                set remaining = timeoutMs - (SyncWait.operations.now() - started);
+                if (remaining <= 0) { return -3; }
+            }
+            NativeScheduler.operations.waitChange(observed, remaining);
+            return Execution.operations.checkpoint();
         }
-        NativeScheduler.waitChange(observed, remaining);
-        return Execution.checkpoint();
     }
 }

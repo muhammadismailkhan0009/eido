@@ -3,38 +3,40 @@ import eido.stdlib.io.IoStatus;
 /// Creation is exclusive, not merely a random name. The group owns file
 /// closure; the caller explicitly removes temporary paths when no longer needed.
 class TemporaryFiles {
-    function createFile(String directory, String prefix, ResourceGroup group) returns TemporaryFileResult {
-        var attempt = 0;
-        while (attempt < 16) {
-            var path = NativeFiles.tempCandidate(directory, prefix);
-            if (path == "") { return TemporaryFileResult { status = IoStatus.invalidPath(); path = ""; handle = none; }; }
-            var handle = NativeFiles.tempOpen(path);
-            if (handle >= 0) {
-                var file = OsFile { descriptor = handle; access = 2; appendMode = false; busy = false; closing = false; closeStatus = 0; };
-                var registered = group.register(FileResource { handle = file; });
-                if (registered != 0) {
-                    file.close();
-                    return TemporaryFileResult { status = registered; path = path; handle = none; };
+    behavior operations {
+        function createFile(String directory, String prefix, ResourceGroup group) returns TemporaryFileResult {
+            var attempt = 0;
+            while (attempt < 16) {
+                var path = NativeFiles.operations.tempCandidate(directory, prefix);
+                if (path == "") { return TemporaryFileResult { operations.status = IoStatus.operations.invalidPath(); operations.path = ""; operations.handle = none; }; }
+                var handle = NativeFiles.operations.tempOpen(path);
+                if (handle >= 0) {
+                    var file = OsFile { operations.descriptor = handle; operations.access = 2; operations.appendMode = false; operations.busy = false; operations.closing = false; operations.closeStatus = 0; };
+                    var registered = group.register(FileResource { operations.handle = file; });
+                    if (registered != 0) {
+                        file.operations.close();
+                        return TemporaryFileResult { operations.status = registered; operations.path = path; operations.handle = none; };
+                    }
+                    return TemporaryFileResult { operations.status = 0; operations.path = path; operations.handle = file; };
                 }
-                return TemporaryFileResult { status = 0; path = path; handle = file; };
+                if (handle == IoStatus.operations.cancelled()) { return TemporaryFileResult { operations.status = handle; operations.path = path; operations.handle = none; }; }
+                if (handle != IoStatus.operations.alreadyExists()) { return TemporaryFileResult { operations.status = handle; operations.path = ""; operations.handle = none; }; }
+                set attempt = attempt + 1;
             }
-            if (handle == IoStatus.cancelled()) { return TemporaryFileResult { status = handle; path = path; handle = none; }; }
-            if (handle != IoStatus.alreadyExists()) { return TemporaryFileResult { status = handle; path = ""; handle = none; }; }
-            set attempt = attempt + 1;
+            return TemporaryFileResult { operations.status = IoStatus.operations.alreadyExists(); operations.path = ""; operations.handle = none; };
         }
-        return TemporaryFileResult { status = IoStatus.alreadyExists(); path = ""; handle = none; };
-    }
-    function createDirectory(String directory, String prefix) returns PathResult {
-        var attempt = 0;
-        while (attempt < 16) {
-            var path = NativeFiles.tempCandidate(directory, prefix);
-            if (path == "") { return PathResult { status = IoStatus.invalidPath(); value = ""; }; }
-            var status = NativeFiles.tempDirectory(path);
-            if (status == 0) { return PathResult { status = 0; value = path; }; }
-            if (status == IoStatus.cancelled()) { return PathResult { status = status; value = path; }; }
-            if (status != IoStatus.alreadyExists()) { return PathResult { status = status; value = ""; }; }
-            set attempt = attempt + 1;
+        function createDirectory(String directory, String prefix) returns PathResult {
+            var attempt = 0;
+            while (attempt < 16) {
+                var path = NativeFiles.operations.tempCandidate(directory, prefix);
+                if (path == "") { return PathResult { operations.status = IoStatus.operations.invalidPath(); operations.value = ""; }; }
+                var status = NativeFiles.operations.tempDirectory(path);
+                if (status == 0) { return PathResult { operations.status = 0; operations.value = path; }; }
+                if (status == IoStatus.operations.cancelled()) { return PathResult { operations.status = status; operations.value = path; }; }
+                if (status != IoStatus.operations.alreadyExists()) { return PathResult { operations.status = status; operations.value = ""; }; }
+                set attempt = attempt + 1;
+            }
+            return PathResult { operations.status = IoStatus.operations.alreadyExists(); operations.value = ""; };
         }
-        return PathResult { status = IoStatus.alreadyExists(); value = ""; };
     }
 }

@@ -1,51 +1,57 @@
 class Order {
-    String reference;
-    String customer;
-    Int amountCents;
-    String status;
-
     invariant {
-        self.reference != "";
-        self.customer != "";
-        self.amountCents > 0;
-        self.status == "PENDING" or
-            self.status == "APPROVED" or
-            self.status == "REJECTED";
+        self.details.reference != "";
+        self.details.customer != "";
+        self.details.amountCents > 0;
+        self.workflow.status == "PENDING" or
+            self.workflow.status == "APPROVED" or
+            self.workflow.status == "REJECTED";
     }
+    behavior details {
+        String reference;
 
-    function isPending() returns Bool {
-        return self.status == "PENDING";
+        String customer;
+
+        Int amountCents;
     }
+    behavior workflow {
+        String status;
 
-    function approve() {
-        require {
-            self.isPending();
+        function isPending() returns Bool {
+            return self.workflow.status == "PENDING";
         }
 
-        set self.status = "APPROVED";
+        function approve() {
+            require {
+                self.workflow.isPending();
+            }
 
-        ensure {
-            self.status == "APPROVED";
+            set self.workflow.status = "APPROVED";
+
+            ensure {
+                self.workflow.status == "APPROVED";
+            }
+        }
+
+        function reject() {
+            require {
+                self.workflow.isPending();
+            }
+
+            set self.workflow.status = "REJECTED";
+
+            ensure {
+                self.workflow.status == "REJECTED";
+            }
         }
     }
+    behavior reporting uses details, workflow {
+        function summary() returns String {
+            return self.details.reference + " | " + self.details.customer + " | " + self.workflow.status;
 
-    function reject() {
-        require {
-            self.isPending();
-        }
-
-        set self.status = "REJECTED";
-
-        ensure {
-            self.status == "REJECTED";
-        }
-    }
-
-    function summary() returns String {
-        return self.reference + " | " + self.customer + " | " + self.status;
-
-        ensure {
-            result != "";
+            ensure {
+                result != "";
+            }
         }
     }
 }

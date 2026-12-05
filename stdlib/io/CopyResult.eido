@@ -1,7 +1,9 @@
 /// Source consumption and destination progress may differ after a failed write.
 class CopyResult {
-    Int status;
-    Int bytesRead;
-    Int bytesWritten;
-    invariant { self.status <= 0; self.bytesRead >= self.bytesWritten; self.bytesWritten >= 0; }
+    invariant { self.operations.status <= 0; self.operations.bytesRead >= self.operations.bytesWritten; self.operations.bytesWritten >= 0; }
+    behavior operations {
+        Int status;
+        Int bytesRead;
+        Int bytesWritten;
+    }
 }

@@ -1,28 +1,30 @@
 class Scopes<T> {
- // Inherit the active lexical/task runtime without allocating another pool.
- function runInherited(ScopeBody<T> body, ScopeOptions options) returns TaskResult<T> {
-  var runtime = Runtimes.current();
-  if runtime exists { return Scopes<T>.run(runtime, body, options); }
-  return TaskResults<T>.failed(TaskStatus.invalid());
- }
- function run(ExecutionRuntime runtime, ScopeBody<T> body, ScopeOptions options) returns TaskResult<T> {
-  var opened = FlowScopes.open(runtime, options);
-  if opened.scope exists {
-   var scope = opened.scope;
-   var result = TaskResults<T>.cancelled();
-   if (not scope.isCancellationRequested()) { set result = body.run(scope); }
-   if (result.status == 0) {
-    var present = false; if result.value exists { set present = true; }
-    if (not present) { set result = TaskResults<T>.failed(TaskStatus.invalid()); }
-   } else {
-    if (result.status == -2) { set result = TaskResults<T>.cancelled(); }
-    else { set result = TaskResults<T>.failed(result.errorCode); }
-   }
-   var closed = FlowScopes.finish(scope, result.status, result.errorCode);
-   if (closed.status == -1) { return TaskResults<T>.failed(closed.errorCode); }
-   if (closed.status == -2) { return TaskResults<T>.cancelled(); }
-   return TaskResult<T> { status = result.status; errorCode = result.errorCode; value = TaskValues<T>.optional(result.value); };
+ behavior operations {
+  // Inherit the active lexical/task runtime without allocating another pool.
+  function runInherited(ScopeBody<T> body, ScopeOptions options) returns TaskResult<T> {
+   var runtime = Runtimes.operations.current();
+   if runtime exists { return Scopes<T>.operations.run(runtime, body, options); }
+   return TaskResults<T>.operations.failed(TaskStatus.operations.invalid());
   }
-  return TaskResults<T>.failed(opened.status);
+  function run(ExecutionRuntime runtime, ScopeBody<T> body, ScopeOptions options) returns TaskResult<T> {
+   var opened = FlowScopes.operations.open(runtime, options);
+   if opened.operations.scope exists {
+    var scope = opened.operations.scope;
+    var result = TaskResults<T>.operations.cancelled();
+    if (not scope.isCancellationRequested()) { set result = body.run(scope); }
+    if (result.operations.status == 0) {
+     var present = false; if result.operations.value exists { set present = true; }
+     if (not present) { set result = TaskResults<T>.operations.failed(TaskStatus.operations.invalid()); }
+    } else {
+     if (result.operations.status == -2) { set result = TaskResults<T>.operations.cancelled(); }
+     else { set result = TaskResults<T>.operations.failed(result.operations.errorCode); }
+    }
+    var closed = FlowScopes.operations.finish(scope, result.operations.status, result.operations.errorCode);
+    if (closed.operations.status == -1) { return TaskResults<T>.operations.failed(closed.operations.errorCode); }
+    if (closed.operations.status == -2) { return TaskResults<T>.operations.cancelled(); }
+    return TaskResult<T> { operations.status = result.operations.status; operations.errorCode = result.operations.errorCode; operations.value = TaskValues<T>.operations.optional(result.operations.value); };
+   }
+   return TaskResults<T>.operations.failed(opened.operations.status);
+  }
  }
 }

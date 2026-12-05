@@ -22,11 +22,13 @@ suite "Set statement emission":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function withdraw(Int amount) returns Int {
-          set self.balance = self.balance - amount;
-          return self.balance;
+          function withdraw(Int amount) returns Int {
+            set self.operations.balance = self.operations.balance - amount;
+            return self.operations.balance;
+          }
         }
       }
 

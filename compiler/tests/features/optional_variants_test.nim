@@ -59,20 +59,24 @@ suite "Optional execution":
   test "supports optional class fields without source-level unwrap":
     let source = """
       class Child {
-        Int value;
+        behavior operations {
+          Int value;
+        }
       }
 
       class Holder {
-        Child? child;
+        behavior operations {
+          Child? child;
+        }
       }
 
       function main() returns Int {
         var holder = Holder {
-          child = Child { value = 42; };
+          operations.child = Child { operations.value = 42; };
         };
 
-        if holder.child exists {
-          return holder.child.value;
+        if holder.operations.child exists {
+          return holder.operations.child.operations.value;
         }
 
         return 0;
@@ -84,27 +88,33 @@ suite "Optional execution":
   test "supports nested optional field proofs":
     let source = """
       class City {
-        Int code;
+        behavior operations {
+          Int code;
+        }
       }
 
       class Address {
-        City? city;
+        behavior operations {
+          City? city;
+        }
       }
 
       class Employee {
-        Address? address;
+        behavior operations {
+          Address? address;
+        }
       }
 
       function main() returns Int {
         var employee = Employee {
-          address = Address {
-            city = City { code = 42; };
+          operations.address = Address {
+            operations.city = City { operations.code = 42; };
           };
         };
 
-        if employee.address exists {
-          if employee.address.city exists {
-            return employee.address.city.code;
+        if employee.operations.address exists {
+          if employee.operations.address.operations.city exists {
+            return employee.operations.address.operations.city.operations.code;
           }
         }
 
@@ -117,15 +127,15 @@ suite "Optional execution":
 suite "Optional validation":
   test "rejects member access on an unproven optional":
     let source = """
-      class User { Int id; }
+      class User { behavior operations { Int id; } }
 
       function maybe() returns User? {
-        return User { id = 1; };
+        return User { operations.id = 1; };
       }
 
       function main() returns Int {
         var user = maybe();
-        return user.id;
+        return user.operations.id;
       }
     """
 

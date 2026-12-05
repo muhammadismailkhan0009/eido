@@ -1,69 +1,71 @@
 // All operations require the scheduler lock. Optional interface identities
 // retain queued payloads in the managed object graph.
 class ChannelQueue<T> {
-    ChannelEntry<T>? head;
-    ChannelEntry<T>? tail;
-    Int entries;
+    behavior operations {
+        ChannelEntry<T>? head;
+        ChannelEntry<T>? tail;
+        Int entries;
 
-    function push(ChannelEntry<T> node) {
-        node.link(none);
-        var last = self.tail;
-        if (self.entries == 0) { set self.head = node; }
-        else { if last exists { last.link(node); } }
-        set self.tail = node;
-        set self.entries = self.entries + 1;
-    }
-
-    function pop() returns ChannelEntry<T>? {
-        var first = self.head;
-        if first exists {
-            set self.head = first.next();
-            set self.entries = self.entries - 1;
-            if (self.entries == 0) { set self.tail = none; }
-            first.link(none);
-            return first;
+        function push(ChannelEntry<T> node) {
+            node.link(none);
+            var last = self.operations.tail;
+            if (self.operations.entries == 0) { set self.operations.head = node; }
+            else { if last exists { last.link(node); } }
+            set self.operations.tail = node;
+            set self.operations.entries = self.operations.entries + 1;
         }
-        return none;
-    }
 
-    function remove(Int ticket) returns Bool {
-        var current = self.head;
-        var previous = self.tail;
-        set previous = none;
-        var scanning = true;
-        while (scanning) {
-            if current exists {
-                var successor = current.next();
-                if (current.ticket() == ticket) {
-                    if (ChannelQueue<T>.isAbsent(previous)) { set self.head = successor; }
-                    else { if previous exists { previous.link(successor); } }
-                    set self.entries = self.entries - 1;
-                    if (self.entries == 0) { set self.tail = none; }
-                    else {
-                        // No else on an optional proof block: the helper checks
-                        // presence by returning a primitive Bool.
-                        if (ChannelQueue<T>.isAbsent(successor)) { set self.tail = previous; }
-                    }
-                    current.link(none);
-                    return true;
-                }
-                set previous = current;
-                set current = successor;
+        function pop() returns ChannelEntry<T>? {
+            var first = self.operations.head;
+            if first exists {
+                set self.operations.head = first.next();
+                set self.operations.entries = self.operations.entries - 1;
+                if (self.operations.entries == 0) { set self.operations.tail = none; }
+                first.link(none);
+                return first;
             }
-            if (ChannelQueue<T>.isAbsent(current)) { set scanning = false; }
+            return none;
         }
-        return false;
-    }
 
-    function isAbsent(ChannelEntry<T>? node) returns Bool {
-        if node exists { return false; }
-        return true;
-    }
+        function remove(Int ticket) returns Bool {
+            var current = self.operations.head;
+            var previous = self.operations.tail;
+            set previous = none;
+            var scanning = true;
+            while (scanning) {
+                if current exists {
+                    var successor = current.next();
+                    if (current.ticket() == ticket) {
+                        if (ChannelQueue<T>.operations.isAbsent(previous)) { set self.operations.head = successor; }
+                        else { if previous exists { previous.link(successor); } }
+                        set self.operations.entries = self.operations.entries - 1;
+                        if (self.operations.entries == 0) { set self.operations.tail = none; }
+                        else {
+                            // No else on an optional proof block: the helper checks
+                            // presence by returning a primitive Bool.
+                            if (ChannelQueue<T>.operations.isAbsent(successor)) { set self.operations.tail = previous; }
+                        }
+                        current.link(none);
+                        return true;
+                    }
+                    set previous = current;
+                    set current = successor;
+                }
+                if (ChannelQueue<T>.operations.isAbsent(current)) { set scanning = false; }
+            }
+            return false;
+        }
 
-    function failAll(Int status) {
-        while (self.entries > 0) {
-            var first = self.pop();
-            if first exists { first.finish(status); }
+        function isAbsent(ChannelEntry<T>? node) returns Bool {
+            if node exists { return false; }
+            return true;
+        }
+
+        function failAll(Int status) {
+            while (self.operations.entries > 0) {
+                var first = self.operations.pop();
+                if first exists { first.finish(status); }
+            }
         }
     }
 }

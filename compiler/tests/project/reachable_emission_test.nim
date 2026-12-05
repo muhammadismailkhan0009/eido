@@ -16,7 +16,7 @@ suite "Reachable executable emission":
 
   test "pure Alignment does not pull native allocation":
     let generated = compileProjectToNim(fixtureProject("""
-      function main() returns Int { return Alignment.alignUp(17, 8); }
+      function main() returns Int { return Alignment.alignmentOps.alignUp(17, 8); }
     """))
     check "Alignment_alignUp" in generated
     check "AlignedHeapBacking" notin generated
@@ -24,8 +24,8 @@ suite "Reachable executable emission":
 
   test "unreachable functions and static-only classes are not emitted":
     let generated = compileProjectToNim(fixtureProject("""
-      class Unused { function value() returns Int { return 99; } }
-      function unused() returns Int { return Unused.value(); }
+      class Unused { behavior operations { function value() returns Int { return 99; } } }
+      function unused() returns Int { return Unused.operations.value(); }
       function used() returns Int { return 42; }
       function main() returns Int { return used(); }
     """))
@@ -48,7 +48,7 @@ suite "Reachable executable emission":
   test "unused class with eager state initialization is retained":
     let generated = compileProjectToNim(fixtureProject("""
       function initial() returns Int { return 42; }
-      class Registry { Int Registry.value = initial(); }
+      class Registry { behavior operations { Int Registry.value = initial(); } }
       function main() returns Int { return 0; }
     """))
     check "eido_class_state_Registry_value" in generated
@@ -90,7 +90,7 @@ suite "Reachable executable emission":
 
     # Merely using a stateless SDK API must not pull in unrelated
     # interface declarations, providers or memory policy.
-    writeFile(root / "Main.eido", "function main() returns Int { return Alignment.alignUp(17, 8); }")
+    writeFile(root / "Main.eido", "function main() returns Int { return Alignment.alignmentOps.alignUp(17, 8); }")
     let statusOnly = compileProjectToNim(
       loadModuleProject(manifest, ptExecutable),
       CompilationOptions(memoryPolicy: NoMemoryPolicy)
@@ -100,7 +100,7 @@ suite "Reachable executable emission":
     check "eidoMemoryPayloadAt" notin statusOnly
 
     # A genuinely reachable object-backed provider still needs a policy.
-    writeFile(root / "Main.eido", "function main() { var array = Arrays<Int>.create(2); array.release(); }")
+    writeFile(root / "Main.eido", "function main() { var array = Arrays<Int>.operations.create(2); array.release(); }")
     expect ValueError:
       discard compileProjectToNim(
         loadModuleProject(manifest, ptExecutable),

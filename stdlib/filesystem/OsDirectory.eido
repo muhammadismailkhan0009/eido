@@ -1,43 +1,45 @@
 import eido.stdlib.io.IoStatus;
 class OsDirectory implements DirectoryHandle {
-    Int handle;
-    Bool busy;
-    Bool closing;
-    Int closeStatus;
-    function next() returns DirectoryEntry {
-        NativeFiles.lock();
-        if (self.closing or self.handle <= 0) { NativeFiles.unlock(); return DirectoryEntry { status = IoStatus.closed(); name = ""; }; }
-        if (self.busy) { NativeFiles.unlock(); return DirectoryEntry { status = IoStatus.busy(); name = ""; }; }
-        var descriptor = self.handle + 0;
-        set self.busy = true;
-        NativeFiles.unlock();
-        var value = NativeFiles.dirNext(descriptor);
-        NativeFiles.lock();
-        set self.busy = false;
-        NativeFiles.unlock();
-        if (value < 0) { return DirectoryEntry { status = value; name = ""; }; }
-        return DirectoryEntry { status = 0; name = NativeFiles.takeText(value); };
-    }
-    function close() returns Int {
-        NativeFiles.lock();
-        set self.closing = true;
-        if (self.busy) { NativeFiles.unlock(); return IoStatus.busy(); }
-        if (self.handle <= 0) {
-            var previous = self.closeStatus + 0;
-            NativeFiles.unlock();
-            return previous;
+    behavior operations {
+        Int handle;
+        Bool busy;
+        Bool closing;
+        Int closeStatus;
+        function next() returns DirectoryEntry {
+            NativeFiles.operations.lock();
+            if (self.operations.closing or self.operations.handle <= 0) { NativeFiles.operations.unlock(); return DirectoryEntry { operations.status = IoStatus.operations.closed(); operations.name = ""; }; }
+            if (self.operations.busy) { NativeFiles.operations.unlock(); return DirectoryEntry { operations.status = IoStatus.operations.busy(); operations.name = ""; }; }
+            var descriptor = self.operations.handle + 0;
+            set self.operations.busy = true;
+            NativeFiles.operations.unlock();
+            var value = NativeFiles.operations.dirNext(descriptor);
+            NativeFiles.operations.lock();
+            set self.operations.busy = false;
+            NativeFiles.operations.unlock();
+            if (value < 0) { return DirectoryEntry { operations.status = value; operations.name = ""; }; }
+            return DirectoryEntry { operations.status = 0; operations.name = NativeFiles.operations.takeText(value); };
         }
-        var descriptor = self.handle + 0;
-        set self.handle = 0;
-        set self.busy = true;
-        NativeFiles.unlock();
-        var status = NativeFiles.dirClose(descriptor);
-        if (status == IoStatus.unsupported()) { set status = NativeFiles.dirCloseDirect(descriptor); }
-        if (status == IoStatus.busy()) { set status = IoStatus.ioError(); }
-        NativeFiles.lock();
-        set self.closeStatus = status;
-        set self.busy = false;
-        NativeFiles.unlock();
-        return status;
+        function close() returns Int {
+            NativeFiles.operations.lock();
+            set self.operations.closing = true;
+            if (self.operations.busy) { NativeFiles.operations.unlock(); return IoStatus.operations.busy(); }
+            if (self.operations.handle <= 0) {
+                var previous = self.operations.closeStatus + 0;
+                NativeFiles.operations.unlock();
+                return previous;
+            }
+            var descriptor = self.operations.handle + 0;
+            set self.operations.handle = 0;
+            set self.operations.busy = true;
+            NativeFiles.operations.unlock();
+            var status = NativeFiles.operations.dirClose(descriptor);
+            if (status == IoStatus.operations.unsupported()) { set status = NativeFiles.operations.dirCloseDirect(descriptor); }
+            if (status == IoStatus.operations.busy()) { set status = IoStatus.operations.ioError(); }
+            NativeFiles.operations.lock();
+            set self.operations.closeStatus = status;
+            set self.operations.busy = false;
+            NativeFiles.operations.unlock();
+            return status;
+        }
     }
 }

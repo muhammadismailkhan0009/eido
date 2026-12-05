@@ -5,65 +5,67 @@
 // start records the true raw base for eventual release
 // by memory policies, whose headers retain only the logical aligned object address.
 class AlignedHeapBacking {
-    function prefixBytes() returns Int {
-        return Storage<Int>.size();
-    }
-
-    function allocationBytes(Int count, Int stride, Int alignment) returns Int {
-        require {
-            count >= 0;
-            stride > 0;
-            Alignment.isPowerOfTwo(alignment);
-            // Keep multiplication, padding and signed-address math in range.
-            alignment <= 4611686018427387904;
-            count <= (9223372036854775807 - alignment -
-                AlignedHeapBacking.prefixBytes()) / stride;
-        }
-        return count * stride + alignment - 1 + AlignedHeapBacking.prefixBytes();
-    }
-
-    function allocate(Int count, Int stride, Int alignment) returns Storage<Byte> {
-        require {
-            Alignment.isPowerOfTwo(alignment);
-            stride > 0;
-            count <= 1 or stride - (stride / alignment) * alignment == 0;
-        }
-        var effectiveAlignment = alignment + 0;
-        if (effectiveAlignment < Storage<Int>.alignment()) {
-            set effectiveAlignment = Storage<Int>.alignment();
-        }
-        var bytes = AlignedHeapBacking.allocationBytes(count, stride, effectiveAlignment);
-        if (count == 0) {
-            return Storage<Byte>.allocateRaw(0, stride);
+    behavior memory {
+        function prefixBytes() returns Int {
+            return Storage<Int>.memory.size();
         }
 
-        var raw = Storage<Byte>.allocateRaw(1, bytes);
-        var base = Storage<Byte>.address(raw);
-        var aligned = Alignment.alignUp(
-            base + AlignedHeapBacking.prefixBytes(), effectiveAlignment
-        );
-        var preheader = Storage<Byte>.borrowAddress(
-            aligned - AlignedHeapBacking.prefixBytes(),
-            1,
-            AlignedHeapBacking.prefixBytes()
-        );
-        var originSlot = Storage<Int>.viewAt(preheader, 0);
-        Storage<Int>.write(originSlot, 0, base);
+        function allocationBytes(Int count, Int stride, Int alignment) returns Int {
+            require {
+                count >= 0;
+                stride > 0;
+                Alignment.alignmentOps.isPowerOfTwo(alignment);
+                // Keep multiplication, padding and signed-address math in range.
+                alignment <= 4611686018427387904;
+                count <= (9223372036854775807 - alignment -
+                    AlignedHeapBacking.memory.prefixBytes()) / stride;
+            }
+            return count * stride + alignment - 1 + AlignedHeapBacking.memory.prefixBytes();
+        }
 
-        // The only native boundary: preserve allocator ownership while
-        // exposing the Eido-calculated aligned address and logical stride.
-        return Storage<Byte>.compilerRebaseOwned(raw, aligned, count, stride);
-    }
+        function allocate(Int count, Int stride, Int alignment) returns Storage<Byte> {
+            require {
+                Alignment.alignmentOps.isPowerOfTwo(alignment);
+                stride > 0;
+                count <= 1 or stride - (stride / alignment) * alignment == 0;
+            }
+            var effectiveAlignment = alignment + 0;
+            if (effectiveAlignment < Storage<Int>.memory.alignment()) {
+                set effectiveAlignment = Storage<Int>.memory.alignment();
+            }
+            var bytes = AlignedHeapBacking.memory.allocationBytes(count, stride, effectiveAlignment);
+            if (count == 0) {
+                return Storage<Byte>.memory.allocateRaw(0, stride);
+            }
 
-    function releaseAddress(Int alignedAddress) {
-        require { alignedAddress > AlignedHeapBacking.prefixBytes(); }
-        var preheader = Storage<Byte>.borrowAddress(
-            alignedAddress - AlignedHeapBacking.prefixBytes(),
-            1,
-            AlignedHeapBacking.prefixBytes()
-        );
-        var originSlot = Storage<Int>.viewAt(preheader, 0);
-        var rawBase = Storage<Int>.read(originSlot, 0);
-        Storage<Byte>.compilerReleaseNativeAddress(rawBase);
+            var raw = Storage<Byte>.memory.allocateRaw(1, bytes);
+            var base = Storage<Byte>.memory.address(raw);
+            var aligned = Alignment.alignmentOps.alignUp(
+                base + AlignedHeapBacking.memory.prefixBytes(), effectiveAlignment
+            );
+            var preheader = Storage<Byte>.memory.borrowAddress(
+                aligned - AlignedHeapBacking.memory.prefixBytes(),
+                1,
+                AlignedHeapBacking.memory.prefixBytes()
+            );
+            var originSlot = Storage<Int>.memory.viewAt(preheader, 0);
+            Storage<Int>.memory.write(originSlot, 0, base);
+
+            // The only native boundary: preserve allocator ownership while
+            // exposing the Eido-calculated aligned address and logical stride.
+            return Storage<Byte>.memory.compilerRebaseOwned(raw, aligned, count, stride);
+        }
+
+        function releaseAddress(Int alignedAddress) {
+            require { alignedAddress > AlignedHeapBacking.memory.prefixBytes(); }
+            var preheader = Storage<Byte>.memory.borrowAddress(
+                alignedAddress - AlignedHeapBacking.memory.prefixBytes(),
+                1,
+                AlignedHeapBacking.memory.prefixBytes()
+            );
+            var originSlot = Storage<Int>.memory.viewAt(preheader, 0);
+            var rawBase = Storage<Int>.memory.read(originSlot, 0);
+            Storage<Byte>.memory.compilerReleaseNativeAddress(rawBase);
+        }
     }
 }

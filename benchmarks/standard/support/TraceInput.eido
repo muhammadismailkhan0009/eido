@@ -1,3 +1,5 @@
 class TraceInput {
-    native function read(String path, Int address, Int capacity) returns Int;
+    behavior operations {
+        native function read(String path, Int address, Int capacity) returns Int;
+    }
 }

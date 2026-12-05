@@ -1,11 +1,13 @@
 class CombineTask<A, B, R> implements TaskBody<R> {
- Task<A> first; Task<B> second; Combiner<A, B, R> combiner;
- function run() returns TaskResult<R> {
-  var a = self.first.result(); var b = self.second.result();
-  if (a.status == -2 or b.status == -2) { return TaskResults<R>.cancelled(); }
-  if (a.status != 0) { return TaskResults<R>.failed(a.errorCode); }
-  if (b.status != 0) { return TaskResults<R>.failed(b.errorCode); }
-  if a.value exists { if b.value exists { return self.combiner.run(a.value, b.value); } }
-  return TaskResults<R>.failed(TaskStatus.invalid());
+ behavior operations {
+  Task<A> first; Task<B> second; Combiner<A, B, R> combiner;
+  function run() returns TaskResult<R> {
+   var a = self.operations.first.result(); var b = self.operations.second.result();
+   if (a.operations.status == -2 or b.operations.status == -2) { return TaskResults<R>.operations.cancelled(); }
+   if (a.operations.status != 0) { return TaskResults<R>.operations.failed(a.operations.errorCode); }
+   if (b.operations.status != 0) { return TaskResults<R>.operations.failed(b.operations.errorCode); }
+   if a.operations.value exists { if b.operations.value exists { return self.operations.combiner.run(a.operations.value, b.operations.value); } }
+   return TaskResults<R>.operations.failed(TaskStatus.operations.invalid());
+  }
  }
 }

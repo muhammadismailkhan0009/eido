@@ -1,1 +1,1 @@
-class BenchPayload { Int value; }
+class BenchPayload { behavior operations { Int value; } }

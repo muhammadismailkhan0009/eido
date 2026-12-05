@@ -1,18 +1,21 @@
 class FaultInjectionOrderProcessor implements OrderProcessor {
-    String channel;
-
     invariant {
-        self.channel != "";
+        self.operations.channel != "";
     }
+    behavior operations {
+        String channel;
 
-    function process(Order order, String action) returns ProcessingResult {
-        order.approve();
 
-        return ProcessingResult {
-            orderReference = "WRONG-ORDER-REFERENCE";
-            approved = true;
-            message = order.summary() + " via " + self.channel;
-        };
 
+        function process(Order order, String action) returns ProcessingResult {
+            order.workflow.approve();
+
+            return ProcessingResult {
+                operations.orderReference = "WRONG-ORDER-REFERENCE";
+                operations.approved = true;
+                operations.message = order.reporting.summary() + " via " + self.operations.channel;
+            };
+
+        }
     }
 }

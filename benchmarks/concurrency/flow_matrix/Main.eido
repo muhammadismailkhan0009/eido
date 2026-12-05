@@ -1,14 +1,14 @@
 function main() returns Int {
- var mode = Process.argument(0);
- var size = Process.argument(1);
- var workers = Process.argument(2);
- var options = RuntimeOptions.defaults();
- options.setComputeWorkers(1); options.setIoWorkers(1); options.setBlockingWorkers(2); options.setMaxDedicatedThreads(0);
- if (workers == "2") { options.setComputeWorkers(2); }
- if (workers == "4") { options.setComputeWorkers(4); }
- var opened = Runtimes.create(options);
- if opened.runtime exists {
-  var runtime = opened.runtime;
+ var mode = Process.operations.argument(0);
+ var size = Process.operations.argument(1);
+ var workers = Process.operations.argument(2);
+ var options = RuntimeOptions.operations.defaults();
+ options.operations.setComputeWorkers(1); options.operations.setIoWorkers(1); options.operations.setBlockingWorkers(2); options.operations.setMaxDedicatedThreads(0);
+ if (workers == "2") { options.operations.setComputeWorkers(2); }
+ if (workers == "4") { options.operations.setComputeWorkers(4); }
+ var opened = Runtimes.operations.create(options);
+ if opened.operations.runtime exists {
+  var runtime = opened.operations.runtime;
   var n = 1000000; var batches = 4; var kind = 0;
   if (size == "large") { set n = 5000000; set batches = 4; }
   if (size == "small") { set n = 100; set batches = 100; }

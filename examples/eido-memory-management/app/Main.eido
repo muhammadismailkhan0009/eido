@@ -1,26 +1,26 @@
 function main() returns Int {
-    Console.writeLine("[memory] bootstrapping Eido-owned heap state");
+    Console.operations.writeLine("[memory] bootstrapping Eido-owned heap state");
 
-    var left = MemoryManager.allocateInt(20);
-    var right = MemoryManager.allocateInt(22);
-    var beforeReset = MemoryManager.stats();
+    var left = MemoryManager.operations.allocateInt(20);
+    var right = MemoryManager.operations.allocateInt(22);
+    var beforeReset = MemoryManager.operations.stats();
 
-    var answer = left.readInt() + right.readInt();
+    var answer = left.operations.readInt() + right.operations.readInt();
 
-    if (beforeReset.allocations != 2) {
-        MemoryManager.shutdown();
+    if (beforeReset.operations.allocations != 2) {
+        MemoryManager.operations.shutdown();
         return -1;
     }
 
-    MemoryManager.reset();
-    var afterReset = MemoryManager.stats();
+    MemoryManager.operations.reset();
+    var afterReset = MemoryManager.operations.stats();
 
-    if (afterReset.used != 0 or afterReset.allocations != 0) {
-        MemoryManager.shutdown();
+    if (afterReset.operations.used != 0 or afterReset.operations.allocations != 0) {
+        MemoryManager.operations.shutdown();
         return -2;
     }
 
-    Console.writeLine("[memory] heap policy, accounting, and typed access ran in Eido");
-    MemoryManager.shutdown();
+    Console.operations.writeLine("[memory] heap policy, accounting, and typed access ran in Eido");
+    MemoryManager.operations.shutdown();
     return answer;
 }

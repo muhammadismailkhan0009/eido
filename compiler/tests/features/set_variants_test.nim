@@ -22,17 +22,19 @@ suite "Set execution":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function withdraw(Int amount) returns Int {
-          set self.balance = self.balance - amount;
-          return self.balance;
+          function withdraw(Int amount) returns Int {
+            set self.operations.balance = self.operations.balance - amount;
+            return self.operations.balance;
+          }
         }
       }
 
       function main() returns Int {
-        var account = Account { balance = 100; };
-        return account.withdraw(30);
+        var account = Account { operations.balance = 100; };
+        return account.operations.withdraw(30);
       }
     """
 
@@ -66,13 +68,15 @@ suite "Set execution":
     # Given
     let source = """
       class Marker {
-        Int value;
+        behavior operations {
+          Int value;
+        }
       }
 
       function main() returns Int {
-        var marker = Marker { value = 1; };
-        set marker = Marker { value = 9; };
-        return marker.value;
+        var marker = Marker { operations.value = 1; };
+        set marker = Marker { operations.value = 9; };
+        return marker.operations.value;
       }
     """
 
@@ -118,12 +122,14 @@ suite "Set rejection boundaries":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
+        }
       }
 
       function main() returns Int {
-        var account = Account { balance = 100; };
-        set account.balance = 0;
+        var account = Account { operations.balance = 100; };
+        set account.operations.balance = 0;
         return account.balance;
       }
     """
@@ -135,11 +141,13 @@ suite "Set rejection boundaries":
   test "own class-valued field rejects bare existing relationship replacement":
     # Given
     let source = """
-      class Address { Int zip; }
+      class Address { behavior operations { Int zip; } }
       class Employee {
-        Address address;
-        function replace(Address other) {
-          set self.address = other;
+        behavior operations {
+          Address address;
+          function replace(Address other) {
+            set self.operations.address = other;
+          }
         }
       }
       function main() {}

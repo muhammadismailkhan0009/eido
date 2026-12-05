@@ -4,31 +4,31 @@ function main() returns Int {
     var total = duplicate(2, 3);
     set operation = multiply;
     set total = total + operation(2, 3) + apply(choose(true), 3, 4);
-    var holder = Holder<function(Int, Int) returns Int> { operation = add; };
-    var stored = holder.get();
+    var holder = Holder<function(Int, Int) returns Int> { operations.operation = add; };
+    var stored = holder.operations.get();
     set total = total + stored(4, 5);
     invokeEffect(effect, 10);
-    Counter.callback(2);
+    Counter.operations.callback(2);
     var maybe = optionalCallback(true);
     if maybe exists {
         set total = total + maybe(2, 3);
     }
-    set total = total + holder.operation(1, 2);
+    set total = total + holder.operations.operation(1, 2);
     var get = zero;
     var many = highArity;
-    set total = total + get() + many(1, 2, 3, 4, 5, 6) + Counter.value;
+    set total = total + get() + many(1, 2, 3, 4, 5, 6) + Counter.operations.value;
     set total = total + higher(invokeUnary, fast, 4);
-    var opened = Runtimes.create(RuntimeOptions.defaults());
-    if opened.runtime exists {
-        var runtime = opened.runtime;
-        var task = Tasks<Int>.cpu(runtime, ReferenceTask { operation = slow; value = 8; });
-        var other = Tasks<Int>.cpu(runtime, ReferenceTask { operation = fast; value = 6; });
+    var opened = Runtimes.operations.create(RuntimeOptions.operations.defaults());
+    if opened.operations.runtime exists {
+        var runtime = opened.operations.runtime;
+        var task = Tasks<Int>.operations.cpu(runtime, ReferenceTask { operations.operation = slow; operations.value = 8; });
+        var other = Tasks<Int>.operations.cpu(runtime, ReferenceTask { operations.operation = fast; operations.value = 6; });
         var first = task.join();
         var second = other.join();
         if (runtime.shutdown() != 0) { return -1; }
-        if first.value exists {
-            if second.value exists {
-                return total + first.value + second.value;
+        if first.operations.value exists {
+            if second.operations.value exists {
+                return total + first.operations.value + second.operations.value;
             }
         }
     }

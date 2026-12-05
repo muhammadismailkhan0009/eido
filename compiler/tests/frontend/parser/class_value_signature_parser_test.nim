@@ -6,7 +6,7 @@ import frontend/parser/program_parser
 suite "Class-valued callable signature parsing":
   test "parses class parameters and class result types":
     let source = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
 
       function modify(Account account) returns Account {
         return account;

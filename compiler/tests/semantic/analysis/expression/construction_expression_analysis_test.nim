@@ -14,14 +14,16 @@ suite "Construction expression semantics":
     # Given
     let source = """
       class Point {
-        Int x;
-        Bool visible;
+        behavior operations {
+          Int x;
+          Bool visible;
+        }
       }
 
       function main() {
         var point = Point {
-          visible = true;
-          x = 10;
+          operations.visible = true;
+          operations.x = 10;
         };
       }
     """
@@ -45,12 +47,14 @@ suite "Construction expression semantics":
     let source = """
       class Marker {}
       class Box {
-        Marker marker;
+        behavior operations {
+          Marker marker;
+        }
       }
 
       function main() {
         var box = Box {
-          marker = Marker {};
+          operations.marker = Marker {};
         };
       }
     """
@@ -67,21 +71,21 @@ suite "Construction expression semantics":
   test "rejects missing unknown and duplicate fields":
     # Given
     let missing = """
-      class Point { Int x; Int y; }
+      class Point { behavior operations { Int x; Int y; } }
       function main() {
-        var point = Point { x = 10; };
+        var point = Point { operations.x = 10; };
       }
     """
     let unknown = """
-      class Point { Int x; }
+      class Point { behavior operations { Int x; } }
       function main() {
-        var point = Point { x = 10; y = 20; };
+        var point = Point { operations.x = 10; y = 20; };
       }
     """
     let duplicate = """
-      class Point { Int x; }
+      class Point { behavior operations { Int x; } }
       function main() {
-        var point = Point { x = 10; x = 20; };
+        var point = Point { operations.x = 10; operations.x = 20; };
       }
     """
 
@@ -96,9 +100,9 @@ suite "Construction expression semantics":
   test "rejects field initializer type mismatch":
     # Given
     let source = """
-      class Point { Int x; }
+      class Point { behavior operations { Int x; } }
       function main() {
-        var point = Point { x = true; };
+        var point = Point { operations.x = true; };
       }
     """
 
@@ -110,14 +114,16 @@ suite "Construction expression semantics":
     # Given
     let source = """
       class Pair {
-        Int first;
-        Int second;
+        behavior operations {
+          Int first;
+          Int second;
+        }
       }
 
       function main() {
         var pair = Pair {
-          first = 10;
-          second = first + 1;
+          operations.first = 10;
+          operations.second = first + 1;
         };
       }
     """

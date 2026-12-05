@@ -55,10 +55,10 @@ suite "Typed syntax expansion":
     createDir(root / "reflect")
     writeFile(root / "reflect/module.yaml", "module: reflect\nsyntaxSources: [Extension.eido]\n")
     writeFile(root / "reflect/Extension.eido", readFile("tests/integration/typed_syntax/reflect/Extension.eido"))
-    writeFile(root / "data/Value.eido", "class Value { Int number; }")
+    writeFile(root / "data/Value.eido", "class Value { behavior operations { Int number; } }")
     writeFile(root / "data/Factory.eido",
-      "class Factory { function create() returns Value { return Value { number = 7; }; } }")
-    writeFile(root / "Main.eido", "function main() returns Int { return typeTag [Factory.create()]; }")
+      "class Factory { behavior operations { function create() returns Value { return Value { operations.number = 7; }; } } }")
+    writeFile(root / "Main.eido", "function main() returns Int { return typeTag [Factory.operations.create()]; }")
     let manifest = root / "module.yaml"
     let contents = "module: app\nsources: [.]\nchildren:\n  reflect: { path: reflect }\nsyntaxImports: [reflect]\n"
     writeFile(manifest, contents & "adopts: [data.Factory]\n")
@@ -74,7 +74,7 @@ suite "Typed syntax expansion":
       if source.path.endsWith("Main.eido"):
         source.text = "function main() returns Int { var value = 1; return invalid [value]; }"
       elif source.path.endsWith("Box.eido"):
-        source.text = "class Box<T> { T value; }"
+        source.text = "class Box<T> { behavior operations { T value; } }"
       elif source.path.endsWith("read.eido"):
         source.text = "function read(Reader reader) returns Int { return 1; }"
       elif source.path.endsWith("calculate.eido"):
@@ -83,15 +83,15 @@ suite "Typed syntax expansion":
       if module.canonicalName == "typed_example.reflect":
         module.syntaxSources[0].text = """
 function main() {
-    while (MacroHost.next()) {
-        if (MacroHost.registration()) {
-            var form = Grammar.sequence(Grammar.literal("invalid"), Grammar.literal("["));
-            var operand = Grammar.sequence(Grammar.expression("value"), Grammar.literal("]"));
-            Grammar.typedProduction("invalid", Grammar.sequence(form, operand));
-            MacroHost.finishRegistration();
+    while (MacroHost.operations.next()) {
+        if (MacroHost.operations.registration()) {
+            var form = Grammar.operations.sequence(Grammar.operations.literal("invalid"), Grammar.operations.literal("["));
+            var operand = Grammar.operations.sequence(Grammar.operations.expression("value"), Grammar.operations.literal("]"));
+            Grammar.operations.typedProduction("invalid", Grammar.operations.sequence(form, operand));
+            MacroHost.operations.finishRegistration();
         } else {
-            var call = Syntax.call(Syntax.captureAt("value", 0));
-            MacroHost.finishExpansion(call);
+            var call = Syntax.operations.call(Syntax.operations.captureAt("value", 0));
+            MacroHost.operations.finishExpansion(call);
         }
     }
 }
@@ -104,9 +104,9 @@ function main() {
     var project = loadModuleProject(fixture, ptExecutable)
     for source in project.sources.mitems:
       if source.path.endsWith("Main.eido"):
-        source.text = "function main() returns Int { var value = invalid [Counter { value = 1; }]; return 0; }"
+        source.text = "function main() returns Int { var value = invalid [Counter { operations.value = 1; }]; return 0; }"
       elif source.path.endsWith("Box.eido"):
-        source.text = "class Box<T> { T value; }"
+        source.text = "class Box<T> { behavior operations { T value; } }"
       elif source.path.endsWith("read.eido"):
         source.text = "function read(Reader reader) returns Int { return 1; }"
       elif source.path.endsWith("calculate.eido"):
@@ -115,14 +115,14 @@ function main() {
       if module.canonicalName == "typed_example.reflect":
         module.syntaxSources[0].text = """
 function main() {
-    while (MacroHost.next()) {
-        if (MacroHost.registration()) {
-            var form = Grammar.sequence(Grammar.literal("invalid"), Grammar.literal("["));
-            var operand = Grammar.sequence(Grammar.expression("value"), Grammar.literal("]"));
-            Grammar.typedProduction("invalid", Grammar.sequence(form, operand));
-            MacroHost.finishRegistration();
+    while (MacroHost.operations.next()) {
+        if (MacroHost.operations.registration()) {
+            var form = Grammar.operations.sequence(Grammar.operations.literal("invalid"), Grammar.operations.literal("["));
+            var operand = Grammar.operations.sequence(Grammar.operations.expression("value"), Grammar.operations.literal("]"));
+            Grammar.operations.typedProduction("invalid", Grammar.operations.sequence(form, operand));
+            MacroHost.operations.finishRegistration();
         } else {
-            MacroHost.finishExpansion(Syntax.captureAt("value", 0));
+            MacroHost.operations.finishExpansion(Syntax.operations.captureAt("value", 0));
         }
     }
 }

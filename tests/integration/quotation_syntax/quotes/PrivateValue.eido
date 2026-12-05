@@ -1,3 +1,5 @@
 class PrivateValue {
-    Int value;
+    behavior operations {
+        Int value;
+    }
 }

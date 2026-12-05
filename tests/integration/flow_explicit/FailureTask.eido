@@ -1,10 +1,12 @@
 class FailureTask implements TaskBody<Int> {
- Int unused;
- function run() returns TaskResult<Int> {
-  var scope = FlowScopes.requireOpen(FlowScopes.openInherited(ScopeOptions.defaults()));
-  var task = FlowOps<Int>.submitIndependent(scope, Producer { input = self.unused; waiting = false; }, ExecutionPolicy.io());
-  var value = FlowOps<Int>.demand(task);
-  FlowScopes.requireFinish(scope);
-  return TaskResults<Int>.success(value);
+ behavior operations {
+  Int unused;
+  function run() returns TaskResult<Int> {
+   var scope = FlowScopes.operations.requireOpen(FlowScopes.operations.openInherited(ScopeOptions.operations.defaults()));
+   var task = FlowOps<Int>.operations.submitIndependent(scope, Producer { operations.input = self.operations.unused; operations.waiting = false; }, ExecutionPolicy.operations.io());
+   var value = FlowOps<Int>.operations.demand(task);
+   FlowScopes.operations.requireFinish(scope);
+   return TaskResults<Int>.operations.success(value);
+  }
  }
 }

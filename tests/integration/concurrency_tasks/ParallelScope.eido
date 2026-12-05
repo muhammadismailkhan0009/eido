@@ -1,18 +1,20 @@
 class ParallelScope implements ScopeBody<Int> {
- AtomicInt arrived; AtomicBool released;
- function run(TaskScope scope) returns TaskResult<Int> {
-  var body = Compute { arrived = self.arrived; released = self.released; };
-  var first = Tasks<Int>.start(scope, body, TaskOptions.defaults());
-  var second = Tasks<Int>.start(scope, body, TaskOptions.defaults());
-  if first.task exists {
-   if second.task exists {
-    while (self.arrived.load() < 2) { Execution.yield(); }
-    self.released.store(true);
-    if (first.task.wait() != 0 or second.task.wait() != 0) { return TaskResults<Int>.failed(10); }
-    var a = first.task.result(); var b = second.task.result();
-    if a.value exists { if b.value exists { return TaskResults<Int>.success(a.value + b.value); } }
+ behavior operations {
+  AtomicInt arrived; AtomicBool released;
+  function run(TaskScope scope) returns TaskResult<Int> {
+   var body = Compute { operations.arrived = self.operations.arrived; operations.released = self.operations.released; };
+   var first = Tasks<Int>.operations.start(scope, body, TaskOptions.operations.defaults());
+   var second = Tasks<Int>.operations.start(scope, body, TaskOptions.operations.defaults());
+   if first.operations.task exists {
+    if second.operations.task exists {
+     while (self.operations.arrived.load() < 2) { Execution.operations.yield(); }
+     self.operations.released.store(true);
+     if (first.operations.task.wait() != 0 or second.operations.task.wait() != 0) { return TaskResults<Int>.operations.failed(10); }
+     var a = first.operations.task.result(); var b = second.operations.task.result();
+     if a.operations.value exists { if b.operations.value exists { return TaskResults<Int>.operations.success(a.operations.value + b.operations.value); } }
+    }
    }
+   return TaskResults<Int>.operations.failed(11);
   }
-  return TaskResults<Int>.failed(11);
  }
 }

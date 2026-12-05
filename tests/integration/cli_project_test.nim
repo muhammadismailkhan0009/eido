@@ -126,7 +126,7 @@ suite "CLI project integration":
       adopts: []
     """)
     writeFile(root / "Main.eido", """
-      function main() returns String { return Process.argument(0); }
+      function main() returns String { return Process.operations.argument(0); }
     """)
 
     let layout = projectLayout(root / "module.yaml")
@@ -258,17 +258,21 @@ suite "CLI project integration":
     writeFile(root / "Factory.eido", """
       /// Public construction surface.
       class Factory {
-          /// Creates an order.
-          function create(Int id) returns Order {
-              return Order { id = id; };
+          behavior operations {
+              /// Creates an order.
+              function create(Int id) returns Order {
+                  return Order { operations.id = id; };
+              }
           }
       }
     """)
     writeFile(root / "Order.eido", """
       /// Public order data.
       class Order {
-          /// Order identifier.
-          Int id;
+          behavior operations {
+              /// Order identifier.
+              Int id;
+          }
       }
     """)
 
@@ -325,12 +329,12 @@ suite "CLI project integration":
     """)
     writeFile(root / "Main.eido", """
       function main() {
-        var account = Account { balance = 42; };
+        var account = Account { operations.balance = 42; };
         read(account);
       }
     """)
     writeFile(root / "Account.eido", """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
     """)
     writeFile(root / "Functions.eido", """
       function read(Account account) returns Int { return account.balance; }
@@ -388,12 +392,12 @@ suite "CLI project integration":
     """)
     writeFile(root / "Main.eido", """
       function main() returns Int {
-        var account = Account { balance = 42; };
+        var account = Account { operations.balance = 42; };
         return read(account);
       }
     """)
     writeFile(root / "Account.eido", """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
     """)
     writeFile(root / "Functions.eido", """
       function read(Account account) returns Int { return account.balance; }
@@ -452,8 +456,10 @@ suite "CLI project integration":
     """)
     writeFile(root / "payments" / "Payments.eido", """
       class Payments {
-        function service() returns PaymentService {
-          return ProcessorFactory.create();
+        behavior operations {
+          function service() returns PaymentService {
+            return ProcessorFactory.operations.create();
+          }
         }
       }
     """)
@@ -472,17 +478,21 @@ suite "CLI project integration":
     """)
     writeFile(root / "payments" / "processor" / "HiddenService.eido", """
       class HiddenService implements PaymentService {
-        Int stored;
+        behavior operations {
+          Int stored;
 
-        function value() returns Int {
-          return self.stored;
+          function value() returns Int {
+            return self.operations.stored;
+          }
         }
       }
     """)
     writeFile(root / "payments" / "processor" / "ProcessorFactory.eido", """
       class ProcessorFactory {
-        function create() returns PaymentService {
-          return HiddenService { stored = 42; };
+        behavior operations {
+          function create() returns PaymentService {
+            return HiddenService { operations.stored = 42; };
+          }
         }
       }
     """)
@@ -500,7 +510,7 @@ suite "CLI project integration":
     """)
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
-        var service = Payments.service();
+        var service = Payments.operations.service();
         return service.value();
       }
     """)
@@ -553,14 +563,16 @@ suite "CLI project integration":
     """)
     writeFile(root / "payments" / "PaymentRequest.eido", """
       class PaymentRequest {
-        Int amount;
+        behavior operations {
+          Int amount;
 
-        function doubled() returns Int {
-          return self.amount * 2;
+          function doubled() returns Int {
+            return self.operations.amount * 2;
+          }
         }
       }
     """)
-    writeFile(root / "payments" / "PaymentResult.eido", "class PaymentResult { Int code; }")
+    writeFile(root / "payments" / "PaymentResult.eido", "class PaymentResult { behavior operations { Int code; } }")
     writeFile(root / "payments" / "PaymentService.eido", """
       interface PaymentService {
         function pay(PaymentRequest request) returns PaymentResult;
@@ -568,8 +580,10 @@ suite "CLI project integration":
     """)
     writeFile(root / "payments" / "Payments.eido", """
       class Payments {
-        function service() returns PaymentService {
-          return ProcessorFactory.create();
+        behavior operations {
+          function service() returns PaymentService {
+            return ProcessorFactory.operations.create();
+          }
         }
       }
     """)
@@ -588,19 +602,23 @@ suite "CLI project integration":
     """)
     writeFile(root / "payments" / "processor" / "HiddenService.eido", """
       class HiddenService implements PaymentService {
-        Int offset;
+        behavior operations {
+          Int offset;
 
-        function pay(PaymentRequest request) returns PaymentResult {
-          return PaymentResult {
-            code = request.doubled() + self.offset;
-          };
+          function pay(PaymentRequest request) returns PaymentResult {
+            return PaymentResult {
+              operations.code = request.operations.doubled() + self.operations.offset;
+            };
+          }
         }
       }
     """)
     writeFile(root / "payments" / "processor" / "ProcessorFactory.eido", """
       class ProcessorFactory {
-        function create() returns PaymentService {
-          return HiddenService { offset = 0; };
+        behavior operations {
+          function create() returns PaymentService {
+            return HiddenService { operations.offset = 0; };
+          }
         }
       }
     """)
@@ -618,10 +636,10 @@ suite "CLI project integration":
     """)
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
-        var request = PaymentRequest { amount = 21; };
-        var service = Payments.service();
+        var request = PaymentRequest { operations.amount = 21; };
+        var service = Payments.operations.service();
         var outcome = service.pay(request);
-        return outcome.code;
+        return outcome.operations.code;
       }
     """)
 
@@ -664,11 +682,13 @@ suite "CLI project integration":
       provides: {}
       adopts: []
     """)
-    writeFile(root / "payments" / "Result.eido", "class Result { Int code; }")
+    writeFile(root / "payments" / "Result.eido", "class Result { behavior operations { Int code; } }")
     writeFile(root / "payments" / "Factory.eido", """
       class Factory {
-        function create() returns Result {
-          return Result { code = 20; };
+        behavior operations {
+          function create() returns Result {
+            return Result { operations.code = 20; };
+          }
         }
       }
     """)
@@ -685,11 +705,13 @@ suite "CLI project integration":
       provides: {}
       adopts: []
     """)
-    writeFile(root / "users" / "Result.eido", "class Result { Int score; }")
+    writeFile(root / "users" / "Result.eido", "class Result { behavior operations { Int score; } }")
     writeFile(root / "users" / "Factory.eido", """
       class Factory {
-        function create() returns Result {
-          return Result { score = 22; };
+        behavior operations {
+          function create() returns Result {
+            return Result { operations.score = 22; };
+          }
         }
       }
     """)
@@ -709,18 +731,18 @@ suite "CLI project integration":
     """)
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
-        var payment = payments.Factory.create();
-        var user = users.Factory.create();
+        var payment = payments.Factory.operations.create();
+        var user = users.Factory.operations.create();
         return readPayment(payment) + readUser(user);
       }
     """)
     writeFile(root / "app" / "Functions.eido", """
       function readPayment(payments.Result value) returns Int {
-        return value.code;
+        return value.operations.code;
       }
 
       function readUser(users.Result value) returns Int {
-        return value.score;
+        return value.operations.score;
       }
     """)
 
@@ -747,12 +769,14 @@ suite "CLI project integration":
     """)
     writeFile(root / "Main.eido", """
       function main() {
-        Console.writeLine("hello");
+        Console.operations.writeLine("hello");
       }
     """)
     writeFile(root / "Console.eido", """
       class Console {
-        native function writeLine(String value);
+        behavior operations {
+          native function writeLine(String value);
+        }
       }
     """)
 

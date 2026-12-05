@@ -1,56 +1,58 @@
 class PermitSemaphore implements Semaphore {
-    Int availablePermits;
-    Int maximum;
-    Bool closed;
-    function attempt(Int requested) returns Int {
-        NativeScheduler.acquire();
-        var status = -6;
-        if (self.closed) { set status = -5; }
-        else if (requested <= 0 or requested > self.maximum) { set status = -7; }
-        else if (self.availablePermits >= requested) {
-            set self.availablePermits = self.availablePermits - requested;
-            set status = 0;
+    behavior operations {
+        Int availablePermits;
+        Int maximum;
+        Bool closed;
+        function attempt(Int requested) returns Int {
+            NativeScheduler.operations.acquire();
+            var status = -6;
+            if (self.operations.closed) { set status = -5; }
+            else if (requested <= 0 or requested > self.operations.maximum) { set status = -7; }
+            else if (self.operations.availablePermits >= requested) {
+                set self.operations.availablePermits = self.operations.availablePermits - requested;
+                set status = 0;
+            }
+            NativeScheduler.operations.release();
+            return status;
         }
-        NativeScheduler.release();
-        return status;
-    }
-    function tryAcquire(Int permits) returns Bool { return self.attempt(permits) == 0; }
-    function acquire(Int permits) returns Int { return self.waitForPermits(permits, -1); }
-    function acquireFor(Int permits, Int timeoutMs) returns Int {
-        if (timeoutMs < 0) { return -7; }
-        return self.waitForPermits(permits, timeoutMs);
-    }
-    function waitForPermits(Int permits, Int timeoutMs) returns Int {
-        var started = SyncWait.now();
-        while (true) {
-            var change = NativeScheduler.generation();
-            if (Execution.isCancellationRequested()) { return -2; }
-            var status = self.attempt(permits);
-            if (status != -6) { return status; }
-            set status = SyncWait.retry(started, timeoutMs, change);
-            if (status != 0) { return status; }
+        function tryAcquire(Int permits) returns Bool { return self.operations.attempt(permits) == 0; }
+        function acquire(Int permits) returns Int { return self.operations.waitForPermits(permits, -1); }
+        function acquireFor(Int permits, Int timeoutMs) returns Int {
+            if (timeoutMs < 0) { return -7; }
+            return self.operations.waitForPermits(permits, timeoutMs);
         }
-        return -7;
-    }
-    function release(Int permits) returns Int {
-        NativeScheduler.acquire();
-        var status = 0;
-        if (self.closed) { set status = -5; }
-        else if (permits <= 0 or permits > self.maximum - self.availablePermits) { set status = -7; }
-        else { set self.availablePermits = self.availablePermits + permits; NativeScheduler.notifyChange(); }
-        NativeScheduler.release();
-        return status;
-    }
-    function available() returns Int {
-        NativeScheduler.acquire();
-        var count = self.availablePermits + 0;
-        NativeScheduler.release();
-        return count;
-    }
-    function close() returns Int {
-        NativeScheduler.acquire();
-        set self.closed = true; NativeScheduler.notifyChange();
-        NativeScheduler.release();
-        return 0;
+        function waitForPermits(Int permits, Int timeoutMs) returns Int {
+            var started = SyncWait.operations.now();
+            while (true) {
+                var change = NativeScheduler.operations.generation();
+                if (Execution.operations.isCancellationRequested()) { return -2; }
+                var status = self.operations.attempt(permits);
+                if (status != -6) { return status; }
+                set status = SyncWait.operations.retry(started, timeoutMs, change);
+                if (status != 0) { return status; }
+            }
+            return -7;
+        }
+        function release(Int permits) returns Int {
+            NativeScheduler.operations.acquire();
+            var status = 0;
+            if (self.operations.closed) { set status = -5; }
+            else if (permits <= 0 or permits > self.operations.maximum - self.operations.availablePermits) { set status = -7; }
+            else { set self.operations.availablePermits = self.operations.availablePermits + permits; NativeScheduler.operations.notifyChange(); }
+            NativeScheduler.operations.release();
+            return status;
+        }
+        function available() returns Int {
+            NativeScheduler.operations.acquire();
+            var count = self.operations.availablePermits + 0;
+            NativeScheduler.operations.release();
+            return count;
+        }
+        function close() returns Int {
+            NativeScheduler.operations.acquire();
+            set self.operations.closed = true; NativeScheduler.operations.notifyChange();
+            NativeScheduler.operations.release();
+            return 0;
+        }
     }
 }

@@ -6,12 +6,16 @@ suite "Optional parsing":
   test "parses optional field parameter and result types":
     let source = """
       class User {
-        String name;
+        behavior operations {
+          String name;
+        }
       }
 
       class Holder {
-        User? user;
-        Int? count;
+        behavior operations {
+          User? user;
+          Int? count;
+        }
       }
 
       function choose(User? user) returns String? {
@@ -31,12 +35,12 @@ suite "Optional parsing":
 
   test "parses an exists proof block over a field path":
     let source = """
-      class Address { String city; }
-      class Employee { Address? address; }
+      class Address { behavior operations { String city; } }
+      class Employee { behavior operations { Address? address; } }
 
       function inspect(Employee employee) returns String? {
-        if employee.address exists {
-          return employee.address.city;
+        if employee.operations.address exists {
+          return employee.operations.address.operations.city;
         }
         return none;
       }

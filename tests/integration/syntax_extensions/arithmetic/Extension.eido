@@ -1,25 +1,25 @@
 function main() {
-    while (MacroHost.next()) {
-        if (MacroHost.registration()) {
-            Grammar.infix("scale", "^", "multiplicative", Grammar.left());
-            Grammar.postfix("increment", "!", "negation");
-            var list = Grammar.sequence(Grammar.literal("["), Grammar.category("syntax_example.forms.Items"));
-            Grammar.production("product", Grammar.sequence(Grammar.literal("product"),
-                Grammar.sequence(list, Grammar.literal("]"))));
-            MacroHost.finishRegistration();
+    while (MacroHost.operations.next()) {
+        if (MacroHost.operations.registration()) {
+            Grammar.operations.infix("scale", "^", "multiplicative", Grammar.operations.left());
+            Grammar.operations.postfix("increment", "!", "negation");
+            var list = Grammar.operations.sequence(Grammar.operations.literal("["), Grammar.operations.category("syntax_example.forms.Items"));
+            Grammar.operations.production("product", Grammar.operations.sequence(Grammar.operations.literal("product"),
+                Grammar.operations.sequence(list, Grammar.operations.literal("]"))));
+            MacroHost.operations.finishRegistration();
         } else {
-            if (MacroHost.expanding("scale")) {
-                MacroHost.finishExpansion(Syntax.binary("*", Syntax.operand(0), Syntax.operand(1)));
+            if (MacroHost.operations.expanding("scale")) {
+                MacroHost.operations.finishExpansion(Syntax.operations.binary("*", Syntax.operations.operand(0), Syntax.operations.operand(1)));
             } else {
-              if (MacroHost.expanding("product")) {
-                var value = Syntax.integer(1);
-                for (var i = 0; i < Syntax.captureCount("item"); set i = i + 1) {
-                    set value = Syntax.binary("*", value, Syntax.captureAt("item", i));
+              if (MacroHost.operations.expanding("product")) {
+                var value = Syntax.operations.integer(1);
+                for (var i = 0; i < Syntax.operations.captureCount("item"); set i = i + 1) {
+                    set value = Syntax.operations.binary("*", value, Syntax.operations.captureAt("item", i));
                 }
-                MacroHost.finishExpansion(value);
+                MacroHost.operations.finishExpansion(value);
               } else {
-                var one = Syntax.integer(1);
-                MacroHost.finishExpansion(Syntax.binary("+", Syntax.operand(0), one));
+                var one = Syntax.operations.integer(1);
+                MacroHost.operations.finishExpansion(Syntax.operations.binary("+", Syntax.operations.operand(0), one));
               }
             }
         }

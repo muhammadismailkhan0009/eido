@@ -26,7 +26,7 @@ suite "Field access expression parsing":
     # Given
     let source = """
       function main() {
-        var value = employee.address.zip;
+        var value = employee.operations.address.operations.zip;
       }
     """
 
@@ -62,9 +62,9 @@ suite "Field access expression parsing":
   test "parses field access directly from construction":
     # Given
     let source = """
-      class Point { Int x; }
+      class Point { behavior operations { Int x; } }
       function main() {
-        var value = Point { x = 10; }.x;
+        var value = Point { operations.x = 10; }.operations.x;
       }
     """
 

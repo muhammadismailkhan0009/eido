@@ -52,7 +52,7 @@ suite "Typed private adapters":
     check "expected interface" in result.diagnostics[0].message
 
   test "nominal field capture is rejected":
-    let result = checkProject(withMain("function main() returns Int { return useOperation(addAdapter [Counter { value = 1; }]); }"), trust)
+    let result = checkProject(withMain("function main() returns Int { return useOperation(addAdapter [Counter { operations.value = 1; }]); }"), trust)
     check not result.success
     checkpoint(result.diagnostics[0].message)
     check "explicit copy or ref" in result.diagnostics[0].message
@@ -88,7 +88,7 @@ suite "Typed private adapters":
     check result.exitCode != 0
 
   test "Storage cannot be captured by class reference":
-    let result = checkProject(withMain("function main() returns Int { var buffer = Storage<Byte>.allocate(1); return useOperation(addAdapter [ref buffer]); }"), trust)
+    let result = checkProject(withMain("function main() returns Int { var buffer = Storage<Byte>.memory.allocate(1); return useOperation(addAdapter [ref buffer]); }"), trust)
     check not result.success
     checkpoint(result.diagnostics[0].message)
     check "Storage values cannot be copied or aliased" in result.diagnostics[0].message
@@ -114,7 +114,7 @@ suite "Typed private adapters":
       check result.success
 
   test "extracted existing class identity still requires explicit capture semantics":
-    let result = checkProject(withMain("function main() returns Int { var counter = Counter { value = 1; }; return useOperation(callAdapter [readCounter(counter)]); }"), trust)
+    let result = checkProject(withMain("function main() returns Int { var counter = Counter { operations.value = 1; }; return useOperation(callAdapter [readCounter(counter)]); }"), trust)
     check not result.success
     checkpoint(result.diagnostics[0].message)
     check "explicit copy or ref" in result.diagnostics[0].message
@@ -126,7 +126,7 @@ suite "Typed private adapters":
     check "invalid callable argument index" in result.diagnostics[0].message
 
   test "mixed extracted and direct captures execute once in original source order":
-    let project = withMain("function main() returns Int { return useZeroOperation(mixedAdapter [subtract(nextValue(), nextValue()), nextValue()]) + Counter.count + useZeroOperation(callAdapter [byteValue(1)]); }")
+    let project = withMain("function main() returns Int { return useZeroOperation(mixedAdapter [subtract(nextValue(), nextValue()), nextValue()]) + Counter.operations.count + useZeroOperation(callAdapter [byteValue(1)]); }")
     let directory = createTempDir("eido-argument-captures-", "")
     defer: removeDir(directory)
     let source = compileProject(project, CompilationOptions(memoryPolicy: DefaultMemoryPolicy,
@@ -154,19 +154,19 @@ suite "Typed private adapters":
   test "library-defined spawn wraps ordinary functions without changing their signatures":
     let project = withMain("""
 function main() returns Int {
-    var options = RuntimeOptions.defaults();
-    options.setComputeWorkers(1);
-    var opened = Runtimes.create(options);
-    if opened.runtime exists {
-        var runtime = opened.runtime;
-        var task = Tasks<Int>.cpu(runtime, spawn [calculate(nextValue(), nextValue())]);
-        var other = Tasks<Int>.cpu(runtime, spawn [slowCalculate(nextValue())]);
+    var options = RuntimeOptions.operations.defaults();
+    options.operations.setComputeWorkers(1);
+    var opened = Runtimes.operations.create(options);
+    if opened.operations.runtime exists {
+        var runtime = opened.operations.runtime;
+        var task = Tasks<Int>.operations.cpu(runtime, spawn [calculate(nextValue(), nextValue())]);
+        var other = Tasks<Int>.operations.cpu(runtime, spawn [slowCalculate(nextValue())]);
         var result = task.join();
         var second = other.join();
         if (runtime.shutdown() != 0) { return -1; }
-        if result.value exists {
-            if second.value exists {
-                return result.value + second.value + Counter.count;
+        if result.operations.value exists {
+            if second.operations.value exists {
+                return result.operations.value + second.operations.value + Counter.operations.count;
             }
         }
     }
@@ -187,9 +187,9 @@ function main() returns Int {
   test "adapter result construction uses ordinary field and ownership validation":
     let project = withMain("""
 function main() returns Int {
-    var opened = Runtimes.create(RuntimeOptions.defaults());
-    if opened.runtime exists {
-        var task = Tasks<Int>.cpu(opened.runtime, badResult [calculate(1, 2)]);
+    var opened = Runtimes.operations.create(RuntimeOptions.operations.defaults());
+    if opened.operations.runtime exists {
+        var task = Tasks<Int>.operations.cpu(opened.operations.runtime, badResult [calculate(1, 2)]);
     }
     return 0;
 }
@@ -197,7 +197,7 @@ function main() returns Int {
     let result = checkProject(project, trust)
     check not result.success
     checkpoint(result.diagnostics[0].message)
-    check "has no field 'missing'" in result.diagnostics[0].message
+    check "has no field 'operations.missing'" in result.diagnostics[0].message
 
   test "result constructor cannot fabricate a scalar or unrelated nominal type":
     let result = checkProject(withMain("function main() returns Int { return useOperation(badResult [1]); }"), trust)

@@ -1,63 +1,65 @@
 class Runtimes {
- // Resolve the lexical scope first, then the currently executing task's runtime.
- // No implicit runtime creation or process-global default.
- function current() returns ExecutionRuntime? {
-  NativeScheduler.acquire();
-  var owner = Execution.currentId();
-  var scope = ScopeRegistry.current(owner);
-  if scope exists {
-   var runtime = ref scope.runtime;
-   NativeScheduler.release();
-   return TaskValues<ExecutionRuntime>.present(runtime);
-  }
-  var execution = ExecutionRegistry.find(owner);
-  if execution exists {
-   var runtime = ref execution.scope.runtime;
-   NativeScheduler.release();
-   return TaskValues<ExecutionRuntime>.present(runtime);
-  }
-  NativeScheduler.release();
-  return none;
- }
- function create(RuntimeOptions options) returns RuntimeResult {
-  if (not NativeWorkers.supported()) { return RuntimeResult { status = -9; runtime = none; }; }
-  if (options.computeWorkers < 1 or options.ioWorkers < 0 or options.blockingWorkers < 0 or
-      options.maxPendingTasks < 1 or options.maxDedicatedThreads < 0 or
-      options.computeWorkers > 65536 or options.ioWorkers > 65536 or options.blockingWorkers > 65536 or options.maxDedicatedThreads > 65536) {
-   return RuntimeResult { status = -7; runtime = none; };
-  }
-  var count = options.computeWorkers + options.ioWorkers + options.blockingWorkers + 1;
-  if (options.maxDedicatedThreads > 0) { set count = count + 1; }
-  var stride = Alignment.alignUp(NativeWorkers.size(), NativeWorkers.alignment());
-  var state = RuntimeState { compute = options.computeWorkers; io = options.ioWorkers;
-   blocking = options.blockingWorkers; limit = options.maxPendingTasks; outstanding = 0;
-   scopes = 0; closing = false; closed = false;
-   computeQueue = WorkQueue.create(); ioQueue = WorkQueue.create();
-   blockingQueue = WorkQueue.create(); dedicatedQueue = WorkQueue.create(); waitingQueue = WorkQueue.create();
-   dedicatedLimit = options.maxDedicatedThreads; dedicatedActive = 0; dedicatedSlots = none;
-   workers = Storage<Byte>.allocateRaw(1, count * stride + NativeWorkers.alignment()); base = 0;
-   stride = stride; started = 0; identity = 0; };
-  state.initializeBase();
-  var index = 0;
-  while (index < count) {
-   var policy = 0;
-   if (index >= state.compute) { set policy = 1; }
-   if (index >= state.compute + state.io) { set policy = 2; }
-   if (index >= state.compute + state.io + state.blocking) { set policy = 3; }
-   if (index == count - 1) { set policy = 4; }
-   var body = WorkerLoop { runtime = ref state; policy = policy; };
-   var address = state.base + index * state.stride;
-   NativeWorkers.initialize(address);
-   if (not NativeWorkers.start(address, body)) {
-    NativeWorkers.destroy(address); state.shutdown();
-    return RuntimeResult { status = -4; runtime = none; };
+ behavior operations {
+  // Resolve the lexical scope first, then the currently executing task's runtime.
+  // No implicit runtime creation or process-global default.
+  function current() returns ExecutionRuntime? {
+   NativeScheduler.operations.acquire();
+   var owner = Execution.operations.currentId();
+   var scope = ScopeRegistry.operations.current(owner);
+   if scope exists {
+    var runtime = ref scope.operations.runtime;
+    NativeScheduler.operations.release();
+    return TaskValues<ExecutionRuntime>.operations.present(runtime);
    }
-   state.putStarted(state.started + 1);
-   set index = index + 1;
+   var execution = ExecutionRegistry.operations.find(owner);
+   if execution exists {
+    var runtime = ref execution.operations.scope.operations.runtime;
+    NativeScheduler.operations.release();
+    return TaskValues<ExecutionRuntime>.operations.present(runtime);
+   }
+   NativeScheduler.operations.release();
+   return none;
   }
-  var runtime = ref state;
-  state.putIdentity(NativeRuntimeIdentity.identity(runtime));
-  RuntimeRegistry.register(runtime, state);
-  return RuntimeResult { status = 0; runtime = runtime; };
+  function create(RuntimeOptions options) returns RuntimeResult {
+   if (not NativeWorkers.operations.supported()) { return RuntimeResult { operations.status = -9; operations.runtime = none; }; }
+   if (options.operations.computeWorkers < 1 or options.operations.ioWorkers < 0 or options.operations.blockingWorkers < 0 or
+       options.operations.maxPendingTasks < 1 or options.operations.maxDedicatedThreads < 0 or
+       options.operations.computeWorkers > 65536 or options.operations.ioWorkers > 65536 or options.operations.blockingWorkers > 65536 or options.operations.maxDedicatedThreads > 65536) {
+    return RuntimeResult { operations.status = -7; operations.runtime = none; };
+   }
+   var count = options.operations.computeWorkers + options.operations.ioWorkers + options.operations.blockingWorkers + 1;
+   if (options.operations.maxDedicatedThreads > 0) { set count = count + 1; }
+   var stride = Alignment.alignmentOps.alignUp(NativeWorkers.operations.size(), NativeWorkers.operations.alignment());
+   var state = RuntimeState { configuration.compute = options.operations.computeWorkers; configuration.io = options.operations.ioWorkers;
+    configuration.blocking = options.operations.blockingWorkers; configuration.limit = options.operations.maxPendingTasks; lifecycle.outstanding = 0;
+    lifecycle.scopes = 0; lifecycle.closing = false; lifecycle.closed = false;
+    queues.computeQueue = WorkQueue.operations.create(); queues.ioQueue = WorkQueue.operations.create();
+    queues.blockingQueue = WorkQueue.operations.create(); queues.dedicatedQueue = WorkQueue.operations.create(); queues.waitingQueue = WorkQueue.operations.create();
+    dedicated.dedicatedLimit = options.operations.maxDedicatedThreads; dedicated.dedicatedActive = 0; dedicated.dedicatedSlots = none;
+    workers.workers = Storage<Byte>.memory.allocateRaw(1, count * stride + NativeWorkers.operations.alignment()); workers.base = 0;
+    workers.stride = stride; workers.started = 0; workers.identity = 0; };
+   state.workers.initializeBase();
+   var index = 0;
+   while (index < count) {
+    var policy = 0;
+    if (index >= state.configuration.compute) { set policy = 1; }
+    if (index >= state.configuration.compute + state.configuration.io) { set policy = 2; }
+    if (index >= state.configuration.compute + state.configuration.io + state.configuration.blocking) { set policy = 3; }
+    if (index == count - 1) { set policy = 4; }
+    var body = WorkerLoop { operations.runtime = ref state; operations.policy = policy; };
+    var address = state.workers.base + index * state.workers.stride;
+    NativeWorkers.operations.initialize(address);
+    if (not NativeWorkers.operations.start(address, body)) {
+     NativeWorkers.operations.destroy(address); state.lifecycle.shutdown();
+     return RuntimeResult { operations.status = -4; operations.runtime = none; };
+    }
+    state.workers.putStarted(state.workers.started + 1);
+    set index = index + 1;
+   }
+   var runtime = ref state;
+   state.workers.putIdentity(NativeRuntimeIdentity.operations.identity(runtime));
+   RuntimeRegistry.operations.register(runtime, state);
+   return RuntimeResult { operations.status = 0; operations.runtime = runtime; };
+  }
  }
 }

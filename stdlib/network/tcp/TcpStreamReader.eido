@@ -3,15 +3,17 @@ import eido.stdlib.io.Reader;
 import eido.stdlib.io.IoResult;
 import eido.stdlib.io.IoStatus;
 class TcpStreamReader implements Reader {
-    TcpConnection connection;
-    function read(Storage<Byte> buffer) returns IoResult {
-        if (Storage<Byte>.capacity(buffer) == 0) {
-            var empty = self.connection.readExactly(buffer);
-            return IoResult { status = empty.status; bytesTransferred = empty.bytesTransferred; };
+    behavior operations {
+        TcpConnection connection;
+        function read(Storage<Byte> buffer) returns IoResult {
+            if (Storage<Byte>.memory.capacity(buffer) == 0) {
+                var empty = self.operations.connection.readExactly(buffer);
+                return IoResult { operations.status = empty.operations.status; operations.bytesTransferred = empty.operations.bytesTransferred; };
+            }
+            var count = self.operations.connection.read(buffer);
+            if (count < 0) { return IoResult { operations.status = count; operations.bytesTransferred = 0; }; }
+            if (count == 0) { return IoResult { operations.status = IoStatus.operations.endOfStream(); operations.bytesTransferred = 0; }; }
+            return IoResult { operations.status = 0; operations.bytesTransferred = count; };
         }
-        var count = self.connection.read(buffer);
-        if (count < 0) { return IoResult { status = count; bytesTransferred = 0; }; }
-        if (count == 0) { return IoResult { status = IoStatus.endOfStream(); bytesTransferred = 0; }; }
-        return IoResult { status = 0; bytesTransferred = count; };
     }
 }

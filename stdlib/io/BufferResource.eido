@@ -1,5 +1,7 @@
 import eido.stdlib.resources.Resource;
 class BufferResource implements Resource {
-    ByteBuffer buffer;
-    function close() returns Int { return self.buffer.close(); }
+    behavior operations {
+        ByteBuffer buffer;
+        function close() returns Int { return self.operations.buffer.close(); }
+    }
 }

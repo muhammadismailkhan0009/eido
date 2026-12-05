@@ -32,21 +32,21 @@ suite "Storage emission":
     """)
     writeFile(root / "Main.eido", """
       function main() returns Int {
-        var typed = Storage<Int>.allocate(2);
-        Storage<Int>.write(typed, 0, 21);
-        var first = Storage<Int>.slice(typed, 0, 1);
+        var typed = Storage<Int>.memory.allocate(2);
+        Storage<Int>.memory.write(typed, 0, 21);
+        var first = Storage<Int>.memory.slice(typed, 0, 1);
 
-        var raw = Storage<Byte>.allocateRaw(2, 16);
-        var block = Storage<Int>.view(raw, 1);
-        Storage<Int>.write(block, 0, 10);
-        var inside = Storage<Int>.viewAt(raw, 8);
-        Storage<Int>.write(inside, 0, 11);
+        var raw = Storage<Byte>.memory.allocateRaw(2, 16);
+        var block = Storage<Int>.memory.view(raw, 1);
+        Storage<Int>.memory.write(block, 0, 10);
+        var inside = Storage<Int>.memory.viewAt(raw, 8);
+        Storage<Int>.memory.write(inside, 0, 11);
 
-        var value = Storage<Int>.read(first, 0) +
-            Storage<Int>.read(block, 0) +
-            Storage<Int>.read(inside, 0);
-        Storage<Int>.release(typed);
-        Storage<Byte>.release(raw);
+        var value = Storage<Int>.memory.read(first, 0) +
+            Storage<Int>.memory.read(block, 0) +
+            Storage<Int>.memory.read(inside, 0);
+        Storage<Int>.memory.release(typed);
+        Storage<Byte>.memory.release(raw);
         return value;
       }
     """)

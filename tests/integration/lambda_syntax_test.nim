@@ -75,7 +75,7 @@ suite "Scoped lambda syntax":
     check "capturing scoped expressions require an expected interface" in result.diagnostics[0].message
 
   test "class capture requires explicit copy or ref":
-    let result = checkProject(withMain("function main() returns Int { var c = Counter { value = 1; }; return useOperation(lambda [counter = c] (x) => counter.value + x); }"), trust)
+    let result = checkProject(withMain("function main() returns Int { var c = Counter { operations.value = 1; }; return useOperation(lambda [counter = c] (x) => counter.value + x); }"), trust)
     check not result.success
     checkpoint(result.diagnostics[0].message)
     check "explicit copy or ref" in result.diagnostics[0].message
@@ -93,7 +93,7 @@ suite "Scoped lambda syntax":
     check "void scoped function requires a callable body" in result.diagnostics[0].message
 
   test "captured Storage is rejected by normal ownership rules":
-    let result = checkProject(withMain("function main() returns Int { var buffer = Storage<Byte>.allocate(1); return useOperation(lambda [b = ref buffer] (x) => x); }"), trust)
+    let result = checkProject(withMain("function main() returns Int { var buffer = Storage<Byte>.memory.allocate(1); return useOperation(lambda [b = ref buffer] (x) => x); }"), trust)
     check not result.success
     checkpoint(result.diagnostics[0].message)
     check "Storage values cannot be copied or aliased" in result.diagnostics[0].message

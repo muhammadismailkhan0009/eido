@@ -1,25 +1,27 @@
 /// Default OS-managed TCP factory; explicit configuration.
 class Tcp {
-    function connect(SocketAddress address, TcpClientOptions options) returns TcpConnectionResult {
-        if (address.host == "" or address.port <= 0 or address.port > 65535) {
-            return TcpConnectionResult.failed(NetworkStatus.invalidAddress());
+    behavior operations {
+        function connect(SocketAddress address, TcpClientOptions options) returns TcpConnectionResult {
+            if (address.operations.host == "" or address.operations.port <= 0 or address.operations.port > 65535) {
+                return TcpConnectionResult.operations.failed(NetworkStatus.operations.invalidAddress());
+            }
+            if (options.operations.connectTimeoutMs < 0 or not options.operations.connectionOptions.operations.valid()) {
+                return TcpConnectionResult.operations.failed(NetworkStatus.operations.invalidOptions());
+            }
+            var handle = NativeSockets.operations.connect(address.operations.host, address.operations.port, options.operations.connectTimeoutMs);
+            if (handle < 0) { return TcpConnectionResult.operations.failed(handle); }
+            return OsTcpConnection.transport.open(handle, options.operations.connectionOptions);
         }
-        if (options.connectTimeoutMs < 0 or not options.connectionOptions.valid()) {
-            return TcpConnectionResult.failed(NetworkStatus.invalidOptions());
+        function listen(SocketAddress address, TcpListenOptions options) returns TcpListenerResult {
+            if (address.operations.port < 0 or address.operations.port > 65535) {
+                return TcpListenerResult.operations.failed(NetworkStatus.operations.invalidAddress());
+            }
+            if (options.operations.backlog <= 0 or options.operations.backlog > 2147483647 or options.operations.acceptTimeoutMs < 0 or not options.operations.connectionOptions.operations.valid()) {
+                return TcpListenerResult.operations.failed(NetworkStatus.operations.invalidOptions());
+            }
+            var handle = NativeSockets.operations.listen(address.operations.host, address.operations.port, options.operations.backlog);
+            if (handle < 0) { return TcpListenerResult.operations.failed(handle); }
+            return OsTcpListener.operations.open(handle, options);
         }
-        var handle = NativeSockets.connect(address.host, address.port, options.connectTimeoutMs);
-        if (handle < 0) { return TcpConnectionResult.failed(handle); }
-        return OsTcpConnection.open(handle, options.connectionOptions);
-    }
-    function listen(SocketAddress address, TcpListenOptions options) returns TcpListenerResult {
-        if (address.port < 0 or address.port > 65535) {
-            return TcpListenerResult.failed(NetworkStatus.invalidAddress());
-        }
-        if (options.backlog <= 0 or options.backlog > 2147483647 or options.acceptTimeoutMs < 0 or not options.connectionOptions.valid()) {
-            return TcpListenerResult.failed(NetworkStatus.invalidOptions());
-        }
-        var handle = NativeSockets.listen(address.host, address.port, options.backlog);
-        if (handle < 0) { return TcpListenerResult.failed(handle); }
-        return OsTcpListener.open(handle, options);
     }
 }

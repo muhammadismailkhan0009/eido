@@ -1,22 +1,25 @@
 class ProcessingResult {
-    String orderReference;
-    Bool approved;
-    String message;
-
     invariant {
-        self.orderReference != "";
-        self.message != "";
+        self.operations.orderReference != "";
+        self.operations.message != "";
     }
+    behavior operations {
+        String orderReference;
+        Bool approved;
+        String message;
 
-    function summary() returns String {
-        if (self.approved) {
-            return "APPROVED | " + self.message;
-        }
 
-        return "REJECTED | " + self.message;
 
-        ensure {
-            result != "";
+        function summary() returns String {
+            if (self.operations.approved) {
+                return "APPROVED | " + self.operations.message;
+            }
+
+            return "REJECTED | " + self.operations.message;
+
+            ensure {
+                result != "";
+            }
         }
     }
 }

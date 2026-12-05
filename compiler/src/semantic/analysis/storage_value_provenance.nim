@@ -21,8 +21,8 @@ proc classifyStorageValue*(
 
   case source.kind
   of astExpressions.ekMethodCall:
-    if source.receiver.kind == astExpressions.ekIdentifier and
-        isConcreteStorageTypeName(source.receiver.name):
+    if analyzed.kind == hekMethodCall and analyzed.methodCall.ownerType.kind == etkClass and
+        isConcreteStorageTypeName(analyzed.methodCall.ownerType.className):
       if source.methodName in [
           "allocate", "allocateRaw", "allocateBits", "allocatePacked", "reserveAt"
       ]:

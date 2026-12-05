@@ -8,8 +8,8 @@ import ../hir/program as hirProgram
 proc layoutRunnerSource*(
   program: hirProgram.HirProgram
 ): tuple[layoutSource: string, runnerSource: string] =
-  result.layoutSource = "class UserLayoutRunners {\n"
-  result.runnerSource = "function main() {\n    MemoryMetadataBuilder.build();\n"
+  result.layoutSource = "class UserLayoutRunners {\n    behavior operations {\n"
+  result.runnerSource = "function main() {\n    MemoryMetadataBuilder.operations.build();\n"
   for index, declaration in program.layouts:
     result.layoutSource.add(
       "    function run" & $index & "() returns Layout {\n" &
@@ -17,10 +17,10 @@ proc layoutRunnerSource*(
     )
     # Eido's standard native String bridge transports the class name.
     result.runnerSource.add(
-      "    LayoutRuntime.begin(" & $index & ", \"" &
+      "    LayoutRuntime.operations.begin(" & $index & ", \"" &
       declaration.targetClass & "\");\n" &
-      "    var shape" & $index & " = UserLayoutRunners.run" & $index & "();\n" &
-      "    shape" & $index & ".submit();\n"
+      "    var shape" & $index & " = UserLayoutRunners.operations.run" & $index & "();\n" &
+      "    shape" & $index & ".operations.submit();\n"
     )
-  result.layoutSource.add "}\n"
+  result.layoutSource.add "    }\n}\n"
   result.runnerSource.add "}\n"

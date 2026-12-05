@@ -1,8 +1,8 @@
 layout Compact for Row {
-    var shape = Layout.create();
-    shape.field("value");
-    shape.field("other");
-    shape.field("flag");
-    shape.field("category");
+    var shape = Layout.operations.create();
+    shape.operations.field("value");
+    shape.operations.field("other");
+    shape.operations.field("flag");
+    shape.operations.field("category");
     return shape;
 }

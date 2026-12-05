@@ -1,1 +1,1 @@
-class FlowScopeStart { Int status; TaskScope? scope; }
+class FlowScopeStart { behavior operations { Int status; TaskScope? scope; } }

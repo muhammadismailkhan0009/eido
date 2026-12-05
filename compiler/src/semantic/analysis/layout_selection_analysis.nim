@@ -94,10 +94,14 @@ proc collectCall(
   let ownerName = memberPath(call.receiver)
   if ownerName.len == 0:
     failAt(call.span, "expected a user-defined layout configuration class")
-  let ownerIndex = findConfigClass(classes, ownerName, moduleName, call.span)
+  let split = ownerName.rfind('.')
+  if split < 0:
+    failAt(call.span, "layout configuration method requires its behavior qualifier")
+  let behaviorName = ownerName[split + 1 .. ^1]
+  let ownerIndex = findConfigClass(classes, ownerName[0 ..< split], moduleName, call.span)
   let owner = classes[ownerIndex]
   for methodDecl in owner.layoutConfigMethods:
-    if methodDecl.name != call.methodName:
+    if methodDecl.name != call.methodName or methodDecl.behaviorName != behaviorName:
       continue
     if owner.typeParameters.len != 0 or methodDecl.parameters.len != 0 or
         methodDecl.result.kind != frrNone or

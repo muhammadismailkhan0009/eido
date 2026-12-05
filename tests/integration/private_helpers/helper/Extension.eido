@@ -1,53 +1,53 @@
 function main() {
-    while (MacroHost.next()) {
-        if (MacroHost.registration()) {
-            var item = Grammar.expression("value");
-            var list = Grammar.sequence(Grammar.literal("["),
-                Grammar.sequence(Grammar.separated(item, Grammar.literal(",")), Grammar.literal("]")));
-            Grammar.typedProduction("double", Grammar.sequence(Grammar.literal("doubleValue"), list));
-            Grammar.typedProduction("mix", Grammar.sequence(Grammar.literal("mixValues"), list));
-            Grammar.typedProduction("invoke", Grammar.sequence(Grammar.literal("invokeInside"), list));
-            Grammar.typedProduction("same", Grammar.sequence(Grammar.literal("sameValue"), list));
-            Grammar.typedProduction("constant", Grammar.sequence(Grammar.literal("helperConstant"), list));
-            Grammar.typedProduction("raw", Grammar.sequence(Grammar.literal("badCapture"), list));
-            Grammar.typedProduction("leak", Grammar.sequence(Grammar.literal("badLeak"), list));
-            Grammar.typedProduction("discard", Grammar.sequence(Grammar.literal("ignoreValue"), list));
-            MacroHost.finishRegistration();
+    while (MacroHost.operations.next()) {
+        if (MacroHost.operations.registration()) {
+            var item = Grammar.operations.expression("value");
+            var list = Grammar.operations.sequence(Grammar.operations.literal("["),
+                Grammar.operations.sequence(Grammar.operations.separated(item, Grammar.operations.literal(",")), Grammar.operations.literal("]")));
+            Grammar.operations.typedProduction("double", Grammar.operations.sequence(Grammar.operations.literal("doubleValue"), list));
+            Grammar.operations.typedProduction("mix", Grammar.operations.sequence(Grammar.operations.literal("mixValues"), list));
+            Grammar.operations.typedProduction("invoke", Grammar.operations.sequence(Grammar.operations.literal("invokeInside"), list));
+            Grammar.operations.typedProduction("same", Grammar.operations.sequence(Grammar.operations.literal("sameValue"), list));
+            Grammar.operations.typedProduction("constant", Grammar.operations.sequence(Grammar.operations.literal("helperConstant"), list));
+            Grammar.operations.typedProduction("raw", Grammar.operations.sequence(Grammar.operations.literal("badCapture"), list));
+            Grammar.operations.typedProduction("leak", Grammar.operations.sequence(Grammar.operations.literal("badLeak"), list));
+            Grammar.operations.typedProduction("discard", Grammar.operations.sequence(Grammar.operations.literal("ignoreValue"), list));
+            MacroHost.operations.finishRegistration();
         } else {
-            var first = Syntax.captureAt("value", 0);
-            var body = Syntax.integer(0);
-            if (MacroHost.expanding("double")) {
-                var parameter = Syntax.helperParameter(first);
-                set body = Syntax.binary("+", parameter, parameter);
+            var first = Syntax.operations.captureAt("value", 0);
+            var body = Syntax.operations.integer(0);
+            if (MacroHost.operations.expanding("double")) {
+                var parameter = Syntax.operations.helperParameter(first);
+                set body = Syntax.operations.binary("+", parameter, parameter);
             }
-            if (MacroHost.expanding("mix")) {
+            if (MacroHost.operations.expanding("mix")) {
                 // Construct parameter references in reverse order deliberately.
-                var b = Syntax.helperParameter(Syntax.captureAt("value", 1));
-                var a = Syntax.helperParameter(first);
-                set body = Syntax.binary("+", Syntax.binary("*", a, Syntax.integer(10)), b);
+                var b = Syntax.operations.helperParameter(Syntax.operations.captureAt("value", 1));
+                var a = Syntax.operations.helperParameter(first);
+                set body = Syntax.operations.binary("+", Syntax.operations.binary("*", a, Syntax.operations.integer(10)), b);
             }
-            if (MacroHost.expanding("invoke")) {
-                var parameter = Syntax.helperParameter(Syntax.captureAt("value", 1));
-                set body = Syntax.helperCall(first);
-                Syntax.argument(body, parameter);
+            if (MacroHost.operations.expanding("invoke")) {
+                var parameter = Syntax.operations.helperParameter(Syntax.operations.captureAt("value", 1));
+                set body = Syntax.operations.helperCall(first);
+                Syntax.operations.argument(body, parameter);
             }
-            if (MacroHost.expanding("same")) {
-                set body = Syntax.helperParameter(first);
+            if (MacroHost.operations.expanding("same")) {
+                set body = Syntax.operations.helperParameter(first);
             }
-            if (MacroHost.expanding("constant")) {
-                set body = Syntax.integer(7);
+            if (MacroHost.operations.expanding("constant")) {
+                set body = Syntax.operations.integer(7);
             }
-            if (MacroHost.expanding("raw")) {
-                set body = Syntax.binary("+", first, Syntax.integer(1));
+            if (MacroHost.operations.expanding("raw")) {
+                set body = Syntax.operations.binary("+", first, Syntax.operations.integer(1));
             }
-            if (MacroHost.expanding("leak")) {
-                var leaked = Syntax.helperParameter(first);
-                MacroHost.finishExpansion(Syntax.binary("+", leaked, Syntax.integer(1)));
+            if (MacroHost.operations.expanding("leak")) {
+                var leaked = Syntax.operations.helperParameter(first);
+                MacroHost.operations.finishExpansion(Syntax.operations.binary("+", leaked, Syntax.operations.integer(1)));
             } else {
-                if (MacroHost.expanding("discard")) {
-                    MacroHost.finishExpansion(Syntax.integer(0));
+                if (MacroHost.operations.expanding("discard")) {
+                    MacroHost.operations.finishExpansion(Syntax.operations.integer(0));
                 } else {
-                    MacroHost.finishExpansion(Syntax.privateFunction(body));
+                    MacroHost.operations.finishExpansion(Syntax.operations.privateFunction(body));
                 }
             }
         }

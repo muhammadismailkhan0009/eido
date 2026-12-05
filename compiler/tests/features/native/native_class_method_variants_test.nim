@@ -6,11 +6,13 @@ suite "Native class method execution":
     # Given
     let source = """
       class Console {
-        native function writeLine(String value);
+        behavior operations {
+          native function writeLine(String value);
+        }
       }
 
       function main() {
-        Console.writeLine("native-class-ok");
+        Console.operations.writeLine("native-class-ok");
       }
     """
 
@@ -24,12 +26,14 @@ suite "Native class method execution":
     # Given
     let source = """
       class Console {
-        native function writeLine(String value);
+        behavior operations {
+          native function writeLine(String value);
+        }
       }
 
       function main() {
         var console = Console {};
-        console.writeLine("invalid");
+        console.operations.writeLine("invalid");
       }
     """
 

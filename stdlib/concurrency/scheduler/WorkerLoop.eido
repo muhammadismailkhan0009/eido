@@ -1,4 +1,6 @@
 class WorkerLoop implements WorkerEntry {
- RuntimeState runtime; Int policy;
- function run() returns Int { return self.runtime.work(self.policy); }
+ behavior operations {
+  RuntimeState runtime; Int policy;
+  function run() returns Int { return self.operations.runtime.scheduling.work(self.operations.policy); }
+ }
 }

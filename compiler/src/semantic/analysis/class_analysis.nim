@@ -1,6 +1,7 @@
 ## Resolves class field schemas after all nominal class names have been registered.
 
 import std/sets
+import ../generics/behavior_validation
 import ../../diagnostics/errors
 import ../../frontend/ast/declarations as astDeclarations
 import ../../hir/declarations as hirDeclarations
@@ -17,6 +18,7 @@ proc analyzeClass*(
   source: astDeclarations.ClassDecl,
   classes: NominalSymbols
 ): hirDeclarations.HirClass =
+  validateBehaviorShape(source)
   var fieldNames = initHashSet[string]()
   var fields: seq[hirDeclarations.HirField]
   var classFields: seq[hirDeclarations.HirClassField]
@@ -29,6 +31,7 @@ proc analyzeClass*(
     let resolvedType = resolveDeclaredType(field.typeRef, classes)
     if field.isClassOwned:
       classFields.add hirDeclarations.HirClassField(
+        behaviorName: field.behaviorName,
         span: field.span,
         sourceName: field.name,
         typ: resolvedType,
@@ -36,6 +39,7 @@ proc analyzeClass*(
       )
     else:
       fields.add hirDeclarations.HirField(
+        behaviorName: field.behaviorName,
         span: field.span,
         sourceName: field.name,
         typ: resolvedType
@@ -46,6 +50,7 @@ proc analyzeClass*(
     implementedInterfaces.add implemented.name
 
   hirDeclarations.HirClass(
+    behaviors: source.behaviors,
     span: source.span,
     sourceName: source.name,
     representation: classes.getClass(source.name).representation,
@@ -72,6 +77,8 @@ proc analyzeClassFieldInitializers*(
     if not field.isClassOwned:
       continue
 
+    locals.behaviorOwner = source.name
+    locals.behaviorName = field.behaviorName
     let target = analyzed.classFields[classFieldIndex]
 
     analyzed.classFields[classFieldIndex].initializer =

@@ -17,6 +17,10 @@ proc parseConstruction(
       tkIdentifier,
       "expected field name in construction"
     )
+    var fieldName = name.lexeme
+    if parser.check(tkDot):
+      discard parser.advance()
+      fieldName.add "." & parser.consume(tkIdentifier, "expected field after behavior qualifier").lexeme
     discard parser.consume(
       tkEqual,
       "expected '=' after construction field name"
@@ -29,7 +33,7 @@ proc parseConstruction(
 
     fields.add ConstructionField(
       span: coverSpan(name.span, semicolon.span),
-      name: name.lexeme,
+      name: fieldName,
       value: value
     )
 

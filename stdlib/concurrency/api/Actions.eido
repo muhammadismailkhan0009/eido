@@ -1,5 +1,7 @@
 class Actions {
- function start(TaskScope scope, ActionBody body, TaskOptions options) returns TaskStartResult<Bool> {
-  var task = ActionTask { body = body; }; return Tasks<Bool>.start(scope, task, options);
+ behavior operations {
+  function start(TaskScope scope, ActionBody body, TaskOptions options) returns TaskStartResult<Bool> {
+   var task = ActionTask { operations.body = body; }; return Tasks<Bool>.operations.start(scope, task, options);
+  }
  }
 }

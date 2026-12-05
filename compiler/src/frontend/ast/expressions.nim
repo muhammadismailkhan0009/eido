@@ -157,3 +157,14 @@ const AdapterResultTypeName* = "@adapter_result"
 ## Reports whether an operand is evaluated in the enclosing lexical scope.
 proc isScopeValue*(scope: ScopedExpression, index: int): bool =
   not scope.enabled or index in scope.valueIndices
+
+
+## Returns the syntactic name at a static call receiver, including a possible
+## behavior qualifier. This is only a candidate: ordinary member analysis must
+## still establish that the receiver really denotes the named class/behavior.
+proc staticReceiverCandidate*(receiver: Expr): string =
+  if receiver.isNil: return ""
+  if receiver.kind == ekIdentifier: return receiver.name
+  if receiver.kind == ekFieldAccess and receiver.target.kind == ekIdentifier:
+    return receiver.target.name
+  ""

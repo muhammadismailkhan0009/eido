@@ -5,11 +5,13 @@ import support/compiler_test_support
 suite "Optional semantics":
   test "resolves optional primitive String and class types":
     let source = """
-      class User { String name; }
+      class User { behavior operations { String name; } }
       class Holder {
-        Int? count;
-        String? label;
-        User? user;
+        behavior operations {
+          Int? count;
+          String? label;
+          User? user;
+        }
       }
       function main() {}
     """
@@ -69,14 +71,14 @@ suite "Optional semantics":
 
   test "narrows nested optional field paths one proof at a time":
     let source = """
-      class City { Int code; }
-      class Address { City? city; }
-      class Employee { Address? address; }
+      class City { behavior operations { Int code; } }
+      class Address { behavior operations { City? city; } }
+      class Employee { behavior operations { Address? address; } }
 
       function read(Employee employee) returns Int {
-        if employee.address exists {
-          if employee.address.city exists {
-            return employee.address.city.code;
+        if employee.operations.address exists {
+          if employee.operations.address.operations.city exists {
+            return employee.operations.address.operations.city.operations.code;
           }
         }
         return 0;
@@ -90,21 +92,23 @@ suite "Optional semantics":
   test "does not invalidate a lexical proof after direct none mutation yet":
     let source = """
       class User {
-        Int id;
-        function value() returns Int {
-          return self.id;
+        behavior operations {
+          Int id;
+          function value() returns Int {
+            return self.operations.id;
+          }
         }
       }
 
       function maybe() returns User? {
-        return User { id = 1; };
+        return User { operations.id = 1; };
       }
 
       function inspect() returns Int {
         var user = maybe();
         if user exists {
           set user = none;
-          return user.value();
+          return user.operations.value();
         }
         return 0;
       }

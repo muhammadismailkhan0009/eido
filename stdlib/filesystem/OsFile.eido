@@ -10,123 +10,125 @@ import eido.stdlib.io.PositionResult;
 /// The file's cursor and descriptor are leased for each operation. Closure
 /// excludes new operations and never frees a descriptor still in use.
 class OsFile implements FileHandle, Reader, Writer, RandomReader, RandomWriter {
-    Int descriptor;
-    Int access;
-    Bool appendMode;
-    Bool busy;
-    Bool closing;
-    Int closeStatus;
+    behavior operations {
+        Int descriptor;
+        Int access;
+        Bool appendMode;
+        Bool busy;
+        Bool closing;
+        Int closeStatus;
 
-    function reader() returns Reader { return self; }
-    function writer() returns Writer { return self; }
-    function randomReader() returns RandomReader { return self; }
-    function randomWriter() returns RandomWriter { return self; }
+        function reader() returns Reader { return self; }
+        function writer() returns Writer { return self; }
+        function randomReader() returns RandomReader { return self; }
+        function randomWriter() returns RandomWriter { return self; }
 
-    /// mode 0 = read, 1 = write, 2 = metadata/cursor.
-    function beginOperation(Int mode) returns Int {
-        NativeFiles.lock();
-        if (self.closing or self.descriptor < 0) { NativeFiles.unlock(); return IoStatus.closed(); }
-        if (self.busy) { NativeFiles.unlock(); return IoStatus.busy(); }
-        if ((mode == 0 and self.access == 1) or (mode == 1 and self.access == 0)) {
-            NativeFiles.unlock(); return IoStatus.permissionDenied();
+        /// mode 0 = read, 1 = write, 2 = metadata/cursor.
+        function beginOperation(Int mode) returns Int {
+            NativeFiles.operations.lock();
+            if (self.operations.closing or self.operations.descriptor < 0) { NativeFiles.operations.unlock(); return IoStatus.operations.closed(); }
+            if (self.operations.busy) { NativeFiles.operations.unlock(); return IoStatus.operations.busy(); }
+            if ((mode == 0 and self.operations.access == 1) or (mode == 1 and self.operations.access == 0)) {
+                NativeFiles.operations.unlock(); return IoStatus.operations.permissionDenied();
+            }
+            set self.operations.busy = true;
+            var handle = self.operations.descriptor + 0;
+            NativeFiles.operations.unlock();
+            return handle;
         }
-        set self.busy = true;
-        var handle = self.descriptor + 0;
-        NativeFiles.unlock();
-        return handle;
-    }
-    function endOperation() {
-        NativeFiles.lock();
-        set self.busy = false;
-        NativeFiles.unlock();
-    }
-    function transfer(Storage<Byte> buffer, Bool writing) returns IoResult {
-        if (Storage<Byte>.strideBytes(buffer) != 1) { return IoResult { status = IoStatus.invalidBuffer(); bytesTransferred = 0; }; }
-        var mode = 0;
-        if (writing) { set mode = 1; }
-        var handle = self.beginOperation(mode);
-        if (handle < 0) { return IoResult { status = handle; bytesTransferred = 0; }; }
-        var count = Storage<Byte>.capacity(buffer);
-        var packed = NativeFiles.transfer(handle, Storage<Byte>.address(buffer), count, writing);
-        self.endOperation();
-        var code = packed / 4294967296;
-        return IoResult { status = 0 - code; bytesTransferred = packed - code * 4294967296; };
-    }
-    function read(Storage<Byte> buffer) returns IoResult { return self.transfer(buffer, false); }
-    function write(Storage<Byte> buffer) returns IoResult { return self.transfer(buffer, true); }
-
-    function positional(Int offset, Storage<Byte> buffer, Bool writing) returns IoResult {
-        if (offset < 0 or Storage<Byte>.strideBytes(buffer) != 1) { return IoResult { status = IoStatus.invalidBuffer(); bytesTransferred = 0; }; }
-        if (writing and self.appendMode) { return IoResult { status = IoStatus.invalidOptions(); bytesTransferred = 0; }; }
-        var mode = 0;
-        if (writing) { set mode = 1; }
-        var handle = self.beginOperation(mode);
-        if (handle < 0) { return IoResult { status = handle; bytesTransferred = 0; }; }
-        var packed = NativeFiles.transferAt(handle, Storage<Byte>.address(buffer), Storage<Byte>.capacity(buffer), offset, writing);
-        self.endOperation();
-        var code = packed / 4294967296;
-        return IoResult { status = 0 - code; bytesTransferred = packed - code * 4294967296; };
-    }
-    function readAt(Int offset, Storage<Byte> buffer) returns IoResult { return self.positional(offset, buffer, false); }
-    function writeAt(Int offset, Storage<Byte> buffer) returns IoResult { return self.positional(offset, buffer, true); }
-
-    function seek(Int offset, Int origin) returns PositionResult {
-        var handle = self.beginOperation(2);
-        if (handle < 0) { return PositionResult { status = handle; value = 0; }; }
-        var value = NativeFiles.seek(handle, offset, origin);
-        self.endOperation();
-        if (value < 0) { return PositionResult { status = value; value = 0; }; }
-        return PositionResult { status = 0; value = value; };
-    }
-    function position() returns PositionResult { return self.seek(0, 1); }
-    function size() returns PositionResult {
-        var handle = self.beginOperation(2);
-        if (handle < 0) { return PositionResult { status = handle; value = 0; }; }
-        var value = NativeFiles.size(handle);
-        self.endOperation();
-        if (value < 0) { return PositionResult { status = value; value = 0; }; }
-        return PositionResult { status = 0; value = value; };
-    }
-    function truncate(Int size) returns Int {
-        if (self.appendMode) { return IoStatus.invalidOptions(); }
-        var handle = self.beginOperation(1);
-        if (handle < 0) { return handle; }
-        var result = NativeFiles.truncate(handle, size);
-        self.endOperation();
-        return result;
-    }
-    function synchronize(Bool dataOnly) returns Int {
-        var handle = self.beginOperation(1);
-        if (handle < 0) { return handle; }
-        var result = NativeFiles.sync(handle, dataOnly);
-        self.endOperation();
-        return result;
-    }
-    function syncData() returns Int { return self.synchronize(true); }
-    function syncAll() returns Int { return self.synchronize(false); }
-
-    function close() returns Int {
-        NativeFiles.lock();
-        set self.closing = true;
-        if (self.busy) { NativeFiles.unlock(); return IoStatus.busy(); }
-        if (self.descriptor < 0) {
-            var previous = self.closeStatus + 0;
-            NativeFiles.unlock();
-            return previous;
+        function endOperation() {
+            NativeFiles.operations.lock();
+            set self.operations.busy = false;
+            NativeFiles.operations.unlock();
         }
-        var handle = self.descriptor + 0;
-        set self.descriptor = -1;
-        set self.busy = true;
-        NativeFiles.unlock();
-        var status = NativeFiles.close(handle);
-        // Resource destruction cannot be abandoned when a runtime has no
-        // blocking worker. This is the sole emergency direct close path.
-        if (status == IoStatus.unsupported()) { set status = NativeFiles.closeDirect(handle); }
-        if (status == IoStatus.busy()) { set status = IoStatus.ioError(); }
-        NativeFiles.lock();
-        set self.closeStatus = status;
-        set self.busy = false;
-        NativeFiles.unlock();
-        return status;
+        function transfer(Storage<Byte> buffer, Bool writing) returns IoResult {
+            if (Storage<Byte>.memory.strideBytes(buffer) != 1) { return IoResult { operations.status = IoStatus.operations.invalidBuffer(); operations.bytesTransferred = 0; }; }
+            var mode = 0;
+            if (writing) { set mode = 1; }
+            var handle = self.operations.beginOperation(mode);
+            if (handle < 0) { return IoResult { operations.status = handle; operations.bytesTransferred = 0; }; }
+            var count = Storage<Byte>.memory.capacity(buffer);
+            var packed = NativeFiles.operations.transfer(handle, Storage<Byte>.memory.address(buffer), count, writing);
+            self.operations.endOperation();
+            var code = packed / 4294967296;
+            return IoResult { operations.status = 0 - code; operations.bytesTransferred = packed - code * 4294967296; };
+        }
+        function read(Storage<Byte> buffer) returns IoResult { return self.operations.transfer(buffer, false); }
+        function write(Storage<Byte> buffer) returns IoResult { return self.operations.transfer(buffer, true); }
+
+        function positional(Int offset, Storage<Byte> buffer, Bool writing) returns IoResult {
+            if (offset < 0 or Storage<Byte>.memory.strideBytes(buffer) != 1) { return IoResult { operations.status = IoStatus.operations.invalidBuffer(); operations.bytesTransferred = 0; }; }
+            if (writing and self.operations.appendMode) { return IoResult { operations.status = IoStatus.operations.invalidOptions(); operations.bytesTransferred = 0; }; }
+            var mode = 0;
+            if (writing) { set mode = 1; }
+            var handle = self.operations.beginOperation(mode);
+            if (handle < 0) { return IoResult { operations.status = handle; operations.bytesTransferred = 0; }; }
+            var packed = NativeFiles.operations.transferAt(handle, Storage<Byte>.memory.address(buffer), Storage<Byte>.memory.capacity(buffer), offset, writing);
+            self.operations.endOperation();
+            var code = packed / 4294967296;
+            return IoResult { operations.status = 0 - code; operations.bytesTransferred = packed - code * 4294967296; };
+        }
+        function readAt(Int offset, Storage<Byte> buffer) returns IoResult { return self.operations.positional(offset, buffer, false); }
+        function writeAt(Int offset, Storage<Byte> buffer) returns IoResult { return self.operations.positional(offset, buffer, true); }
+
+        function seek(Int offset, Int origin) returns PositionResult {
+            var handle = self.operations.beginOperation(2);
+            if (handle < 0) { return PositionResult { operations.status = handle; operations.value = 0; }; }
+            var value = NativeFiles.operations.seek(handle, offset, origin);
+            self.operations.endOperation();
+            if (value < 0) { return PositionResult { operations.status = value; operations.value = 0; }; }
+            return PositionResult { operations.status = 0; operations.value = value; };
+        }
+        function position() returns PositionResult { return self.operations.seek(0, 1); }
+        function size() returns PositionResult {
+            var handle = self.operations.beginOperation(2);
+            if (handle < 0) { return PositionResult { operations.status = handle; operations.value = 0; }; }
+            var value = NativeFiles.operations.size(handle);
+            self.operations.endOperation();
+            if (value < 0) { return PositionResult { operations.status = value; operations.value = 0; }; }
+            return PositionResult { operations.status = 0; operations.value = value; };
+        }
+        function truncate(Int size) returns Int {
+            if (self.operations.appendMode) { return IoStatus.operations.invalidOptions(); }
+            var handle = self.operations.beginOperation(1);
+            if (handle < 0) { return handle; }
+            var result = NativeFiles.operations.truncate(handle, size);
+            self.operations.endOperation();
+            return result;
+        }
+        function synchronize(Bool dataOnly) returns Int {
+            var handle = self.operations.beginOperation(1);
+            if (handle < 0) { return handle; }
+            var result = NativeFiles.operations.sync(handle, dataOnly);
+            self.operations.endOperation();
+            return result;
+        }
+        function syncData() returns Int { return self.operations.synchronize(true); }
+        function syncAll() returns Int { return self.operations.synchronize(false); }
+
+        function close() returns Int {
+            NativeFiles.operations.lock();
+            set self.operations.closing = true;
+            if (self.operations.busy) { NativeFiles.operations.unlock(); return IoStatus.operations.busy(); }
+            if (self.operations.descriptor < 0) {
+                var previous = self.operations.closeStatus + 0;
+                NativeFiles.operations.unlock();
+                return previous;
+            }
+            var handle = self.operations.descriptor + 0;
+            set self.operations.descriptor = -1;
+            set self.operations.busy = true;
+            NativeFiles.operations.unlock();
+            var status = NativeFiles.operations.close(handle);
+            // Resource destruction cannot be abandoned when a runtime has no
+            // blocking worker. This is the sole emergency direct close path.
+            if (status == IoStatus.operations.unsupported()) { set status = NativeFiles.operations.closeDirect(handle); }
+            if (status == IoStatus.operations.busy()) { set status = IoStatus.operations.ioError(); }
+            NativeFiles.operations.lock();
+            set self.operations.closeStatus = status;
+            set self.operations.busy = false;
+            NativeFiles.operations.unlock();
+            return status;
+        }
     }
 }

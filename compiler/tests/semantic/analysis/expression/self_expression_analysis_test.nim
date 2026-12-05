@@ -7,9 +7,11 @@ suite "Self expression semantics":
   test "resolves self field through current receiver":
     let source = """
       class Account {
-        Int balance;
-        function value() returns Int {
-          return self.balance;
+        behavior operations {
+          Int balance;
+          function value() returns Int {
+            return self.operations.balance;
+          }
         }
       }
       function main() {}
@@ -25,10 +27,12 @@ suite "Self expression semantics":
   test "resolves self method on current receiver":
     let source = """
       class Account {
-        Bool enabled;
-        function valid() returns Bool { return self.enabled; }
-        function inspect() returns Bool {
-          return self.valid();
+        behavior operations {
+          Bool enabled;
+          function valid() returns Bool { return self.operations.enabled; }
+          function inspect() returns Bool {
+            return self.operations.valid();
+          }
         }
       }
       function main() {}
@@ -44,10 +48,12 @@ suite "Self expression semantics":
   test "self method stays distinct from same named top level function":
     let source = """
       class Account {
-        Int code;
-        function valid() returns Int { return self.code; }
-        function inspect() returns Int {
-          return self.valid();
+        behavior operations {
+          Int code;
+          function valid() returns Int { return self.operations.code; }
+          function inspect() returns Int {
+            return self.operations.valid();
+          }
         }
       }
       function valid() returns Int { return 2; }
@@ -58,9 +64,9 @@ suite "Self expression semantics":
     check value.kind == hekMethodCall
   test "rejects self outside an instance method":
     let source = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
       function main() {
-        var account = Account { balance = 1; };
+        var account = Account { operations.balance = 1; };
         var value = self.balance;
       }
     """
@@ -71,9 +77,11 @@ suite "Self expression semantics":
   test "rejects unqualified own field reads":
     let source = """
       class Account {
-        Int balance;
-        function value() returns Int {
-          return balance;
+        behavior operations {
+          Int balance;
+          function value() returns Int {
+            return balance;
+          }
         }
       }
       function main() {}
@@ -85,9 +93,11 @@ suite "Self expression semantics":
   test "rejects unqualified own field mutation":
     let source = """
       class Account {
-        Int balance;
-        function clear() {
-          set balance = 0;
+        behavior operations {
+          Int balance;
+          function clear() {
+            set balance = 0;
+          }
         }
       }
       function main() {}
@@ -99,9 +109,11 @@ suite "Self expression semantics":
   test "sets an own primitive field through self":
     let source = """
       class Account {
-        Int balance;
-        function clear() {
-          set self.balance = 0;
+        behavior operations {
+          Int balance;
+          function clear() {
+            set self.operations.balance = 0;
+          }
         }
       }
       function main() {}

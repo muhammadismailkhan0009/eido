@@ -1,16 +1,18 @@
 class ChunkWriter implements Writer {
-    Int remaining;
-    Int terminal;
-    function write(Storage<Byte> buffer) returns IoResult {
-        var count = Storage<Byte>.capacity(buffer);
-        if (count > 1) { set count = 1; }
-        if (count > self.remaining) { set count = self.remaining; }
-        if (count > 0 and Storage<Byte>.read(buffer, 0) != 42) {
-            return IoResult { status = -16; bytesTransferred = 0; };
+    behavior operations {
+        Int remaining;
+        Int terminal;
+        function write(Storage<Byte> buffer) returns IoResult {
+            var count = Storage<Byte>.memory.capacity(buffer);
+            if (count > 1) { set count = 1; }
+            if (count > self.operations.remaining) { set count = self.operations.remaining; }
+            if (count > 0 and Storage<Byte>.memory.read(buffer, 0) != 42) {
+                return IoResult { operations.status = -16; operations.bytesTransferred = 0; };
+            }
+            set self.operations.remaining = self.operations.remaining - count;
+            var status = 0;
+            if (self.operations.remaining == 0) { set status = self.operations.terminal; }
+            return IoResult { operations.status = status; operations.bytesTransferred = count; };
         }
-        set self.remaining = self.remaining - count;
-        var status = 0;
-        if (self.remaining == 0) { set status = self.terminal; }
-        return IoResult { status = status; bytesTransferred = count; };
     }
 }

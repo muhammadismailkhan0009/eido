@@ -7,8 +7,10 @@ suite "Class declaration acceptance":
     # Given
     let source = """
       class Point {
-        Int x;
-        Int y;
+        behavior operations {
+          Int x;
+          Int y;
+        }
       }
 
       function main() returns Int {
@@ -44,11 +46,15 @@ suite "Class declaration acceptance":
     # Given
     let source = """
       class Employee {
-        Address address;
+        behavior operations {
+          Address address;
+        }
       }
 
       class Address {
-        Int zip;
+        behavior operations {
+          Int zip;
+        }
       }
 
       function main() {}
@@ -64,7 +70,9 @@ suite "Class declaration acceptance":
     # Given
     let source = """
       class Employee {
-        Unknown address;
+        behavior operations {
+          Unknown address;
+        }
       }
 
       function main() {}

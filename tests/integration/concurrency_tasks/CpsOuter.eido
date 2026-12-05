@@ -1,10 +1,12 @@
 class CpsOuter implements ScopeBody<Int> {
- ExecutionRuntime runtime; Int count;
- function run(TaskScope scope) returns TaskResult<Int> {
-  var task = Tasks<Int>.start(scope, CpsNestedTask { runtime = self.runtime; count = self.count; }, TaskOptions.defaults());
-  if task.task exists {
-   if (task.task.waitFor(30000) == 0) { return task.task.result(); }
+ behavior operations {
+  ExecutionRuntime runtime; Int count;
+  function run(TaskScope scope) returns TaskResult<Int> {
+   var task = Tasks<Int>.operations.start(scope, CpsNestedTask { operations.runtime = self.operations.runtime; operations.count = self.operations.count; }, TaskOptions.operations.defaults());
+   if task.operations.task exists {
+    if (task.operations.task.waitFor(30000) == 0) { return task.operations.task.result(); }
+   }
+   return TaskResults<Int>.operations.failed(32);
   }
-  return TaskResults<Int>.failed(32);
  }
 }

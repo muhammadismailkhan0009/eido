@@ -9,14 +9,16 @@ suite "Generic interface semantics":
         function apply(Source value, Config config) returns Destination;
       }
       class TransformInt implements Transform<Int, Bool, Int> {
-        Int extra;
-        function apply(Int value, Bool config) returns Int {
-          if (config) { return value + self.extra; }
-          return value;
+        behavior operations {
+          Int extra;
+          function apply(Int value, Bool config) returns Int {
+            if (config) { return value + self.operations.extra; }
+            return value;
+          }
         }
       }
       function main() {
-        var converter = TransformInt { extra = 2; };
+        var converter = TransformInt { operations.extra = 2; };
       }
     """)
 
@@ -35,12 +37,16 @@ suite "Generic interface semantics":
         function get() returns T;
       }
       class Number implements Value<Int> {
-        Int stored;
-        function get() returns Int { return self.stored; }
+        behavior operations {
+          Int stored;
+          function get() returns Int { return self.operations.stored; }
+        }
       }
       class Flag implements Value<Bool> {
-        Bool stored;
-        function get() returns Bool { return self.stored; }
+        behavior operations {
+          Bool stored;
+          function get() returns Bool { return self.operations.stored; }
+        }
       }
       function read(Value<Int> first, Value<Int> again) returns Int {
         return first.get() + again.get();
@@ -69,7 +75,9 @@ suite "Generic interface semantics":
         function get(Key key) returns Value;
       }
       class Wrapper<T> {
-        T value;
+        behavior operations {
+          T value;
+        }
       }
       function consume(Lookup<Int, Wrapper<Bool>> lookup) {}
       function main() {}
@@ -90,9 +98,11 @@ suite "Generic interface semantics":
         }
       }
       class Counter implements Bounded<Int> {
-        Int increment;
-        function change(Int value) returns Int {
-          return value + self.increment;
+        behavior operations {
+          Int increment;
+          function change(Int value) returns Int {
+            return value + self.operations.increment;
+          }
         }
       }
       function main() {}
@@ -160,8 +170,10 @@ suite "Generic interface semantics":
           function first(A value) returns B;
         }
         class Invalid implements Pair<Int, Bool> {
-          Int marker;
-          function first(Int value) returns Int { return self.marker; }
+          behavior operations {
+            Int marker;
+            function first(Int value) returns Int { return self.operations.marker; }
+          }
         }
         function main() {}
       """)
@@ -173,8 +185,10 @@ suite "Generic interface semantics":
           function first(A value) returns B;
         }
         class Invalid implements Pair<Int> {
-          Int marker;
-          function first(Int value) returns Int { return self.marker; }
+          behavior operations {
+            Int marker;
+            function first(Int value) returns Int { return self.operations.marker; }
+          }
         }
         function main() {}
       """)

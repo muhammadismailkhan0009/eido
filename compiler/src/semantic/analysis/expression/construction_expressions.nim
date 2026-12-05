@@ -24,7 +24,10 @@ proc analyzeConstruction(
   var fields: seq[hirExpressions.HirConstructionField]
 
   for sourceField in expr.fields:
-    if sourceField.name in suppliedNames:
+    let separator = sourceField.name.find('.')
+    let qualifier = if separator >= 0: sourceField.name[0 ..< separator] else: ""
+    let memberName = if separator >= 0: sourceField.name[separator + 1 .. ^1] else: sourceField.name
+    if memberName in suppliedNames:
       failAt(
         sourceField.span,
         "duplicate construction field '" & sourceField.name & "'"
@@ -33,7 +36,10 @@ proc analyzeConstruction(
     var found = false
     var expectedType = etInt
     for declaredField in target.fields:
-      if declaredField.name == sourceField.name:
+      if declaredField.name == memberName:
+        if declaredField.behaviorName != qualifier:
+          failAt(sourceField.span, "construction field must be qualified by behavior '" &
+            declaredField.behaviorName & "'")
         found = true
         expectedType = declaredField.typ
         break
@@ -45,7 +51,7 @@ proc analyzeConstruction(
           sourceField.name & "'"
       )
 
-    suppliedNames.add sourceField.name
+    suppliedNames.add memberName
 
     let analyzedValue =
       if sourceField.value.kind == astExpressions.ekClassRelation:
@@ -108,7 +114,7 @@ proc analyzeConstruction(
 
     fields.add hirExpressions.HirConstructionField(
       span: sourceField.span,
-      sourceName: sourceField.name,
+      sourceName: memberName,
       value: analyzedValue
     )
 

@@ -1,7 +1,9 @@
 class Counter {
-    Int Counter.value = 0;
-    function(Int) Counter.callback = effect;
-    function add(Int value) {
-        set Counter.value = Counter.value + value;
+    behavior operations {
+        Int Counter.value = 0;
+        function(Int) Counter.callback = effect;
+        function add(Int value) {
+            set Counter.operations.value = Counter.operations.value + value;
+        }
     }
 }

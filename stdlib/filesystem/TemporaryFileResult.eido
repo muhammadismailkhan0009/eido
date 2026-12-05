@@ -1,5 +1,7 @@
 class TemporaryFileResult {
-    Int status;
-    String path;
-    FileHandle? handle;
+    behavior operations {
+        Int status;
+        String path;
+        FileHandle? handle;
+    }
 }

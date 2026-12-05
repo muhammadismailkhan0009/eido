@@ -11,41 +11,41 @@ function writeNumber(Storage<Byte> buffer, Int start, Int value) returns Int {
     var at = start + 0;
     var magnitude = value + 0;
     if (magnitude < 0) {
-        Storage<Byte>.write(buffer, at, 45);
+        Storage<Byte>.memory.write(buffer, at, 45);
         set at = at + 1;
         set magnitude = -magnitude;
     }
     if (magnitude >= 100) {
-        Storage<Byte>.write(buffer, at, digitByte(magnitude / 100));
+        Storage<Byte>.memory.write(buffer, at, digitByte(magnitude / 100));
         set at = at + 1;
     }
-    Storage<Byte>.write(buffer, at, digitByte(magnitude / 10 - magnitude / 100 * 10));
-    Storage<Byte>.write(buffer, at + 1, 46);
-    Storage<Byte>.write(buffer, at + 2, digitByte(magnitude - magnitude / 10 * 10));
+    Storage<Byte>.memory.write(buffer, at, digitByte(magnitude / 10 - magnitude / 100 * 10));
+    Storage<Byte>.memory.write(buffer, at + 1, 46);
+    Storage<Byte>.memory.write(buffer, at + 2, digitByte(magnitude - magnitude / 10 * 10));
     return at + 3;
 }
 
 function writeStations(Stations table, String path) returns Int {
-    var group = ResourceGroups.create();
-    var opened = Files.open(path, FileOptions.createNew(), group);
-    var status = opened.status + 0;
-    if opened.handle exists {
-        var scratch = Storage<Byte>.allocate(128);
-        var slots = Storage<Int>.allocate(table.capacity);
+    var group = ResourceGroups.operations.create();
+    var opened = Files.operations.open(path, FileOptions.operations.createNew(), group);
+    var status = opened.operations.status + 0;
+    if opened.operations.handle exists {
+        var scratch = Storage<Byte>.memory.allocate(128);
+        var slots = Storage<Int>.memory.allocate(table.operations.capacity);
         var count = 0;
         var slot = 0;
         // Gather occupied slots, then sort their indices in O(n log n).
-        while (slot < table.capacity) {
-            if (table.length(slot) > 0) {
-                Storage<Int>.write(slots, count, slot);
+        while (slot < table.operations.capacity) {
+            if (table.operations.length(slot) > 0) {
+                Storage<Int>.memory.write(slots, count, slot);
                 set count = count + 1;
             }
             set slot = slot + 1;
         }
         sortSlots(table, slots, count);
-        set status = writeSorted(opened.handle.writer(), table, slots, count, scratch);
-        Storage<Int>.release(slots);
-        Storage<Byte>.release(scratch);
+        set status = writeSorted(opened.operations.handle.writer(), table, slots, count, scratch);
+        Storage<Int>.memory.release(slots);
+        Storage<Byte>.memory.release(scratch);
     }
     var closed = group.close();
     if (status != 0) { return status; }
@@ -54,37 +54,37 @@ function writeStations(Stations table, String path) returns Int {
 
 function writeSorted(Writer writer, Stations table, Storage<Int> slots, Int count,
     Storage<Byte> buffer) returns Int {
-    Storage<Byte>.write(buffer, 0, 123);
-    var first = Streams.writeAll(writer, Storage<Byte>.slice(buffer, 0, 1));
-    if (first.status != 0) { return first.status; }
+    Storage<Byte>.memory.write(buffer, 0, 123);
+    var first = Streams.operations.writeAll(writer, Storage<Byte>.memory.slice(buffer, 0, 1));
+    if (first.operations.status != 0) { return first.operations.status; }
     var i = 0;
     while (i < count) {
-        var slot = Storage<Int>.read(slots, i);
-        var length = table.length(slot);
-        var name = table.nameAt(slot);
+        var slot = Storage<Int>.memory.read(slots, i);
+        var length = table.operations.length(slot);
+        var name = table.operations.nameAt(slot);
         var at = 0;
         if (i > 0) {
-            Storage<Byte>.write(buffer, at, 44);
-            Storage<Byte>.write(buffer, at + 1, 32);
+            Storage<Byte>.memory.write(buffer, at, 44);
+            Storage<Byte>.memory.write(buffer, at + 1, 32);
             set at = at + 2;
         }
         var j = 0;
         while (j < length) {
-            Storage<Byte>.write(buffer, at, Storage<Byte>.read(name, j));
+            Storage<Byte>.memory.write(buffer, at, Storage<Byte>.memory.read(name, j));
             set at = at + 1;
             set j = j + 1;
         }
-        Storage<Byte>.write(buffer, at, 61);
-        set at = writeNumber(buffer, at + 1, table.minimum(slot));
-        Storage<Byte>.write(buffer, at, 47);
-        set at = writeNumber(buffer, at + 1, roundedMean(table.total(slot), table.count(slot)));
-        Storage<Byte>.write(buffer, at, 47);
-        set at = writeNumber(buffer, at + 1, table.maximum(slot));
-        var written = Streams.writeAll(writer, Storage<Byte>.slice(buffer, 0, at));
-        if (written.status != 0) { return written.status; }
+        Storage<Byte>.memory.write(buffer, at, 61);
+        set at = writeNumber(buffer, at + 1, table.operations.minimum(slot));
+        Storage<Byte>.memory.write(buffer, at, 47);
+        set at = writeNumber(buffer, at + 1, roundedMean(table.operations.total(slot), table.operations.count(slot)));
+        Storage<Byte>.memory.write(buffer, at, 47);
+        set at = writeNumber(buffer, at + 1, table.operations.maximum(slot));
+        var written = Streams.operations.writeAll(writer, Storage<Byte>.memory.slice(buffer, 0, at));
+        if (written.operations.status != 0) { return written.operations.status; }
         set i = i + 1;
     }
-    Storage<Byte>.write(buffer, 0, 125);
-    Storage<Byte>.write(buffer, 1, 10);
-    return Streams.writeAll(writer, Storage<Byte>.slice(buffer, 0, 2)).status;
+    Storage<Byte>.memory.write(buffer, 0, 125);
+    Storage<Byte>.memory.write(buffer, 1, 10);
+    return Streams.operations.writeAll(writer, Storage<Byte>.memory.slice(buffer, 0, 2)).operations.status;
 }

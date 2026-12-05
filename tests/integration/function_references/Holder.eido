@@ -1,6 +1,8 @@
 class Holder<T> {
-    T operation;
-    function get() returns T {
-        return self.operation;
+    behavior operations {
+        T operation;
+        function get() returns T {
+            return self.operations.operation;
+        }
     }
 }

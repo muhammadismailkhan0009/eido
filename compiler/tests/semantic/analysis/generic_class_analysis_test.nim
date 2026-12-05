@@ -7,11 +7,13 @@ suite "Generic class semantics":
     # Given
     let source = """
       class Box<T> {
-        T value;
+        behavior operations {
+          T value;
+        }
       }
 
       function main() {
-        var box = Box<Int> { value = 42; };
+        var box = Box<Int> { operations.value = 42; };
       }
     """
 
@@ -28,19 +30,23 @@ suite "Generic class semantics":
     # Given
     let source = """
       class Pair<A, B> {
-        A first;
-        B second;
+        behavior operations {
+          A first;
+          B second;
+        }
       }
 
       class Box<T> {
-        T value;
+        behavior operations {
+          T value;
+        }
       }
 
       function main() {
         var value = Box<Pair<String, Int>> {
-          value = Pair<String, Int> {
-            first = "age";
-            second = 42;
+          operations.value = Pair<String, Int> {
+            operations.first = "age";
+            operations.second = 42;
           };
         };
       }
@@ -60,15 +66,15 @@ suite "Generic class semantics":
   test "rejects raw and wrong-arity generic class usage":
     # Given
     let rawSource = """
-      class Box<T> { T value; }
+      class Box<T> { behavior operations { T value; } }
       function main() {
-        var box = Box { value = 1; };
+        var box = Box { operations.value = 1; };
       }
     """
     let wrongArity = """
-      class Pair<A, B> { A first; B second; }
+      class Pair<A, B> { behavior operations { A first; B second; } }
       function main() {
-        var pair = Pair<Int> { first = 1; second = 2; };
+        var pair = Pair<Int> { operations.first = 1; operations.second = 2; };
       }
     """
 
@@ -82,8 +88,10 @@ suite "Generic class semantics":
     # Given
     let source = """
       class Pair<T, T> {
-        T first;
-        T second;
+        behavior operations {
+          T first;
+          T second;
+        }
       }
       function main() {}
     """
@@ -97,7 +105,9 @@ suite "Generic template validation":
     # Given
     let source = """
       class Box<T> {
-        Missing value;
+        behavior operations {
+          Missing value;
+        }
       }
 
       function main() {}
@@ -111,20 +121,24 @@ suite "Generic template validation":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
+        }
       }
 
       class Box<T> {
-        T value;
+        behavior operations {
+          T value;
 
-        function get() returns T {
-          return self.value;
+          function get() returns T {
+            return self.operations.value;
+          }
         }
       }
 
       function main() {
-        var account = Account { balance = 10; };
-        var box = Box<Account> { value = ref account; };
+        var account = Account { operations.balance = 10; };
+        var box = Box<Account> { operations.value = ref account; };
       }
     """
 

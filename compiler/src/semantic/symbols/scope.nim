@@ -7,6 +7,9 @@ import model
 
 type
   LocalScope* = object
+    behaviorOwner*: string
+    behaviorName*: string
+    inheritedInterfaceContract*: bool
     byName: Table[string, LocalSymbol]
     nextId: int
     optionalProofs: HashSet[string]
@@ -60,6 +63,9 @@ proc isOptionalProven*(scope: LocalScope, path: string): bool =
 proc fork*(scope: LocalScope): LocalScope =
   result = initLocalScope()
   result.nextId = scope.nextId
+  result.behaviorOwner = scope.behaviorOwner
+  result.behaviorName = scope.behaviorName
+  result.inheritedInterfaceContract = scope.inheritedInterfaceContract
   for name, symbol in scope.byName.pairs:
     result.byName[name] = symbol
   for proof in scope.optionalProofs:

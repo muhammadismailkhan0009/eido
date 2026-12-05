@@ -2,10 +2,10 @@ function make(Int base) returns Operation {
     return lambda [offset = base] (x) => x + offset;
 }
 function shared(Counter counter) returns Operation {
-    return lambda [c = ref counter] (x) => c.value + x;
+    return lambda [c = ref counter] (x) => c.operations.value + x;
 }
 function detached(Counter counter) returns Operation {
-    return lambda [c = copy counter] (x) => c.value + x;
+    return lambda [c = copy counter] (x) => c.operations.value + x;
 }
 function doubled(Int x) returns Int {
     return x * 2;
@@ -23,11 +23,11 @@ function useOperation(Operation operation) returns Int {
     return operation.apply(1) + operation.apply(2);
 }
 function delayed(Int x) returns Int {
-    if (Execution.sleep(2) != 0) { return -1; }
+    if (Execution.operations.sleep(2) != 0) { return -1; }
     return x + 4;
 }
 function makeTask(Int x) returns TaskResult<Int> {
-    return TaskResults<Int>.success(delayed(x));
+    return TaskResults<Int>.operations.success(delayed(x));
 }
 function makeReference() returns function(Int) returns Int {
     return lambda (x) => delayed(x);
@@ -37,7 +37,7 @@ function invokeVoid(function(Int) callback, Int value) {
     callback(value);
 }
 function effect(Int value) {
-    Counter.record(value);
+    Counter.operations.record(value);
 }
 function shadow(Int x) returns Int {
     return apply(lambda (x) => x + 1, x);

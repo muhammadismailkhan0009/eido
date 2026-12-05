@@ -1,5 +1,5 @@
 function delay(Int value) returns Int {
- Execution.sleep(100);
+ Execution.operations.sleep(100);
  return value;
 }
 function add(Int a, Int b) returns Int { return a + b; }

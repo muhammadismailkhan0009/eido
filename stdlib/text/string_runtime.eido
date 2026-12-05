@@ -1,135 +1,137 @@
 // Compiler-private built-in String storage runtime written in Eido over Storage.
 class StringRuntime {
-    Int StringRuntime.head = 0;
+    behavior operations {
+        Int StringRuntime.head = 0;
 
-    // Only the list publication is protected. Bytes remain private until
-    // the immutable String value is published to another computation.
-    native function lockAllocations();
-    native function unlockAllocations();
+        // Only the list publication is protected. Bytes remain private until
+        // the immutable String value is published to another computation.
+        native function lockAllocations();
+        native function unlockAllocations();
 
-    function nextOffset() returns Int { return 0; }
-    function lengthOffset() returns Int { return Storage<Int>.size(); }
-    function payloadOffset() returns Int { return Storage<Int>.size() * 2; }
-    function totalSize(Int length) returns Int {
-        return StringRuntime.payloadOffset() + length;
-    }
+        function nextOffset() returns Int { return 0; }
+        function lengthOffset() returns Int { return Storage<Int>.memory.size(); }
+        function payloadOffset() returns Int { return Storage<Int>.memory.size() * 2; }
+        function totalSize(Int length) returns Int {
+            return StringRuntime.operations.payloadOffset() + length;
+        }
 
-    function header(Int value) returns Storage<Byte> {
-        return Storage<Byte>.borrowAddress(
-            value,
-            1,
-            StringRuntime.payloadOffset()
-        );
-    }
-
-    function stringLength(Int value) returns Int {
-        var header = StringRuntime.header(value);
-        var lengthSlot = Storage<Int>.viewAt(
-            header,
-            StringRuntime.lengthOffset()
-        );
-        return Storage<Int>.read(lengthSlot, 0);
-    }
-
-    function bytes(Int value) returns Storage<Byte> {
-        var length = StringRuntime.stringLength(value);
-        return Storage<Byte>.borrowAddress(
-            value + StringRuntime.payloadOffset(),
-            length,
-            1
-        );
-    }
-
-    function stringAllocate(Int length) returns Int {
-        require { length >= 0; }
-        var backing = Storage<Byte>.allocateRaw(
-            1,
-            StringRuntime.totalSize(length)
-        );
-        var address = Storage<Byte>.address(backing);
-        var nextSlot = Storage<Int>.viewAt(
-            backing,
-            StringRuntime.nextOffset()
-        );
-        var lengthSlot = Storage<Int>.viewAt(
-            backing,
-            StringRuntime.lengthOffset()
-        );
-        Storage<Int>.write(lengthSlot, 0, length);
-        StringRuntime.lockAllocations();
-        Storage<Int>.write(nextSlot, 0, StringRuntime.head);
-        set StringRuntime.head = address;
-        StringRuntime.unlockAllocations();
-        return address;
-    }
-
-    function stringWriteByte(Int value, Int index, Byte byteValue) {
-        var bytes = StringRuntime.bytes(value);
-        Storage<Byte>.write(bytes, index, byteValue);
-    }
-
-    function stringByteAt(Int value, Int index) returns Byte {
-        var bytes = StringRuntime.bytes(value);
-        return Storage<Byte>.read(bytes, index);
-    }
-
-    function stringConcat(Int left, Int right) returns Int {
-        var leftLength = StringRuntime.stringLength(left);
-        var rightLength = StringRuntime.stringLength(right);
-        var result = StringRuntime.stringAllocate(leftLength + rightLength);
-        var index = 0;
-        while (index < leftLength) {
-            StringRuntime.stringWriteByte(
-                result,
-                index,
-                StringRuntime.stringByteAt(left, index)
+        function header(Int value) returns Storage<Byte> {
+            return Storage<Byte>.memory.borrowAddress(
+                value,
+                1,
+                StringRuntime.operations.payloadOffset()
             );
-            set index = index + 1;
         }
-        set index = 0;
-        while (index < rightLength) {
-            StringRuntime.stringWriteByte(
-                result,
-                leftLength + index,
-                StringRuntime.stringByteAt(right, index)
+
+        function stringLength(Int value) returns Int {
+            var header = StringRuntime.operations.header(value);
+            var lengthSlot = Storage<Int>.memory.viewAt(
+                header,
+                StringRuntime.operations.lengthOffset()
             );
-            set index = index + 1;
+            return Storage<Int>.memory.read(lengthSlot, 0);
         }
-        return result;
-    }
 
-    function stringEqual(Int left, Int right) returns Bool {
-        if (left == right) { return true; }
-        var leftLength = StringRuntime.stringLength(left);
-        var rightLength = StringRuntime.stringLength(right);
-        if (leftLength != rightLength) { return false; }
-        var index = 0;
-        while (index < leftLength) {
-            if (
-                StringRuntime.stringByteAt(left, index) !=
-                StringRuntime.stringByteAt(right, index)
-            ) { return false; }
-            set index = index + 1;
+        function bytes(Int value) returns Storage<Byte> {
+            var length = StringRuntime.operations.stringLength(value);
+            return Storage<Byte>.memory.borrowAddress(
+                value + StringRuntime.operations.payloadOffset(),
+                length,
+                1
+            );
         }
-        return true;
-    }
 
-    function next(Int value) returns Int {
-        var header = StringRuntime.header(value);
-        var nextSlot = Storage<Int>.viewAt(
-            header,
-            StringRuntime.nextOffset()
-        );
-        return Storage<Int>.read(nextSlot, 0);
-    }
-
-    function stringShutdown() {
-        var current = StringRuntime.head;
-        while (current != 0) {
-            var nextValue = StringRuntime.next(current);
-            Storage<Byte>.compilerReleaseNativeAddress(current);
-            set current = nextValue;
+        function stringAllocate(Int length) returns Int {
+            require { length >= 0; }
+            var backing = Storage<Byte>.memory.allocateRaw(
+                1,
+                StringRuntime.operations.totalSize(length)
+            );
+            var address = Storage<Byte>.memory.address(backing);
+            var nextSlot = Storage<Int>.memory.viewAt(
+                backing,
+                StringRuntime.operations.nextOffset()
+            );
+            var lengthSlot = Storage<Int>.memory.viewAt(
+                backing,
+                StringRuntime.operations.lengthOffset()
+            );
+            Storage<Int>.memory.write(lengthSlot, 0, length);
+            StringRuntime.operations.lockAllocations();
+            Storage<Int>.memory.write(nextSlot, 0, StringRuntime.operations.head);
+            set StringRuntime.operations.head = address;
+            StringRuntime.operations.unlockAllocations();
+            return address;
         }
-        set StringRuntime.head = 0;
+
+        function stringWriteByte(Int value, Int index, Byte byteValue) {
+            var bytes = StringRuntime.operations.bytes(value);
+            Storage<Byte>.memory.write(bytes, index, byteValue);
+        }
+
+        function stringByteAt(Int value, Int index) returns Byte {
+            var bytes = StringRuntime.operations.bytes(value);
+            return Storage<Byte>.memory.read(bytes, index);
+        }
+
+        function stringConcat(Int left, Int right) returns Int {
+            var leftLength = StringRuntime.operations.stringLength(left);
+            var rightLength = StringRuntime.operations.stringLength(right);
+            var result = StringRuntime.operations.stringAllocate(leftLength + rightLength);
+            var index = 0;
+            while (index < leftLength) {
+                StringRuntime.operations.stringWriteByte(
+                    result,
+                    index,
+                    StringRuntime.operations.stringByteAt(left, index)
+                );
+                set index = index + 1;
+            }
+            set index = 0;
+            while (index < rightLength) {
+                StringRuntime.operations.stringWriteByte(
+                    result,
+                    leftLength + index,
+                    StringRuntime.operations.stringByteAt(right, index)
+                );
+                set index = index + 1;
+            }
+            return result;
+        }
+
+        function stringEqual(Int left, Int right) returns Bool {
+            if (left == right) { return true; }
+            var leftLength = StringRuntime.operations.stringLength(left);
+            var rightLength = StringRuntime.operations.stringLength(right);
+            if (leftLength != rightLength) { return false; }
+            var index = 0;
+            while (index < leftLength) {
+                if (
+                    StringRuntime.operations.stringByteAt(left, index) !=
+                    StringRuntime.operations.stringByteAt(right, index)
+                ) { return false; }
+                set index = index + 1;
+            }
+            return true;
+        }
+
+        function next(Int value) returns Int {
+            var header = StringRuntime.operations.header(value);
+            var nextSlot = Storage<Int>.memory.viewAt(
+                header,
+                StringRuntime.operations.nextOffset()
+            );
+            return Storage<Int>.memory.read(nextSlot, 0);
+        }
+
+        function stringShutdown() {
+            var current = StringRuntime.operations.head;
+            while (current != 0) {
+                var nextValue = StringRuntime.operations.next(current);
+                Storage<Byte>.memory.compilerReleaseNativeAddress(current);
+                set current = nextValue;
+            }
+            set StringRuntime.operations.head = 0;
+        }
     }
 }

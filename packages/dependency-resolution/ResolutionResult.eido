@@ -1,89 +1,92 @@
 /// Resolution outcome plus the selected package releases.
 class ResolutionResult {
-    Storage<String> packageNames;
-    Storage<Int> packageMajors;
-    Storage<Int> packageMinors;
-    Storage<Int> packagePatches;
-    Int packageCapacity;
-    Int packages;
-    Bool successFlag;
-    String statusMessage;
-    Bool active;
-
     invariant {
-        self.packageCapacity > 0;
-        self.packages >= 0;
-        self.packages <= self.packageCapacity;
+        self.operations.packageCapacity > 0;
+        self.operations.packages >= 0;
+        self.operations.packages <= self.operations.packageCapacity;
     }
+    behavior operations {
+        Storage<String> packageNames;
+        Storage<Int> packageMajors;
+        Storage<Int> packageMinors;
+        Storage<Int> packagePatches;
+        Int packageCapacity;
+        Int packages;
+        Bool successFlag;
+        String statusMessage;
+        Bool active;
 
-    function create(Int maxPackages, Bool succeeded, String messageText) returns ResolutionResult {
-        require { maxPackages > 0; }
-        return ResolutionResult {
-            packageNames = Storage<String>.allocate(maxPackages);
-            packageMajors = Storage<Int>.allocate(maxPackages);
-            packageMinors = Storage<Int>.allocate(maxPackages);
-            packagePatches = Storage<Int>.allocate(maxPackages);
-            packageCapacity = maxPackages;
-            packages = 0;
-            successFlag = succeeded;
-            statusMessage = messageText;
-            active = true;
-        };
-    }
 
-    function failure(String messageText) returns ResolutionResult {
-        return ResolutionResult.create(1, false, messageText);
-    }
 
-    function add(String packageName, Version version) {
-        require {
-            self.active;
-            self.successFlag;
-            packageName != "";
-            self.packages < self.packageCapacity;
+        function create(Int maxPackages, Bool succeeded, String messageText) returns ResolutionResult {
+            require { maxPackages > 0; }
+            return ResolutionResult {
+                operations.packageNames = Storage<String>.memory.allocate(maxPackages);
+                operations.packageMajors = Storage<Int>.memory.allocate(maxPackages);
+                operations.packageMinors = Storage<Int>.memory.allocate(maxPackages);
+                operations.packagePatches = Storage<Int>.memory.allocate(maxPackages);
+                operations.packageCapacity = maxPackages;
+                operations.packages = 0;
+                operations.successFlag = succeeded;
+                operations.statusMessage = messageText;
+                operations.active = true;
+            };
         }
-        var index = self.packages;
-        Storage<String>.write(self.packageNames, index, packageName);
-        Storage<Int>.write(self.packageMajors, index, version.major);
-        Storage<Int>.write(self.packageMinors, index, version.minor);
-        Storage<Int>.write(self.packagePatches, index, version.patch);
-        set self.packages = self.packages + 1;
-    }
 
-    function succeeded() returns Bool { return self.successFlag; }
-    function message() returns String { return self.statusMessage; }
-    function packageCount() returns Int { return self.packages; }
-
-    function packageNameAt(Int index) returns String {
-        require { self.active; index >= 0; index < self.packages; }
-        return Storage<String>.read(self.packageNames, index);
-    }
-
-    function packageVersionAt(Int index) returns Version {
-        require { self.active; index >= 0; index < self.packages; }
-        return Version {
-            major = Storage<Int>.read(self.packageMajors, index);
-            minor = Storage<Int>.read(self.packageMinors, index);
-            patch = Storage<Int>.read(self.packagePatches, index);
-        };
-    }
-
-    function indexOf(String packageName) returns Int {
-        require { self.active; packageName != ""; }
-        var index = 0;
-        while (index < self.packages) {
-            if (self.packageNameAt(index) == packageName) { return index; }
-            set index = index + 1;
+        function failure(String messageText) returns ResolutionResult {
+            return ResolutionResult.operations.create(1, false, messageText);
         }
-        return -1;
-    }
 
-    function release() {
-        require { self.active; }
-        Storage<String>.release(self.packageNames);
-        Storage<Int>.release(self.packageMajors);
-        Storage<Int>.release(self.packageMinors);
-        Storage<Int>.release(self.packagePatches);
-        set self.active = false;
+        function add(String packageName, Version version) {
+            require {
+                self.operations.active;
+                self.operations.successFlag;
+                packageName != "";
+                self.operations.packages < self.operations.packageCapacity;
+            }
+            var index = self.operations.packages;
+            Storage<String>.memory.write(self.operations.packageNames, index, packageName);
+            Storage<Int>.memory.write(self.operations.packageMajors, index, version.operations.major);
+            Storage<Int>.memory.write(self.operations.packageMinors, index, version.operations.minor);
+            Storage<Int>.memory.write(self.operations.packagePatches, index, version.operations.patch);
+            set self.operations.packages = self.operations.packages + 1;
+        }
+
+        function succeeded() returns Bool { return self.operations.successFlag; }
+        function message() returns String { return self.operations.statusMessage; }
+        function packageCount() returns Int { return self.operations.packages; }
+
+        function packageNameAt(Int index) returns String {
+            require { self.operations.active; index >= 0; index < self.operations.packages; }
+            return Storage<String>.memory.read(self.operations.packageNames, index);
+        }
+
+        function packageVersionAt(Int index) returns Version {
+            require { self.operations.active; index >= 0; index < self.operations.packages; }
+            return Version {
+                operations.major = Storage<Int>.memory.read(self.operations.packageMajors, index);
+                operations.minor = Storage<Int>.memory.read(self.operations.packageMinors, index);
+                operations.patch = Storage<Int>.memory.read(self.operations.packagePatches, index);
+            };
+        }
+
+        function indexOf(String packageName) returns Int {
+            require { self.operations.active; packageName != ""; }
+            var index = 0;
+            while (index < self.operations.packages) {
+                if (self.operations.packageNameAt(index) == packageName) { return index; }
+                set index = index + 1;
+            }
+            return -1;
+        }
+
+        function release() {
+            require { self.operations.active; }
+            Storage<String>.memory.release(self.operations.packageNames);
+            Storage<Int>.memory.release(self.operations.packageMajors);
+            Storage<Int>.memory.release(self.operations.packageMinors);
+            Storage<Int>.memory.release(self.operations.packagePatches);
+            set self.operations.active = false;
+        }
     }
 }

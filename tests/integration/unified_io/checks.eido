@@ -1,21 +1,21 @@
 function checks(Storage<Byte> buffer) returns Int {
-    var exact = Streams.readExactly(ChunkReader { remaining = 4; terminal = -15; }, buffer);
-    if (exact.status != 0 or exact.bytesTransferred != 4) { return 1; }
-    var short = Streams.readExactly(ChunkReader { remaining = 3; terminal = -15; }, buffer);
-    if (short.status != -15 or short.bytesTransferred != 3) { return 2; }
-    var stopped = Streams.readExactly(ChunkReader { remaining = 0; terminal = 0; }, buffer);
-    if (stopped.status != -19 or stopped.bytesTransferred != 0) { return 3; }
-    var failed = Streams.readExactly(ChunkReader { remaining = 3; terminal = -16; }, buffer);
-    if (failed.status != -16 or failed.bytesTransferred != 3) { return 4; }
-    var sent = Streams.writeAll(ChunkWriter { remaining = 4; terminal = 0; }, buffer);
-    if (sent.status != 0 or sent.bytesTransferred != 4) { return 5; }
-    var broken = Streams.copyTo(ChunkReader { remaining = 5; terminal = -15; }, ChunkWriter { remaining = 3; terminal = -16; }, buffer);
-    if (broken.status != -16 or broken.bytesRead != 4 or broken.bytesWritten != 3) { return 6; }
-    var complete = Streams.copyTo(ChunkReader { remaining = 5; terminal = -15; }, ChunkWriter { remaining = 7; terminal = -16; }, buffer);
-    if (complete.status != 0 or complete.bytesRead != 5 or complete.bytesWritten != 5) { return 7; }
-    var bounded = Streams.copyUpTo(ChunkReader { remaining = 9; terminal = -15; }, ChunkWriter { remaining = 9; terminal = -16; }, buffer, 3);
-    if (bounded.status != 0 or bounded.bytesRead != 3 or bounded.bytesWritten != 3) { return 8; }
-    var endRead = Streams.readToEnd(ChunkReader { remaining = 3; terminal = -15; }, buffer, 4);
-    if (endRead.status != 0 or endRead.bytesTransferred != 3) { return 9; }
+    var exact = Streams.operations.readExactly(ChunkReader { operations.remaining = 4; operations.terminal = -15; }, buffer);
+    if (exact.operations.status != 0 or exact.operations.bytesTransferred != 4) { return 1; }
+    var short = Streams.operations.readExactly(ChunkReader { operations.remaining = 3; operations.terminal = -15; }, buffer);
+    if (short.operations.status != -15 or short.operations.bytesTransferred != 3) { return 2; }
+    var stopped = Streams.operations.readExactly(ChunkReader { operations.remaining = 0; operations.terminal = 0; }, buffer);
+    if (stopped.operations.status != -19 or stopped.operations.bytesTransferred != 0) { return 3; }
+    var failed = Streams.operations.readExactly(ChunkReader { operations.remaining = 3; operations.terminal = -16; }, buffer);
+    if (failed.operations.status != -16 or failed.operations.bytesTransferred != 3) { return 4; }
+    var sent = Streams.operations.writeAll(ChunkWriter { operations.remaining = 4; operations.terminal = 0; }, buffer);
+    if (sent.operations.status != 0 or sent.operations.bytesTransferred != 4) { return 5; }
+    var broken = Streams.operations.copyTo(ChunkReader { operations.remaining = 5; operations.terminal = -15; }, ChunkWriter { operations.remaining = 3; operations.terminal = -16; }, buffer);
+    if (broken.operations.status != -16 or broken.operations.bytesRead != 4 or broken.operations.bytesWritten != 3) { return 6; }
+    var complete = Streams.operations.copyTo(ChunkReader { operations.remaining = 5; operations.terminal = -15; }, ChunkWriter { operations.remaining = 7; operations.terminal = -16; }, buffer);
+    if (complete.operations.status != 0 or complete.operations.bytesRead != 5 or complete.operations.bytesWritten != 5) { return 7; }
+    var bounded = Streams.operations.copyUpTo(ChunkReader { operations.remaining = 9; operations.terminal = -15; }, ChunkWriter { operations.remaining = 9; operations.terminal = -16; }, buffer, 3);
+    if (bounded.operations.status != 0 or bounded.operations.bytesRead != 3 or bounded.operations.bytesWritten != 3) { return 8; }
+    var endRead = Streams.operations.readToEnd(ChunkReader { operations.remaining = 3; operations.terminal = -15; }, buffer, 4);
+    if (endRead.operations.status != 0 or endRead.operations.bytesTransferred != 3) { return 9; }
     return 0;
 }

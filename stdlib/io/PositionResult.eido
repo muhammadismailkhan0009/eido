@@ -1,6 +1,8 @@
 /// Successful positions and sizes are nonnegative.
 class PositionResult {
-    Int status;
-    Int value;
-    invariant { self.status <= 0; self.value >= 0; }
+    invariant { self.operations.status <= 0; self.operations.value >= 0; }
+    behavior operations {
+        Int status;
+        Int value;
+    }
 }

@@ -1,7 +1,9 @@
 class FaultBufferTask implements TaskBody<Int> {
-    ByteBuffer buffer;
-    function run() returns TaskResult<Int> {
-        var result = self.buffer.readFrom(FaultReader { unused = 0; });
-        return TaskResults<Int>.success(result.status);
+    behavior operations {
+        ByteBuffer buffer;
+        function run() returns TaskResult<Int> {
+            var result = self.operations.buffer.readFrom(FaultReader { operations.unused = 0; });
+            return TaskResults<Int>.operations.success(result.operations.status);
+        }
     }
 }

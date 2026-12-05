@@ -346,17 +346,19 @@ suite "Eido LSP integration":
 
     let source = """
 class Counter {
-    Int value;
+    behavior operations {
+        Int value;
 
-    function read(Int bonus) returns Int {
-        var total = self.value + bonus;
-        return total;
+        function read(Int bonus) returns Int {
+            var total = self.operations.value + bonus;
+            return total;
+        }
     }
 }
 """
     let mainSource = """
 function main() returns Int {
-    var counter = Counter { value = 41; };
+    var counter = Counter { operations.value = 41; };
     return counter.read(1);
 }
 """
@@ -590,8 +592,10 @@ function main() {
     let factoryPath = root / "api" / "Factory.eido"
     writeFile(factoryPath, """
 class Factory {
-    function value() returns Int {
-        return 42;
+    behavior operations {
+        function value() returns Int {
+            return 42;
+        }
     }
 }
 """)
@@ -611,7 +615,7 @@ class Factory {
     let mainSource = """
 import shop.api.Factory;
 function main() returns Int {
-    return Factory.value();
+    return Factory.operations.value();
 }
 """
     writeFile(mainPath, mainSource)
@@ -670,7 +674,7 @@ function main() returns Int {
     defer: removeDir(root)
     writeFile(root / "module.yaml", "module: app\nsources:\n  - Main.eido\n")
     let sourcePath = root / "Main.eido"
-    let source = "import eido.stdlib.io.Console;\nimport eido.stdlib.storage.Storage;\nfunction main() { Console.writeLine(\"ok\"); }"
+    let source = "import eido.stdlib.io.Console;\nimport eido.stdlib.storage.Storage;\nfunction main() { Console.operations.writeLine(\"ok\"); }"
     writeFile(sourcePath, source)
     let uri = pathToFileUri(sourcePath)
     var server = initLanguageServer()

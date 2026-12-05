@@ -1,6 +1,6 @@
 layout Reversed for Pair {
-    var shape = Layout.create();
-    shape.fieldBits("second", 0);
-    shape.fieldBits("first", 8);
+    var shape = Layout.operations.create();
+    shape.operations.fieldBits("second", 0);
+    shape.operations.fieldBits("first", 8);
     return shape;
 }

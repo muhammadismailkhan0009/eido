@@ -1,10 +1,12 @@
 class MapTask<A, B> implements TaskBody<B> {
- Task<A> source; Mapper<A, B> mapper;
- function run() returns TaskResult<B> {
-  var result = self.source.result();
-  if (result.status == -2) { return TaskResults<B>.cancelled(); }
-  if (result.status != 0) { return TaskResults<B>.failed(result.errorCode); }
-  if result.value exists { return self.mapper.run(result.value); }
-  return TaskResults<B>.failed(TaskStatus.invalid());
+ behavior operations {
+  Task<A> source; Mapper<A, B> mapper;
+  function run() returns TaskResult<B> {
+   var result = self.operations.source.result();
+   if (result.operations.status == -2) { return TaskResults<B>.operations.cancelled(); }
+   if (result.operations.status != 0) { return TaskResults<B>.operations.failed(result.operations.errorCode); }
+   if result.operations.value exists { return self.operations.mapper.run(result.operations.value); }
+   return TaskResults<B>.operations.failed(TaskStatus.operations.invalid());
+  }
  }
 }

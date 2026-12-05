@@ -1,53 +1,53 @@
 function main() {
-    while (MacroHost.next()) {
-        if (MacroHost.registration()) {
-            var item = Grammar.sequence(Grammar.literal("["),
-                Grammar.sequence(Grammar.expression("value"), Grammar.literal("]")));
-            Grammar.production("quoted", Grammar.sequence(Grammar.literal("quoted"), item));
-            Grammar.production("direct", Grammar.sequence(Grammar.literal("direct"), item));
-            Grammar.production("twice", Grammar.sequence(Grammar.literal("quotedTwice"), item));
-            Grammar.production("unknown", Grammar.sequence(Grammar.literal("unknownQuote"), item));
-            Grammar.production("free", Grammar.sequence(Grammar.literal("freeQuote"), item));
-            Grammar.production("missing", Grammar.sequence(Grammar.literal("missingQuote"), item));
-            Grammar.production("unused", Grammar.sequence(Grammar.literal("unusedQuote"), item));
-            Grammar.production("duplicate", Grammar.sequence(Grammar.literal("duplicateQuote"), item));
-            Grammar.production("trailing", Grammar.sequence(Grammar.literal("trailingQuote"), item));
-            Grammar.production("slow", Grammar.sequence(Grammar.literal("slowQuote"), item));
-            MacroHost.finishRegistration();
+    while (MacroHost.operations.next()) {
+        if (MacroHost.operations.registration()) {
+            var item = Grammar.operations.sequence(Grammar.operations.literal("["),
+                Grammar.operations.sequence(Grammar.operations.expression("value"), Grammar.operations.literal("]")));
+            Grammar.operations.production("quoted", Grammar.operations.sequence(Grammar.operations.literal("quoted"), item));
+            Grammar.operations.production("direct", Grammar.operations.sequence(Grammar.operations.literal("direct"), item));
+            Grammar.operations.production("twice", Grammar.operations.sequence(Grammar.operations.literal("quotedTwice"), item));
+            Grammar.operations.production("unknown", Grammar.operations.sequence(Grammar.operations.literal("unknownQuote"), item));
+            Grammar.operations.production("free", Grammar.operations.sequence(Grammar.operations.literal("freeQuote"), item));
+            Grammar.operations.production("missing", Grammar.operations.sequence(Grammar.operations.literal("missingQuote"), item));
+            Grammar.operations.production("unused", Grammar.operations.sequence(Grammar.operations.literal("unusedQuote"), item));
+            Grammar.operations.production("duplicate", Grammar.operations.sequence(Grammar.operations.literal("duplicateQuote"), item));
+            Grammar.operations.production("trailing", Grammar.operations.sequence(Grammar.operations.literal("trailingQuote"), item));
+            Grammar.operations.production("slow", Grammar.operations.sequence(Grammar.operations.literal("slowQuote"), item));
+            MacroHost.operations.finishRegistration();
         } else {
-            var value = Syntax.captureAt("value", 0);
-            if (MacroHost.expanding("direct")) {
-                var call = Syntax.definitionCall("transform");
-                Syntax.argument(call, value);
-                MacroHost.finishExpansion(call);
+            var value = Syntax.operations.captureAt("value", 0);
+            if (MacroHost.operations.expanding("direct")) {
+                var call = Syntax.operations.definitionCall("transform");
+                Syntax.operations.argument(call, value);
+                MacroHost.operations.finishExpansion(call);
             } else {
                 var template = "transform(splice(value)) + 1";
-                if (MacroHost.expanding("twice")) {
+                if (MacroHost.operations.expanding("twice")) {
                     set template = "splice(value) + splice(value)";
                 }
-                if (MacroHost.expanding("unknown")) {
+                if (MacroHost.operations.expanding("unknown")) {
                     set template = "unknown(splice(value))";
                 }
-                if (MacroHost.expanding("free")) {
+                if (MacroHost.operations.expanding("free")) {
                     set template = "value + splice(value)";
                 }
-                if (MacroHost.expanding("missing")) {
+                if (MacroHost.operations.expanding("missing")) {
                     set template = "splice(other)";
                 }
-                if (MacroHost.expanding("unused")) {
+                if (MacroHost.operations.expanding("unused")) {
                     set template = "1";
                 }
-                if (MacroHost.expanding("trailing")) {
+                if (MacroHost.operations.expanding("trailing")) {
                     set template = "splice(value); 1";
                 }
-                if (MacroHost.expanding("slow")) {
+                if (MacroHost.operations.expanding("slow")) {
                     set template = "slowTransform(splice(value))";
                 }
-                var quotation = Syntax.withSplice(Syntax.quoteExpression(template), "value", value);
-                if (MacroHost.expanding("duplicate")) {
-                    set quotation = Syntax.withSplice(quotation, "value", value);
+                var quotation = Syntax.operations.withSplice(Syntax.operations.quoteExpression(template), "value", value);
+                if (MacroHost.operations.expanding("duplicate")) {
+                    set quotation = Syntax.operations.withSplice(quotation, "value", value);
                 }
-                MacroHost.finishExpansion(Syntax.instantiateQuote(quotation));
+                MacroHost.operations.finishExpansion(Syntax.operations.instantiateQuote(quotation));
             }
         }
     }

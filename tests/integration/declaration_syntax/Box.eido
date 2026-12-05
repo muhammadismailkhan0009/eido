@@ -1,3 +1,5 @@
 class Box<T> {
-    T value;
+    behavior operations {
+        T value;
+    }
 }

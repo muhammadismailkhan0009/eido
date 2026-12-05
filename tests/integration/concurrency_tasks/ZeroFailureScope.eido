@@ -1,8 +1,10 @@
 class ZeroFailureScope implements ScopeBody<Int> {
- Int code;
- function run(TaskScope scope) returns TaskResult<Int> {
-  var started = Tasks<Int>.start(scope, ZeroFailureTask { code = self.code; }, TaskOptions.defaults());
-  if started.task exists { started.task.wait(); return TaskResults<Int>.success(1); }
-  return TaskResults<Int>.failed(13);
+ behavior operations {
+  Int code;
+  function run(TaskScope scope) returns TaskResult<Int> {
+   var started = Tasks<Int>.operations.start(scope, ZeroFailureTask { operations.code = self.operations.code; }, TaskOptions.operations.defaults());
+   if started.operations.task exists { started.operations.task.wait(); return TaskResults<Int>.operations.success(1); }
+   return TaskResults<Int>.operations.failed(13);
+  }
  }
 }

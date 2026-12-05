@@ -2,8 +2,8 @@ function work(Int n, Int kind) returns Int {
  var i = 0; var total = 0;
  while (i < n) {
   if (kind == 1) {
-   var item = Payload { value = i; };
-   set total = total + item.value - item.value / 7 * 7 + 1;
+   var item = Payload { operations.value = i; };
+   set total = total + item.operations.value - item.operations.value / 7 * 7 + 1;
   } else {
    set total = total + i - i / 7 * 7 + 1;
   }
@@ -22,19 +22,19 @@ function nested(Int n) returns Int {
  }
 }
 function tcpRequest(Int port) returns Int {
- var options = TcpClientOptions.defaults();
- options.setConnectTimeout(5000);
- options.connectionOptions.setReadTimeout(5000);
- var connected = Tcp.connect(SocketAddress { host = "127.0.0.1"; port = port; }, options);
- if connected.connection exists {
-  var c = connected.connection;
-  var buf = Storage<Byte>.allocate(1);
-  Storage<Byte>.write(buf, 0, 71);
+ var options = TcpClientOptions.operations.defaults();
+ options.operations.setConnectTimeout(5000);
+ options.operations.connectionOptions.operations.setReadTimeout(5000);
+ var connected = Tcp.operations.connect(SocketAddress { operations.host = "127.0.0.1"; operations.port = port; }, options);
+ if connected.operations.connection exists {
+  var c = connected.operations.connection;
+  var buf = Storage<Byte>.memory.allocate(1);
+  Storage<Byte>.memory.write(buf, 0, 71);
   var written = c.writeAll(buf);
   var read = c.readExactly(buf);
-  var value = Storage<Byte>.read(buf, 0);
-  c.close(); Storage<Byte>.release(buf);
-  if (written.status == 0 and read.status == 0 and value == 71) { return 71; }
+  var value = Storage<Byte>.memory.read(buf, 0);
+  c.close(); Storage<Byte>.memory.release(buf);
+  if (written.operations.status == 0 and read.operations.status == 0 and value == 71) { return 71; }
  }
  return -100000000;
 }
@@ -75,30 +75,30 @@ function flowRun(ExecutionRuntime runtime, Int n, Int batches, Int kind) returns
 function tasksRun(ExecutionRuntime runtime, Int n, Int batches, Int kind) returns Int {
  var total = 0; var i = 0;
  while (i < batches) {
-  var t0 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
-  var t1 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
-  var t2 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
-  var t3 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
-  var t4 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
-  var t5 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
-  var t6 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
-  var t7 = Tasks<Int>.cpu(runtime, KernelTask { n = n; kind = kind; });
+  var t0 = Tasks<Int>.operations.cpu(runtime, KernelTask { operations.n = n; operations.kind = kind; });
+  var t1 = Tasks<Int>.operations.cpu(runtime, KernelTask { operations.n = n; operations.kind = kind; });
+  var t2 = Tasks<Int>.operations.cpu(runtime, KernelTask { operations.n = n; operations.kind = kind; });
+  var t3 = Tasks<Int>.operations.cpu(runtime, KernelTask { operations.n = n; operations.kind = kind; });
+  var t4 = Tasks<Int>.operations.cpu(runtime, KernelTask { operations.n = n; operations.kind = kind; });
+  var t5 = Tasks<Int>.operations.cpu(runtime, KernelTask { operations.n = n; operations.kind = kind; });
+  var t6 = Tasks<Int>.operations.cpu(runtime, KernelTask { operations.n = n; operations.kind = kind; });
+  var t7 = Tasks<Int>.operations.cpu(runtime, KernelTask { operations.n = n; operations.kind = kind; });
   var r0 = t0.join();
-  if r0.value exists { set total = total + r0.value; }
+  if r0.operations.value exists { set total = total + r0.operations.value; }
   var r1 = t1.join();
-  if r1.value exists { set total = total + r1.value; }
+  if r1.operations.value exists { set total = total + r1.operations.value; }
   var r2 = t2.join();
-  if r2.value exists { set total = total + r2.value; }
+  if r2.operations.value exists { set total = total + r2.operations.value; }
   var r3 = t3.join();
-  if r3.value exists { set total = total + r3.value; }
+  if r3.operations.value exists { set total = total + r3.operations.value; }
   var r4 = t4.join();
-  if r4.value exists { set total = total + r4.value; }
+  if r4.operations.value exists { set total = total + r4.operations.value; }
   var r5 = t5.join();
-  if r5.value exists { set total = total + r5.value; }
+  if r5.operations.value exists { set total = total + r5.operations.value; }
   var r6 = t6.join();
-  if r6.value exists { set total = total + r6.value; }
+  if r6.operations.value exists { set total = total + r6.operations.value; }
   var r7 = t7.join();
-  if r7.value exists { set total = total + r7.value; }
+  if r7.operations.value exists { set total = total + r7.operations.value; }
   set i = i + 1;
  }
  return total;

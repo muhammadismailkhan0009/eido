@@ -1,35 +1,37 @@
 // Runtime-owned queue. All operations are under the scheduler lock.
 class WorkQueue {
- WorkNode? head; WorkNode? tail; Int count;
- function create() returns WorkQueue { return WorkQueue { head = none; tail = none; count = 0; }; }
- function push(WorkNode node) {
-  node.putNext(none);
-  var last = ref self.tail;
-  if (self.count == 0) { set self.head = ref node; }
-  else { if last exists { last.putNext(node); } }
-  set self.tail = ref node;
-  set self.count = self.count + 1;
- }
- function pop() returns WorkNode? {
-  var first = ref self.head;
-  if first exists {
-   set self.head = ref first.next;
-   set self.count = self.count - 1;
-   if (self.count == 0) { set self.tail = none; }
-   first.putNext(none);
-   return TaskValues<WorkNode>.present(first);
+ behavior operations {
+  WorkNode? head; WorkNode? tail; Int count;
+  function create() returns WorkQueue { return WorkQueue { operations.head = none; operations.tail = none; operations.count = 0; }; }
+  function push(WorkNode node) {
+   node.operations.putNext(none);
+   var last = ref self.operations.tail;
+   if (self.operations.count == 0) { set self.operations.head = ref node; }
+   else { if last exists { last.operations.putNext(node); } }
+   set self.operations.tail = ref node;
+   set self.operations.count = self.operations.count + 1;
   }
-  return none;
- }
- function remove(WorkNode? previous, WorkNode node) {
-  var next = ref node.next;
-  var hasPrevious = false;
-  if previous exists { set hasPrevious = true; previous.putNext(next); }
-  if (not hasPrevious) { set self.head = ref next; }
-  var hasNext = false;
-  if next exists { set hasNext = true; }
-  if (not hasNext) { set self.tail = ref previous; }
-  set self.count = self.count - 1;
-  node.putNext(none);
+  function pop() returns WorkNode? {
+   var first = ref self.operations.head;
+   if first exists {
+    set self.operations.head = ref first.operations.next;
+    set self.operations.count = self.operations.count - 1;
+    if (self.operations.count == 0) { set self.operations.tail = none; }
+    first.operations.putNext(none);
+    return TaskValues<WorkNode>.operations.present(first);
+   }
+   return none;
+  }
+  function remove(WorkNode? previous, WorkNode node) {
+   var next = ref node.operations.next;
+   var hasPrevious = false;
+   if previous exists { set hasPrevious = true; previous.operations.putNext(next); }
+   if (not hasPrevious) { set self.operations.head = ref next; }
+   var hasNext = false;
+   if next exists { set hasNext = true; }
+   if (not hasNext) { set self.operations.tail = ref previous; }
+   set self.operations.count = self.operations.count - 1;
+   node.operations.putNext(none);
+  }
  }
 }

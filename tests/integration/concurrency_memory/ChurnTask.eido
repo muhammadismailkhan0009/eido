@@ -1,15 +1,17 @@
 class ChurnTask implements TaskBody<Int> {
- Int seed;
- function run() returns TaskResult<Int> {
-  var retained = Payload { value = self.seed; };
-  var i = 0;
-  while (i < 32) {
-   var original = Payload { value = self.seed + i; };
-   var duplicate = copy original;
-   if (Execution.yield() != 0) { return TaskResults<Int>.cancelled(); }
-   if (duplicate.value != original.value or retained.value != self.seed) { return TaskResults<Int>.failed(11); }
-   set i = i + 1;
+ behavior operations {
+  Int seed;
+  function run() returns TaskResult<Int> {
+   var retained = Payload { operations.value = self.operations.seed; };
+   var i = 0;
+   while (i < 32) {
+    var original = Payload { operations.value = self.operations.seed + i; };
+    var duplicate = copy original;
+    if (Execution.operations.yield() != 0) { return TaskResults<Int>.operations.cancelled(); }
+    if (duplicate.operations.value != original.operations.value or retained.operations.value != self.operations.seed) { return TaskResults<Int>.operations.failed(11); }
+    set i = i + 1;
+   }
+   return TaskResults<Int>.operations.success(retained.operations.value);
   }
-  return TaskResults<Int>.success(retained.value);
  }
 }

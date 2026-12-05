@@ -9,46 +9,47 @@ class Float3 {
         shape.binary("/", "divide");
         return shape;
     }
-
-    function fromInteger(Int value) returns Float3 {
-        require { value == 0 or value == 1 or value == 2; }
-        if (value == 0) { return Bits<Float3>.fromBits(0); }
-        return Bits<Float3>.fromBits(value + 1);
-    }
-    function tryFromInteger(Int value) returns Float3? {
-        if (value < 0 or value > 2) { return none; }
-        return Float3.fromInteger(value);
-    }
-    function toInteger(Float3 value) returns Int {
-        return Float3.integerBits(Bits<Float3>.toBits(value));
-    }
-    function integerBits(Int bits) returns Int {
-        require { bits == 0 or bits == 2 or bits == 3; }
-        if (bits == 0) { return 0; }
-        return bits - 1;
-    }
-    function nonzero(UInt3 value, UInt3 zero) returns UInt3 {
-        require { value != zero; }
-        return value;
-    }
-    function validMagnitude(UInt3 value, UInt3 zero, UInt3 maximum) returns UInt3 {
-        require { value > zero; value <= maximum; }
-        return value;
-    }
-    function divide(Float3 a, Float3 b) returns Float3 {
-        var x = BitCast<Float3, UInt3>.convert(a);
-        var y = BitCast<Float3, UInt3>.convert(b);
-        var mask = Convert<Int, UInt3>.exact(3);
-        var signMask = Convert<Int, UInt3>.exact(4);
-        var bias = Convert<Int, UInt3>.exact(2);
-        var zero = Convert<Int, UInt3>.exact(0);
-        var mx = Bits<UInt3>.andBits(x, mask);
-        var my = Bits<UInt3>.andBits(y, mask);
-        set my = Float3.nonzero(my, zero);
-        if (mx == zero) { return BitCast<UInt3, Float3>.convert(zero); }
-        var magnitude = mx + bias - my;
-        set magnitude = Float3.validMagnitude(magnitude, zero, mask);
-        var sign = Bits<UInt3>.andBits(Bits<UInt3>.xorBits(x, y), signMask);
-        return BitCast<UInt3, Float3>.convert(Bits<UInt3>.orBits(sign, magnitude));
+    behavior operations {
+        function fromInteger(Int value) returns Float3 {
+            require { value == 0 or value == 1 or value == 2; }
+            if (value == 0) { return Bits<Float3>.operations.fromBits(0); }
+            return Bits<Float3>.operations.fromBits(value + 1);
+        }
+        function tryFromInteger(Int value) returns Float3? {
+            if (value < 0 or value > 2) { return none; }
+            return Float3.operations.fromInteger(value);
+        }
+        function toInteger(Float3 value) returns Int {
+            return Float3.operations.integerBits(Bits<Float3>.operations.toBits(value));
+        }
+        function integerBits(Int bits) returns Int {
+            require { bits == 0 or bits == 2 or bits == 3; }
+            if (bits == 0) { return 0; }
+            return bits - 1;
+        }
+        function nonzero(UInt3 value, UInt3 zero) returns UInt3 {
+            require { value != zero; }
+            return value;
+        }
+        function validMagnitude(UInt3 value, UInt3 zero, UInt3 maximum) returns UInt3 {
+            require { value > zero; value <= maximum; }
+            return value;
+        }
+        function divide(Float3 a, Float3 b) returns Float3 {
+            var x = BitCast<Float3, UInt3>.operations.convert(a);
+            var y = BitCast<Float3, UInt3>.operations.convert(b);
+            var mask = Convert<Int, UInt3>.operations.exact(3);
+            var signMask = Convert<Int, UInt3>.operations.exact(4);
+            var bias = Convert<Int, UInt3>.operations.exact(2);
+            var zero = Convert<Int, UInt3>.operations.exact(0);
+            var mx = Bits<UInt3>.operations.andBits(x, mask);
+            var my = Bits<UInt3>.operations.andBits(y, mask);
+            set my = Float3.operations.nonzero(my, zero);
+            if (mx == zero) { return BitCast<UInt3, Float3>.operations.convert(zero); }
+            var magnitude = mx + bias - my;
+            set magnitude = Float3.operations.validMagnitude(magnitude, zero, mask);
+            var sign = Bits<UInt3>.operations.andBits(Bits<UInt3>.operations.xorBits(x, y), signMask);
+            return BitCast<UInt3, Float3>.operations.convert(Bits<UInt3>.operations.orBits(sign, magnitude));
+        }
     }
 }

@@ -169,7 +169,8 @@ proc adapterBody(expr: astExpressions.Expr, captures: seq[int], arity: int,
     for index in captures:
       if expr.name == helperParameterName(index):
         return Expr(kind: ekFieldAccess, span: expr.span, fieldName: "capture_" & $index,
-          target: Expr(kind: ekIdentifier, span: expr.span, name: "self"))
+          target: Expr(kind: ekFieldAccess, span: expr.span, fieldName: "adapter",
+            target: Expr(kind: ekIdentifier, span: expr.span, name: "self")))
     for index in 0 ..< arity:
       if expr.name == adapterArgumentName(index): return expr
     failAt(expr.span, "unknown private adapter argument or field")
@@ -210,7 +211,8 @@ proc rewriteScoped(expr: astExpressions.Expr, scope: ScopedExpression,
     for i, capture in scope.captureNames:
       if name == capture:
         return Expr(kind: ekFieldAccess, span: expr.span, fieldName: "capture_" & $scope.valueIndices[i],
-          target: Expr(kind: ekIdentifier, span: expr.span, name: "self"))
+          target: Expr(kind: ekFieldAccess, span: expr.span, fieldName: "adapter",
+            target: Expr(kind: ekIdentifier, span: expr.span, name: "self")))
     if name in ["self", "result"] or outer.contains(name):
       failAt(expr.span, "outer binding '" & name & "' requires an explicit scoped capture")
     nil
@@ -336,8 +338,10 @@ proc analyzePrivateAdapter(source: astExpressions.Expr, generated: TypedExpansio
     "\n" & interfaceName & "\n" & generated.adapterKey
   let name = "@typed_adapter_" & $secureHash(key)
   let typ = classType(name)
-  var owner = ClassSymbol(name: name, typ: typ, implements: @[interfaceName], span: source.span)
-  var declaration = astDeclarations.ClassDecl(name: name, span: source.span,
+  let behavior = astDeclarations.BehaviorDecl(span: source.span, name: "adapter")
+  var owner = ClassSymbol(name: name, typ: typ, implements: @[interfaceName], span: source.span,
+    behaviors: @[behavior])
+  var declaration = astDeclarations.ClassDecl(name: name, span: source.span, behaviors: @[behavior],
     implements: @[TypeRef(name: interfaceName, span: source.span)])
   var fields: seq[HirConstructionField]
   var seen = initHashSet[int]()
@@ -354,8 +358,8 @@ proc analyzePrivateAdapter(source: astExpressions.Expr, generated: TypedExpansio
     if value.typ.kind notin {etkPrimitive, etkString, etkClass, etkInterface, etkFunction}:
       failAt(source.span, "unsupported private adapter field type")
     let fieldName = "capture_" & $index
-    owner.fields.add ClassFieldSymbol(name: fieldName, typ: value.typ, span: source.span)
-    declaration.fields.add astDeclarations.FieldDecl(name: fieldName, span: source.span,
+    owner.fields.add ClassFieldSymbol(name: fieldName, behaviorName: "adapter", typ: value.typ, span: source.span)
+    declaration.fields.add astDeclarations.FieldDecl(name: fieldName, behaviorName: "adapter", span: source.span,
       typeRef: adapterTypeRef(value.typ, source.span))
     fields.add HirConstructionField(span: source.span, sourceName: fieldName, value: value)
 
@@ -366,7 +370,7 @@ proc analyzePrivateAdapter(source: astExpressions.Expr, generated: TypedExpansio
     var allowlist = initFunctionSymbols()
     collectPrivateCalls(generated.expression, functions, allowlist, adapter = true)
     body = adapterBody(generated.expression, generated.parameterCaptures, contract.parameterTypes.len, contract.result)
-  var methodDecl = astDeclarations.FunctionDecl(name: contract.name, span: source.span)
+  var methodDecl = astDeclarations.FunctionDecl(name: contract.name, behaviorName: "adapter", span: source.span)
   if contract.result.kind == frSingle:
     methodDecl.result = astDeclarations.FunctionResultRef(kind: frrSingle,
       typeRef: adapterTypeRef(contract.result.typ, source.span))
@@ -388,7 +392,7 @@ proc analyzePrivateAdapter(source: astExpressions.Expr, generated: TypedExpansio
   except ValueError as error:
     failAt(source.span, error.msg)
   if fresh:
-    owner.methods.add MethodSymbol(id: state.nextPrivateMethod(), name: contract.name,
+    owner.methods.add MethodSymbol(id: state.nextPrivateMethod(), name: contract.name, behaviorName: "adapter",
       kind: mkInstance, parameterTypes: contract.parameterTypes, result: contract.result, span: source.span)
     var overlay = classes
     overlay.addClass owner

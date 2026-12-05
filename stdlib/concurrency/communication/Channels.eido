@@ -1,11 +1,13 @@
 class Channels<T> {
-    function create(Int capacity) returns Channel<T> {
-        require { capacity >= 0; }
-        return ChannelState<T> {
-            limit = capacity; closed = false; sequence = 0;
-            buffered = ChannelQueue<T> { head = none; tail = none; entries = 0; };
-            senders = ChannelQueue<T> { head = none; tail = none; entries = 0; };
-            receivers = ChannelQueue<T> { head = none; tail = none; entries = 0; };
-        };
+    behavior operations {
+        function create(Int capacity) returns Channel<T> {
+            require { capacity >= 0; }
+            return ChannelState<T> {
+                operations.limit = capacity; operations.closed = false; operations.sequence = 0;
+                operations.buffered = ChannelQueue<T> { operations.head = none; operations.tail = none; operations.entries = 0; };
+                operations.senders = ChannelQueue<T> { operations.head = none; operations.tail = none; operations.entries = 0; };
+                operations.receivers = ChannelQueue<T> { operations.head = none; operations.tail = none; operations.entries = 0; };
+            };
+        }
     }
 }

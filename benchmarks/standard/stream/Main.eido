@@ -2,31 +2,31 @@
 // Same four double-precision kernels, initialization and ten iterations.
 // Only first iteration excluded; timer excludes allocation and validation.
 function main() {
-    var a = Storage<Float>.allocate(8000000);
-    var b = Storage<Float>.allocate(8000000);
-    var c = Storage<Float>.allocate(8000000);
-    var times = Storage<Int>.allocate(40);
+    var a = Storage<Float>.memory.allocate(8000000);
+    var b = Storage<Float>.memory.allocate(8000000);
+    var c = Storage<Float>.memory.allocate(8000000);
+    var times = Storage<Int>.memory.allocate(40);
     var i = 0;
     while (i < 8000000) {
-        Storage<Float>.write(a, i, 2.0);
-        Storage<Float>.write(b, i, 2.0);
-        Storage<Float>.write(c, i, 0.0);
+        Storage<Float>.memory.write(a, i, 2.0);
+        Storage<Float>.memory.write(b, i, 2.0);
+        Storage<Float>.memory.write(c, i, 0.0);
         set i = i + 1;
     }
     var k = 0;
     while (k < 10) {
         var t = benchmarkNanos();
         streamCopy(a, c);
-        Storage<Int>.write(times, k * 4, benchmarkNanos() - t);
+        Storage<Int>.memory.write(times, k * 4, benchmarkNanos() - t);
         set t = benchmarkNanos();
         streamScale(c, b);
-        Storage<Int>.write(times, k * 4 + 1, benchmarkNanos() - t);
+        Storage<Int>.memory.write(times, k * 4 + 1, benchmarkNanos() - t);
         set t = benchmarkNanos();
         streamAdd(a, b, c);
-        Storage<Int>.write(times, k * 4 + 2, benchmarkNanos() - t);
+        Storage<Int>.memory.write(times, k * 4 + 2, benchmarkNanos() - t);
         set t = benchmarkNanos();
         streamTriad(b, c, a);
-        Storage<Int>.write(times, k * 4 + 3, benchmarkNanos() - t);
+        Storage<Int>.memory.write(times, k * 4 + 3, benchmarkNanos() - t);
         set k = k + 1;
     }
     // Same scalar recurrence as reference; values are exactly representable.
@@ -43,20 +43,20 @@ function main() {
     }
     set i = 0;
     while (i < 8000000) {
-        if (Storage<Float>.read(a, i) != expectedA or Storage<Float>.read(b, i) != expectedB or Storage<Float>.read(c, i) != expectedC) {
-            Process.exit(1);
+        if (Storage<Float>.memory.read(a, i) != expectedA or Storage<Float>.memory.read(b, i) != expectedB or Storage<Float>.memory.read(c, i) != expectedC) {
+            Process.operations.exit(1);
             return;
         }
         set i = i + 1;
     }
-    Console.writeLine("VALID");
+    Console.operations.writeLine("VALID");
     set i = 0;
     while (i < 40) {
-        Console.writeLine(Text.fromInt(Storage<Int>.read(times, i)));
+        Console.operations.writeLine(Text.operations.fromInt(Storage<Int>.memory.read(times, i)));
         set i = i + 1;
     }
-    Storage<Int>.release(times);
-    Storage<Float>.release(c);
-    Storage<Float>.release(b);
-    Storage<Float>.release(a);
+    Storage<Int>.memory.release(times);
+    Storage<Float>.memory.release(c);
+    Storage<Float>.memory.release(b);
+    Storage<Float>.memory.release(a);
 }

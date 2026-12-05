@@ -5,9 +5,9 @@ import support/compiler_test_support
 suite "Class copy/ref semantics":
   test "resolves explicit copy and ref local bindings":
     let source = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
       function main() {
-        var account = Account { balance = 100; };
+        var account = Account { operations.balance = 100; };
         var detached = copy account;
         var alias = ref account;
       }
@@ -22,9 +22,9 @@ suite "Class copy/ref semantics":
 
   test "rejects bare binding from an existing class value":
     let source = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
       function main() {
-        var account = Account { balance = 100; };
+        var account = Account { operations.balance = 100; };
         var other = account;
       }
     """
@@ -53,9 +53,9 @@ suite "Class copy/ref semantics":
 
   test "rejects copy or ref around callable results":
     let source = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
       function create() returns Account {
-        return Account { balance = 100; };
+        return Account { operations.balance = 100; };
       }
       function main() {
         var account = copy create();
@@ -67,21 +67,21 @@ suite "Class copy/ref semantics":
 
   test "requires copy or ref for existing class construction fields":
     let bare = """
-      class Account { Int balance; }
-      class Order { Account account; }
+      class Account { behavior operations { Int balance; } }
+      class Order { behavior operations { Account account; } }
       function main() {
-        var account = Account { balance = 100; };
-        var order = Order { account = account; };
+        var account = Account { operations.balance = 100; };
+        var order = Order { operations.account = account; };
       }
     """
     let explicit = """
-      class Account { Int balance; }
-      class Pair { Account shared; Account detached; }
+      class Account { behavior operations { Int balance; } }
+      class Pair { behavior operations { Account shared; Account detached; } }
       function main() {
-        var account = Account { balance = 100; };
+        var account = Account { operations.balance = 100; };
         var pair = Pair {
-          shared = ref account;
-          detached = copy account;
+          operations.shared = ref account;
+          operations.detached = copy account;
         };
       }
     """
@@ -92,20 +92,20 @@ suite "Class copy/ref semantics":
 
   test "rejects copy or ref as call arguments":
     let copied = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
       function consume(Account account) {}
       function main() {
-        var account = Account { balance = 100; };
+        var account = Account { operations.balance = 100; };
         consume(copy account);
       }
     """
     let aliased = """
-      class Account { Int balance; }
-      class Consumer { function consume(Account account) {} }
+      class Account { behavior operations { Int balance; } }
+      class Consumer { behavior operations { function consume(Account account) {} } }
       function main() {
-        var account = Account { balance = 100; };
+        var account = Account { operations.balance = 100; };
         var consumer = Consumer {};
-        consumer.consume(ref account);
+        consumer.operations.consume(ref account);
       }
     """
 

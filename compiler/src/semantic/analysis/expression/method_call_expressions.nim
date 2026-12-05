@@ -75,7 +75,9 @@ proc analyzeInterfaceMethodArguments(
 ## Validates that Storage.release receives an owning mutable storage location.
 proc validateStorageReleaseOwner(
   expr: astExpressions.Expr,
-  locals: LocalScope
+  locals: LocalScope,
+  functions: FunctionSymbols,
+  classes: NominalSymbols
 ) =
   if expr.methodArguments.len != 1:
     return
@@ -92,8 +94,9 @@ proc validateStorageReleaseOwner(
       )
 
   of astExpressions.ekFieldAccess:
-    if argument.target.kind != astExpressions.ekIdentifier or
-        (argument.target.name != "self" and locals.contains(argument.target.name)):
+    let member = resolveMemberReceiver(argument.target, locals, functions, classes)
+    if not member.isStatic and (member.source.kind != astExpressions.ekIdentifier or
+        member.source.name != "self"):
       failAt(
         argument.span,
         "Storage.release requires an owning local, self field, or class-owned field"
@@ -141,7 +144,7 @@ proc analyzeStaticMethodCall(
         "Storage compiler bridge '" & target.name & "' is not public API"
       )
     if target.name == "release":
-      validateStorageReleaseOwner(expr, locals)
+      validateStorageReleaseOwner(expr, locals, functions, classes)
   let numericFamily = numericSdkFamily(owner.name)
   if numericFamily.len > 0 and target.isNative:
     let sourceType = if target.name == "fromBits": requiredType(target.result.typ)
@@ -246,20 +249,27 @@ proc analyzeMemberInvocation*(expr: astExpressions.Expr, locals: LocalScope,
   if expr.kind != astExpressions.ekMethodCall:
     failAt(expr.span, "expected member invocation")
 
-  if expr.receiver.kind == astExpressions.ekIdentifier and
-      not locals.contains(expr.receiver.name) and
-      classes.containsClass(expr.receiver.name):
-    let owner = classes.getClass(expr.receiver.name)
+  let resolved = resolveMemberReceiver(expr.receiver, locals, functions, classes)
+  if resolved.isStatic:
+    let owner = classes.getClass(resolved.ownerName)
     if not owner.containsMethod(expr.methodName):
       for field in owner.classFields:
         if field.name == expr.methodName and field.typ.kind == etkFunction:
+          checkBehaviorAccess(owner, field.behaviorName, resolved.behaviorName,
+            expr.span, locals)
           let selector = HirExpr(kind: hekClassFieldAccess, span: expr.span,
             typ: field.typ, classFieldOwner: owner.typ, classFieldName: field.name)
           return (nil, analyzeIndirectCall(selector, expr.methodArguments, expr.span,
             locals, functions, classes))
-    return (analyzeStaticMethodCall(expr, locals, functions, classes), nil)
+    else:
+      checkBehaviorAccess(owner, owner.getMethod(expr.methodName).behaviorName,
+        resolved.behaviorName, expr.span, locals)
+    let normalized = astExpressions.Expr(kind: astExpressions.ekMethodCall,
+      span: expr.span, receiver: resolved.source, methodName: expr.methodName,
+      methodArguments: expr.methodArguments)
+    return (analyzeStaticMethodCall(normalized, locals, functions, classes), nil)
 
-  let receiver = analyzeExpr(expr.receiver, locals, functions, classes)
+  let receiver = resolved.value
   if receiver.typ.isOptional:
     failAt(
       expr.receiver.span,
@@ -285,6 +295,8 @@ proc analyzeMemberInvocation*(expr: astExpressions.Expr, locals: LocalScope,
   if not owner.containsMethod(expr.methodName):
     for field in owner.fields:
       if field.name == expr.methodName and field.typ.kind == etkFunction:
+        checkBehaviorAccess(owner, field.behaviorName, resolved.behaviorName,
+          expr.span, locals)
         var selector = HirExpr(kind: hekFieldAccess, span: expr.span, typ: field.typ,
           target: receiver, sourceFieldName: field.name)
         let path = optionalPathKey(Expr(kind: ekFieldAccess, span: expr.span,
@@ -301,6 +313,10 @@ proc analyzeMemberInvocation*(expr: astExpressions.Expr, locals: LocalScope,
     )
 
   let target = owner.getMethod(expr.methodName)
+  checkBehaviorAccess(owner, target.behaviorName, resolved.behaviorName,
+    expr.span, locals, locals.inheritedInterfaceContract and
+      resolved.behaviorName.len == 0 and resolved.source.kind == astExpressions.ekIdentifier and
+      resolved.source.name == "self")
   if target.kind != mkInstance:
     failAt(
       expr.span,

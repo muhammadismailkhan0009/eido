@@ -4,10 +4,12 @@ class SampleValue {
         shape.value();
         return shape;
     }
-    UInt6 temperature;
-    UInt6 humidity;
-    Flag active;
-    function humidityValue() returns UInt6 {
-        return self.humidity;
+    behavior operations {
+        UInt6 temperature;
+        UInt6 humidity;
+        Flag active;
+        function humidityValue() returns UInt6 {
+            return self.operations.humidity;
+        }
     }
 }

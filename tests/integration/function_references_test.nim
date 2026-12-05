@@ -74,7 +74,7 @@ suite "First-class function references":
     check "native function references are not supported" in result.diagnostics[0].message
 
   test "raw Storage cannot fabricate callable identities":
-    let result = checkProject(withMain("function main() returns Int { var data = Storage<function(Int) returns Int>.allocate(1); return 0; }"))
+    let result = checkProject(withMain("function main() returns Int { var data = Storage<function(Int) returns Int>.memory.allocate(1); return 0; }"))
     check not result.success
     checkpoint(result.diagnostics[0].message)
     check "function references cannot be stored in raw Storage" in result.diagnostics[0].message

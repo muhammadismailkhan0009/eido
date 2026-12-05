@@ -1,134 +1,136 @@
 // Fixed-capacity, worker-local hash table for the challenge's <=10,000 names.
 // Names are stored once; all arithmetic uses integer tenths.
 class Stations {
-    Storage<Byte> names;
-    Storage<Int> stats;
-    Int capacity;
+    behavior operations {
+        Storage<Byte> names;
+        Storage<Int> stats;
+        Int capacity;
 
-    function create() returns Stations {
-        var table = Stations {
-            names = Storage<Byte>.allocate(32768 * 100);
-            stats = Storage<Int>.allocate(32768 * 5);
-            capacity = 32768;
-        };
-        var i = 0;
-        while (i < table.capacity) {
-            Storage<Int>.write(table.stats, i * 5, 0);
-            set i = i + 1;
-        }
-        return table;
-    }
-
-    function release() {
-        Storage<Byte>.release(self.names);
-        Storage<Int>.release(self.stats);
-    }
-
-    function length(Int slot) returns Int {
-        return Storage<Int>.read(self.stats, slot * 5);
-    }
-    function count(Int slot) returns Int {
-        return Storage<Int>.read(self.stats, slot * 5 + 1);
-    }
-    function total(Int slot) returns Int {
-        return Storage<Int>.read(self.stats, slot * 5 + 2);
-    }
-    function minimum(Int slot) returns Int {
-        return Storage<Int>.read(self.stats, slot * 5 + 3);
-    }
-    function maximum(Int slot) returns Int {
-        return Storage<Int>.read(self.stats, slot * 5 + 4);
-    }
-    function nameAt(Int slot) returns Storage<Byte> {
-        return Storage<Byte>.slice(self.names, slot * 100, self.length(slot));
-    }
-
-    function matches(Int slot, Storage<Byte> name, Int length) returns Bool {
-        if (self.length(slot) != length) { return false; }
-        var i = 0;
-        while (i < length) {
-            if (Storage<Byte>.read(self.names, slot * 100 + i) != Storage<Byte>.read(name, i)) {
-                return false;
-            }
-            set i = i + 1;
-        }
-        return true;
-    }
-
-    function findSlot(Storage<Byte> name, Int length) returns Int {
-        var hash = 0;
-        var i = 0;
-        while (i < length) {
-            set hash = hash * 31 + hashByte(Storage<Byte>.read(name, i));
-            set hash = hash - hash / self.capacity * self.capacity;
-            set i = i + 1;
-        }
-        var slot = hash + 0;
-        var probes = 0;
-        while (probes < self.capacity) {
-            if (self.length(slot) == 0 or self.matches(slot, name, length)) { return slot; }
-            set slot = slot + 1;
-            if (slot == self.capacity) { set slot = 0; }
-            set probes = probes + 1;
-        }
-        return -1;
-    }
-
-    function add(Storage<Byte> name, Int length, Int value) returns Bool {
-        return self.aggregate(name, length, 1, value, value, value);
-    }
-
-    function aggregate(Storage<Byte> name, Int length, Int count, Int total, Int low, Int high) returns Bool {
-        var slot = self.findSlot(name, length);
-        if (slot < 0) { return false; }
-        var base = slot * 5;
-        if (self.length(slot) == 0) {
+        function create() returns Stations {
+            var table = Stations {
+                operations.names = Storage<Byte>.memory.allocate(32768 * 100);
+                operations.stats = Storage<Int>.memory.allocate(32768 * 5);
+                operations.capacity = 32768;
+            };
             var i = 0;
-            while (i < length) {
-                Storage<Byte>.write(self.names, slot * 100 + i, Storage<Byte>.read(name, i));
+            while (i < table.operations.capacity) {
+                Storage<Int>.memory.write(table.operations.stats, i * 5, 0);
                 set i = i + 1;
             }
-            Storage<Int>.write(self.stats, base, length);
-            Storage<Int>.write(self.stats, base + 1, count);
-            Storage<Int>.write(self.stats, base + 2, total);
-            Storage<Int>.write(self.stats, base + 3, low);
-            Storage<Int>.write(self.stats, base + 4, high);
-        } else {
-            Storage<Int>.write(self.stats, base + 1, self.count(slot) + count);
-            Storage<Int>.write(self.stats, base + 2, self.total(slot) + total);
-            if (low < self.minimum(slot)) { Storage<Int>.write(self.stats, base + 3, low); }
-            if (high > self.maximum(slot)) { Storage<Int>.write(self.stats, base + 4, high); }
+            return table;
         }
-        return true;
-    }
 
-    function merge(Stations other) returns Bool {
-        var slot = 0;
-        while (slot < other.capacity) {
-            var length = other.length(slot);
-            if (length > 0) {
-                if (not self.aggregate(other.nameAt(slot), length, other.count(slot),
-                    other.total(slot), other.minimum(slot), other.maximum(slot))) { return false; }
-            }
-            set slot = slot + 1;
+        function release() {
+            Storage<Byte>.memory.release(self.operations.names);
+            Storage<Int>.memory.release(self.operations.stats);
         }
-        return true;
-    }
 
-    function before(Int a, Int b) returns Bool {
-        var i = 0;
-        var aLength = self.length(a);
-        var bLength = self.length(b);
-        while (i < aLength and i < bLength) {
-            var x = Storage<Byte>.read(self.names, a * 100 + i);
-            var y = Storage<Byte>.read(self.names, b * 100 + i);
-            if (x != y) {
-                if (x < 0 and y >= 0) { return false; }
-                if (x >= 0 and y < 0) { return true; }
-                return x < y;
-            }
-            set i = i + 1;
+        function length(Int slot) returns Int {
+            return Storage<Int>.memory.read(self.operations.stats, slot * 5);
         }
-        return aLength < bLength;
+        function count(Int slot) returns Int {
+            return Storage<Int>.memory.read(self.operations.stats, slot * 5 + 1);
+        }
+        function total(Int slot) returns Int {
+            return Storage<Int>.memory.read(self.operations.stats, slot * 5 + 2);
+        }
+        function minimum(Int slot) returns Int {
+            return Storage<Int>.memory.read(self.operations.stats, slot * 5 + 3);
+        }
+        function maximum(Int slot) returns Int {
+            return Storage<Int>.memory.read(self.operations.stats, slot * 5 + 4);
+        }
+        function nameAt(Int slot) returns Storage<Byte> {
+            return Storage<Byte>.memory.slice(self.operations.names, slot * 100, self.operations.length(slot));
+        }
+
+        function matches(Int slot, Storage<Byte> name, Int length) returns Bool {
+            if (self.operations.length(slot) != length) { return false; }
+            var i = 0;
+            while (i < length) {
+                if (Storage<Byte>.memory.read(self.operations.names, slot * 100 + i) != Storage<Byte>.memory.read(name, i)) {
+                    return false;
+                }
+                set i = i + 1;
+            }
+            return true;
+        }
+
+        function findSlot(Storage<Byte> name, Int length) returns Int {
+            var hash = 0;
+            var i = 0;
+            while (i < length) {
+                set hash = hash * 31 + hashByte(Storage<Byte>.memory.read(name, i));
+                set hash = hash - hash / self.operations.capacity * self.operations.capacity;
+                set i = i + 1;
+            }
+            var slot = hash + 0;
+            var probes = 0;
+            while (probes < self.operations.capacity) {
+                if (self.operations.length(slot) == 0 or self.operations.matches(slot, name, length)) { return slot; }
+                set slot = slot + 1;
+                if (slot == self.operations.capacity) { set slot = 0; }
+                set probes = probes + 1;
+            }
+            return -1;
+        }
+
+        function add(Storage<Byte> name, Int length, Int value) returns Bool {
+            return self.operations.aggregate(name, length, 1, value, value, value);
+        }
+
+        function aggregate(Storage<Byte> name, Int length, Int count, Int total, Int low, Int high) returns Bool {
+            var slot = self.operations.findSlot(name, length);
+            if (slot < 0) { return false; }
+            var base = slot * 5;
+            if (self.operations.length(slot) == 0) {
+                var i = 0;
+                while (i < length) {
+                    Storage<Byte>.memory.write(self.operations.names, slot * 100 + i, Storage<Byte>.memory.read(name, i));
+                    set i = i + 1;
+                }
+                Storage<Int>.memory.write(self.operations.stats, base, length);
+                Storage<Int>.memory.write(self.operations.stats, base + 1, count);
+                Storage<Int>.memory.write(self.operations.stats, base + 2, total);
+                Storage<Int>.memory.write(self.operations.stats, base + 3, low);
+                Storage<Int>.memory.write(self.operations.stats, base + 4, high);
+            } else {
+                Storage<Int>.memory.write(self.operations.stats, base + 1, self.operations.count(slot) + count);
+                Storage<Int>.memory.write(self.operations.stats, base + 2, self.operations.total(slot) + total);
+                if (low < self.operations.minimum(slot)) { Storage<Int>.memory.write(self.operations.stats, base + 3, low); }
+                if (high > self.operations.maximum(slot)) { Storage<Int>.memory.write(self.operations.stats, base + 4, high); }
+            }
+            return true;
+        }
+
+        function merge(Stations other) returns Bool {
+            var slot = 0;
+            while (slot < other.operations.capacity) {
+                var length = other.operations.length(slot);
+                if (length > 0) {
+                    if (not self.operations.aggregate(other.operations.nameAt(slot), length, other.operations.count(slot),
+                        other.operations.total(slot), other.operations.minimum(slot), other.operations.maximum(slot))) { return false; }
+                }
+                set slot = slot + 1;
+            }
+            return true;
+        }
+
+        function before(Int a, Int b) returns Bool {
+            var i = 0;
+            var aLength = self.operations.length(a);
+            var bLength = self.operations.length(b);
+            while (i < aLength and i < bLength) {
+                var x = Storage<Byte>.memory.read(self.operations.names, a * 100 + i);
+                var y = Storage<Byte>.memory.read(self.operations.names, b * 100 + i);
+                if (x != y) {
+                    if (x < 0 and y >= 0) { return false; }
+                    if (x >= 0 and y < 0) { return true; }
+                    return x < y;
+                }
+                set i = i + 1;
+            }
+            return aLength < bLength;
+        }
     }
 }

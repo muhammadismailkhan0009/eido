@@ -1,17 +1,17 @@
 function main() returns Int {
-    if (Process.argument(0) == "verify-reject") {
-        var forbidden = Row { flag = 1; value = 2; category = 3; other = 4; };
+    if (Process.operations.argument(0) == "verify-reject") {
+        var forbidden = Row { operations.flag = 1; operations.value = 2; operations.category = 3; operations.other = 4; };
         return forbidden.value;
     }
-    if (Process.argument(0) == "verify-default") { return verifyLayout(32, 8, 0, 8, 16, 24); }
-    if (Process.argument(0) == "verify-compact") { return verifyLayout(24, 8, 16, 0, 17, 8); }
-    if (Process.argument(0) == "verify-wide") { return verifyLayout(64, 64, 16, 0, 17, 8); }
-    if (Process.argument(0) == "size") { return Storage<Row>.size(); }
-    var rows = Storage<Row>.allocate(2000000);
+    if (Process.operations.argument(0) == "verify-default") { return verifyLayout(32, 8, 0, 8, 16, 24); }
+    if (Process.operations.argument(0) == "verify-compact") { return verifyLayout(24, 8, 16, 0, 17, 8); }
+    if (Process.operations.argument(0) == "verify-wide") { return verifyLayout(64, 64, 16, 0, 17, 8); }
+    if (Process.operations.argument(0) == "size") { return Storage<Row>.memory.size(); }
+    var rows = Storage<Row>.memory.allocate(2000000);
     var i = 0;
     while (i < 2000000) {
-        Storage<Row>.write(rows, i, Row {
-            flag = 1; value = i + 1; category = 2; other = i + 2;
+        Storage<Row>.memory.write(rows, i, Row {
+            operations.flag = 1; operations.value = i + 1; operations.category = 2; operations.other = i + 2;
         });
         set i = i + 1;
     }
@@ -20,12 +20,12 @@ function main() returns Int {
     while (pass < 12) {
         set i = 0;
         while (i < 2000000) {
-            var row = ref Storage<Row>.read(rows, i);
-            set sum = sum + row.value + row.other;
+            var row = ref Storage<Row>.memory.read(rows, i);
+            set sum = sum + row.value + row.operations.other;
             set i = i + 1;
         }
         set pass = pass + 1;
     }
-    Storage<Row>.release(rows);
+    Storage<Row>.memory.release(rows);
     return sum;
 }

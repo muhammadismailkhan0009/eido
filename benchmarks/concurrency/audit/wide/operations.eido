@@ -1,7 +1,7 @@
 function one() returns Int { return 1; }
 function record(Int value, AtomicInt total) { total.fetchAdd(value); }
 function runWide(ExecutionRuntime runtime, Int n, Bool dependent) returns Int {
- var total = AtomicInts.create(0);
+ var total = AtomicInts.operations.create(0);
  if (dependent) {
   flow(runtime) {
    var seed = cpu one();

@@ -8,10 +8,12 @@ suite "Class method declaration parsing":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function remaining(Int amount) returns Int {
-          return self.balance - amount;
+          function remaining(Int amount) returns Int {
+            return self.operations.balance - amount;
+          }
         }
       }
 
@@ -35,11 +37,13 @@ suite "Class method declaration parsing":
     # Given
     let source = """
       class Account {
-        function balanceValue() returns Int {
-          return self.balance;
-        }
+        behavior operations {
+          function balanceValue() returns Int {
+            return self.operations.balance;
+          }
 
-        Int balance;
+          Int balance;
+        }
       }
 
       function main() {}
@@ -57,7 +61,9 @@ suite "Class method declaration parsing":
     # Given
     let source = """
       class Marker {
-        function inspect() {}
+        behavior operations {
+          function inspect() {}
+        }
       }
 
       function main() {}

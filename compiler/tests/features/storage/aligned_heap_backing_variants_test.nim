@@ -12,8 +12,8 @@ suite "Layered Eido aligned allocation":
   test "private SDK heap backing cannot be invoked from user code":
     let source = """
       function main() {
-        var raw = AlignedHeapBacking.allocate(1, 64, 64);
-        AlignedHeapBacking.releaseAddress(Storage<Byte>.address(raw));
+        var raw = AlignedHeapBacking.memory.allocate(1, 64, 64);
+        AlignedHeapBacking.memory.releaseAddress(Storage<Byte>.memory.address(raw));
       }
     """
     expect ValueError:

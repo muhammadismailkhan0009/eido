@@ -1,22 +1,22 @@
 function main() returns Int {
- var options = RuntimeOptions.defaults();
- options.setComputeWorkers(1); options.setIoWorkers(0); options.setBlockingWorkers(1); options.setMaxDedicatedThreads(0);
- var opened = Runtimes.create(options);
- if opened.runtime exists {
-  var listenOptions = TcpListenOptions.defaults();
-  listenOptions.setAcceptTimeout(5000);
-  listenOptions.connectionOptions.setReadTimeout(5000);
-  var listening = Tcp.listen(SocketAddress { host = "127.0.0.1"; port = 0; }, listenOptions);
-  if listening.listener exists {
-   var listener = listening.listener;
+ var options = RuntimeOptions.operations.defaults();
+ options.operations.setComputeWorkers(1); options.operations.setIoWorkers(0); options.operations.setBlockingWorkers(1); options.operations.setMaxDedicatedThreads(0);
+ var opened = Runtimes.operations.create(options);
+ if opened.operations.runtime exists {
+  var listenOptions = TcpListenOptions.operations.defaults();
+  listenOptions.operations.setAcceptTimeout(5000);
+  listenOptions.operations.connectionOptions.operations.setReadTimeout(5000);
+  var listening = Tcp.operations.listen(SocketAddress { operations.host = "127.0.0.1"; operations.port = 0; }, listenOptions);
+  if listening.operations.listener exists {
+   var listener = listening.operations.listener;
    var address = listener.localAddress();
-   var result = Scopes<Int>.run(opened.runtime, TcpPairScope { listener = listener; port = address.port; }, ScopeOptions.defaults());
-   var closed = Scopes<Int>.run(opened.runtime, TcpCloseScope { listener = listener; }, ScopeOptions.defaults());
+   var result = Scopes<Int>.operations.run(opened.operations.runtime, TcpPairScope { operations.listener = listener; operations.port = address.operations.port; }, ScopeOptions.operations.defaults());
+   var closed = Scopes<Int>.operations.run(opened.operations.runtime, TcpCloseScope { operations.listener = listener; }, ScopeOptions.operations.defaults());
    listener.close();
-   var stopped = opened.runtime.shutdown();
+   var stopped = opened.operations.runtime.shutdown();
    if (stopped != 0) { return 1; }
-   if (result.status != 0) { return 2; }
-   if (closed.status != 0) { return 3; }
+   if (result.operations.status != 0) { return 2; }
+   if (closed.operations.status != 0) { return 3; }
    return 0;
   }
  }

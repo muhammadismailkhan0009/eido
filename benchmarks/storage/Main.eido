@@ -1,5 +1,5 @@
 function main() returns Int {
-    var mode = Process.argument(0);
+    var mode = Process.operations.argument(0);
     if (mode == "typed") { return typed(); }
     if (mode == "raw") { return rawView(); }
     if (mode == "churn") { return churn(); }

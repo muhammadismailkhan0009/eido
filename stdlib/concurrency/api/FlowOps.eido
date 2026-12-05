@@ -1,47 +1,49 @@
 // Typed lowering support for contextual flow; not a second scheduler.
 class FlowOps<T> {
- function complete(T value) returns TaskResult<FlowValue<T>> {
-  return TaskResults<FlowValue<T>>.success(FlowValue<T> { value = TaskValues<T>.present(value); });
- }
- function immediate(T value) returns Task<FlowValue<T>> {
-  return FlowCompleted<T> { outcome = FlowOps<T>.complete(value); };
- }
- function submitIndependent(TaskScope scope, TaskBody<FlowValue<T>> body, Int policy) returns Task<FlowValue<T>> {
-  var started = TaskSubmission<FlowValue<T>>.startIndependentFlow(scope, body, policy);
-  if started.task exists { return started.task; }
-  if (scope.isCancellationRequested()) { FlowScopes.abort(TaskStatus.cancelled(), 0); }
-  FlowScopes.abort(started.status, started.status);
-  return TaskValues<Task<FlowValue<T>>>.unreachable();
- }
- function submit(TaskScope scope, TaskBody<FlowValue<T>> body, Int policy, TaskDependencies dependencies) returns Task<FlowValue<T>> {
-  var options = TaskOptions.defaults(); options.setPolicy(policy);
-  var started = TaskSubmission<FlowValue<T>>.startAfter(scope, body, options, dependencies, true);
-  if started.task exists { return started.task; }
-  if (scope.isCancellationRequested()) { FlowScopes.abort(TaskStatus.cancelled(), 0); }
-  FlowScopes.abort(started.status, started.status);
-  return TaskValues<Task<FlowValue<T>>>.unreachable();
- }
- function extract(TaskResult<FlowValue<T>> outcome) returns T {
-  if (outcome.status != 0) {
-   var code = outcome.errorCode;
-   if (outcome.status != -1 and outcome.status != -2) { set code = outcome.status; }
-   FlowScopes.abort(outcome.status, code);
+ behavior operations {
+  function complete(T value) returns TaskResult<FlowValue<T>> {
+   return TaskResults<FlowValue<T>>.operations.success(FlowValue<T> { operations.value = TaskValues<T>.operations.present(value); });
   }
-  if outcome.value exists { return TaskValues<T>.present(outcome.value.value); }
-  FlowScopes.abort(TaskStatus.failed(), TaskStatus.invalid());
-  return TaskValues<T>.unreachable();
- }
- function demand(Task<FlowValue<T>> task) returns T {
-  return FlowOps<T>.extract(task.join());
- }
- function readyValue(Task<FlowValue<T>> task) returns T {
-  var outcome = task.result();
-  if (outcome.status == 0) {
-   if outcome.value exists { return TaskValues<T>.present(outcome.value.value); }
+  function immediate(T value) returns Task<FlowValue<T>> {
+   return FlowCompleted<T> { operations.outcome = FlowOps<T>.operations.complete(value); };
   }
-  var status = -1;
-  if (outcome.status == -2) { set status = -2; }
-  NativeScheduler.flowFailure(status, outcome.errorCode);
-  return TaskValues<T>.unreachable();
+  function submitIndependent(TaskScope scope, TaskBody<FlowValue<T>> body, Int policy) returns Task<FlowValue<T>> {
+   var started = TaskSubmission<FlowValue<T>>.operations.startIndependentFlow(scope, body, policy);
+   if started.operations.task exists { return started.operations.task; }
+   if (scope.isCancellationRequested()) { FlowScopes.operations.abort(TaskStatus.operations.cancelled(), 0); }
+   FlowScopes.operations.abort(started.operations.status, started.operations.status);
+   return TaskValues<Task<FlowValue<T>>>.operations.unreachable();
+  }
+  function submit(TaskScope scope, TaskBody<FlowValue<T>> body, Int policy, TaskDependencies dependencies) returns Task<FlowValue<T>> {
+   var options = TaskOptions.operations.defaults(); options.operations.setPolicy(policy);
+   var started = TaskSubmission<FlowValue<T>>.operations.startAfter(scope, body, options, dependencies, true);
+   if started.operations.task exists { return started.operations.task; }
+   if (scope.isCancellationRequested()) { FlowScopes.operations.abort(TaskStatus.operations.cancelled(), 0); }
+   FlowScopes.operations.abort(started.operations.status, started.operations.status);
+   return TaskValues<Task<FlowValue<T>>>.operations.unreachable();
+  }
+  function extract(TaskResult<FlowValue<T>> outcome) returns T {
+   if (outcome.operations.status != 0) {
+    var code = outcome.operations.errorCode;
+    if (outcome.operations.status != -1 and outcome.operations.status != -2) { set code = outcome.operations.status; }
+    FlowScopes.operations.abort(outcome.operations.status, code);
+   }
+   if outcome.operations.value exists { return TaskValues<T>.operations.present(outcome.operations.value.operations.value); }
+   FlowScopes.operations.abort(TaskStatus.operations.failed(), TaskStatus.operations.invalid());
+   return TaskValues<T>.operations.unreachable();
+  }
+  function demand(Task<FlowValue<T>> task) returns T {
+   return FlowOps<T>.operations.extract(task.join());
+  }
+  function readyValue(Task<FlowValue<T>> task) returns T {
+   var outcome = task.result();
+   if (outcome.operations.status == 0) {
+    if outcome.operations.value exists { return TaskValues<T>.operations.present(outcome.operations.value.operations.value); }
+   }
+   var status = -1;
+   if (outcome.operations.status == -2) { set status = -2; }
+   NativeScheduler.operations.flowFailure(status, outcome.operations.errorCode);
+   return TaskValues<T>.operations.unreachable();
+  }
  }
 }

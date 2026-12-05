@@ -1,16 +1,18 @@
 // One short critical section protects Eido-owned scheduler state.
 class NativeScheduler {
- native function acquire();
- native function release();
- native function waitWork();
- native function notifyWork();
- native function waitPolicy(Int policy);
- native function notifyPolicy(Int policy);
- native function generation() returns Int;
- native function notifyChange();
- native function waitChange(Int observed, Int timeoutMs);
- native function pause(Int milliseconds);
- native function flowFailure(Int status, Int errorCode);
- native function currentId() returns Int;
- native function swapId(Int identity) returns Int;
+ behavior operations {
+  native function acquire();
+  native function release();
+  native function waitWork();
+  native function notifyWork();
+  native function waitPolicy(Int policy);
+  native function notifyPolicy(Int policy);
+  native function generation() returns Int;
+  native function notifyChange();
+  native function waitChange(Int observed, Int timeoutMs);
+  native function pause(Int milliseconds);
+  native function flowFailure(Int status, Int errorCode);
+  native function currentId() returns Int;
+  native function swapId(Int identity) returns Int;
+ }
 }

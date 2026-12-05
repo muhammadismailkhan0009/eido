@@ -1,5 +1,7 @@
 class ScopeOptions {
- Int maxChildren;
- function defaults() returns ScopeOptions { return ScopeOptions { maxChildren = 4096; }; }
- function setMaxChildren(Int count) { set self.maxChildren = count; }
+ behavior operations {
+  Int maxChildren;
+  function defaults() returns ScopeOptions { return ScopeOptions { operations.maxChildren = 4096; }; }
+  function setMaxChildren(Int count) { set self.operations.maxChildren = count; }
+ }
 }

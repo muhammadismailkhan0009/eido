@@ -1,15 +1,17 @@
 import eido.stdlib.resources.ResourceBody;
 import eido.stdlib.resources.ResourceGroup;
 class ReadTextBody implements ResourceBody<TextResult> {
-    String path;
-    Int limit;
-    function run(ResourceGroup group) returns TextResult {
-        var read = Files.readBytes(self.path, self.limit, group);
-        if read.buffer exists {
-            var decoder = TextDecoder { value = ""; };
-            var decoded = read.buffer.writeTo(decoder);
-            return TextResult { status = decoded.status; value = decoder.value; bytesTransferred = decoded.bytesTransferred; };
+    behavior operations {
+        String path;
+        Int limit;
+        function run(ResourceGroup group) returns TextResult {
+            var read = Files.operations.readBytes(self.operations.path, self.operations.limit, group);
+            if read.operations.buffer exists {
+                var decoder = TextDecoder { operations.value = ""; };
+                var decoded = read.operations.buffer.writeTo(decoder);
+                return TextResult { operations.status = decoded.operations.status; operations.value = decoder.operations.value; operations.bytesTransferred = decoded.operations.bytesTransferred; };
+            }
+            return TextResult { operations.status = read.operations.status; operations.value = ""; operations.bytesTransferred = 0; };
         }
-        return TextResult { status = read.status; value = ""; bytesTransferred = 0; };
     }
 }

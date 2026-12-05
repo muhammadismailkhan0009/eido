@@ -6,14 +6,16 @@ suite "Construction expression emission":
     # Given
     let source = """
       class Point {
-        Int x;
-        Bool visible;
+        behavior operations {
+          Int x;
+          Bool visible;
+        }
       }
 
       function main() {
         var point = Point {
-          visible = true;
-          x = 10;
+          operations.visible = true;
+          operations.x = 10;
         };
       }
     """
@@ -33,11 +35,11 @@ suite "Construction expression emission":
     # Given
     let source = """
       class Marker {}
-      class Box { Marker marker; }
+      class Box { behavior operations { Marker marker; } }
 
       function main() {
         var box = Box {
-          marker = Marker {};
+          operations.marker = Marker {};
         };
       }
     """

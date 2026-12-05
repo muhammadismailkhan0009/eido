@@ -48,7 +48,9 @@ suite "Module architecture":
     """)
     writeFile(root / "logging" / "Logging.eido", """
       class Logging {
-        function write(String value) {}
+        behavior operations {
+          function write(String value) {}
+        }
       }
     """)
 
@@ -66,8 +68,10 @@ suite "Module architecture":
     """)
     writeFile(root / "app" / "App.eido", """
       class App {
-        function run() {
-          Logging.write("ok");
+        behavior operations {
+          function run() {
+            Logging.operations.write("ok");
+          }
         }
       }
     """)
@@ -105,7 +109,9 @@ suite "Module architecture":
     """)
     writeFile(root / "logging" / "Secret.eido", """
       class Secret {
-        function touch() {}
+        behavior operations {
+          function touch() {}
+        }
       }
     """)
     writeFile(root / "app" / "module.yaml", """
@@ -122,7 +128,9 @@ suite "Module architecture":
     """)
     writeFile(root / "app" / "App.eido", """
       class App {
-        function run() { Secret.touch(); }
+        behavior operations {
+          function run() { Secret.operations.touch(); }
+        }
       }
     """)
 
@@ -147,8 +155,10 @@ suite "Module architecture":
     writeFile(root / "Main.eido", "function main() {}")
     writeFile(root / "Stateful.eido", """
       class Stateful {
-        Int count;
-        function read() returns Int { return self.count; }
+        behavior operations {
+          Int count;
+          function read() returns Int { return self.operations.count; }
+        }
       }
     """)
 
@@ -187,7 +197,7 @@ suite "Module architecture":
       adopts: []
     """)
     writeFile(root / "logging" / "Logging.eido", """
-      class Logging { function write(String value) {} }
+      class Logging { behavior operations { function write(String value) {} } }
     """)
 
     writeFile(root / "payments" / "module.yaml", """
@@ -205,7 +215,7 @@ suite "Module architecture":
         - processor.Processor
     """)
     writeFile(root / "payments" / "Payments.eido", """
-      class Payments { function run() { Processor.run(); } }
+      class Payments { behavior operations { function run() { Processor.operations.run(); } } }
     """)
 
     writeFile(root / "payments" / "processor" / "module.yaml", """
@@ -221,7 +231,9 @@ suite "Module architecture":
     """)
     writeFile(root / "payments" / "processor" / "Processor.eido", """
       class Processor {
-        function run() { Logging.write("processor"); }
+        behavior operations {
+          function run() { Logging.operations.write("processor"); }
+        }
       }
     """)
 
@@ -260,7 +272,7 @@ suite "Module architecture":
       adopts: []
     """)
     writeFile(root / "left" / "LeftApi.eido", """
-      class LeftApi { function value() returns Int { return 42; } }
+      class LeftApi { behavior operations { function value() returns Int { return 42; } } }
     """)
 
     writeFile(root / "right" / "module.yaml", """
@@ -276,7 +288,9 @@ suite "Module architecture":
     """)
     writeFile(root / "right" / "RightApi.eido", """
       class RightApi {
-        function run() returns Int { return LeftApi.value(); }
+        behavior operations {
+          function run() returns Int { return LeftApi.operations.value(); }
+        }
       }
     """)
 
@@ -314,7 +328,7 @@ suite "Module architecture":
       adopts: []
     """)
     writeFile(root / "left" / "LeftApi.eido", """
-      class LeftApi { function value() returns Int { return 42; } }
+      class LeftApi { behavior operations { function value() returns Int { return 42; } } }
     """)
 
     writeFile(root / "right" / "module.yaml", """
@@ -329,7 +343,9 @@ suite "Module architecture":
     """)
     writeFile(root / "right" / "RightApi.eido", """
       class RightApi {
-        function run() returns Int { return LeftApi.value(); }
+        behavior operations {
+          function run() returns Int { return LeftApi.operations.value(); }
+        }
       }
     """)
 
@@ -380,7 +396,7 @@ suite "Module architecture":
       adopts: []
     """)
     writeFile(root / "payments" / "facade" / "ChildApi.eido", """
-      class ChildApi { function value() returns Int { return 42; } }
+      class ChildApi { behavior operations { function value() returns Int { return 42; } } }
     """)
 
     writeFile(root / "app" / "module.yaml", """
@@ -396,7 +412,9 @@ suite "Module architecture":
     """)
     writeFile(root / "app" / "App.eido", """
       class App {
-        function run() returns Int { return ChildApi.value(); }
+        behavior operations {
+          function run() returns Int { return ChildApi.operations.value(); }
+        }
       }
     """)
 
@@ -445,8 +463,10 @@ suite "Module architecture":
     """)
     writeFile(root / "payments" / "Payments.eido", """
       class Payments {
-        function service() returns PaymentService {
-          return ProcessorFactory.create();
+        behavior operations {
+          function service() returns PaymentService {
+            return ProcessorFactory.operations.create();
+          }
         }
       }
     """)
@@ -465,14 +485,18 @@ suite "Module architecture":
     """)
     writeFile(root / "payments" / "processor" / "HiddenService.eido", """
       class HiddenService implements PaymentService {
-        Int stored;
-        function value() returns Int { return self.stored; }
+        behavior operations {
+          Int stored;
+          function value() returns Int { return self.operations.stored; }
+        }
       }
     """)
     writeFile(root / "payments" / "processor" / "ProcessorFactory.eido", """
       class ProcessorFactory {
-        function create() returns PaymentService {
-          return HiddenService { stored = 42; };
+        behavior operations {
+          function create() returns PaymentService {
+            return HiddenService { operations.stored = 42; };
+          }
         }
       }
     """)
@@ -490,7 +514,7 @@ suite "Module architecture":
     """)
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
-        var service = Payments.service();
+        var service = Payments.operations.service();
         return service.value();
       }
     """)
@@ -547,8 +571,10 @@ suite "Module architecture":
     """)
     writeFile(root / "plugin" / "Fake.eido", """
       class Fake implements PaymentService {
-        function value() returns Int {
-          return 1;
+        behavior operations {
+          function value() returns Int {
+            return 1;
+          }
         }
       }
     """)
@@ -591,7 +617,7 @@ suite "Module architecture":
         function other() returns Int;
       }
     """)
-    writeFile(root / "contracts" / "Factory.eido", "class Factory { function value() returns Int { return 1; } }")
+    writeFile(root / "contracts" / "Factory.eido", "class Factory { behavior operations { function value() returns Int { return 1; } } }")
     let pluginPath = root / "plugin" / "module.yaml"
     let pluginManifest = """
       module: plugin
@@ -607,9 +633,11 @@ suite "Module architecture":
     let implPath = root / "plugin" / "Impl.eido"
     let implementation = """
       class Impl implements Extended {
-        Int stored;
-        function value() returns Int { return self.stored; }
-        function other() returns Int { return self.stored + 1; }
+        behavior operations {
+          Int stored;
+          function value() returns Int { return self.operations.stored; }
+          function other() returns Int { return self.operations.stored + 1; }
+        }
       }
     """
     writeFile(implPath, implementation)
@@ -709,8 +737,10 @@ suite "Module architecture":
     """)
     writeFile(root / "Account.eido", """
       class Account {
-        Int balance;
-        function doubled() returns Int { return self.balance * 2; }
+        behavior operations {
+          Int balance;
+          function doubled() returns Int { return self.operations.balance * 2; }
+        }
       }
     """)
     writeFile(root / "Main.eido", "function main() {}")
@@ -750,11 +780,13 @@ suite "Module architecture":
     """)
     writeFile(root / "payments" / "PaymentRequest.eido", """
       class PaymentRequest {
-        Int amount;
-        function doubled() returns Int { return self.amount * 2; }
+        behavior operations {
+          Int amount;
+          function doubled() returns Int { return self.operations.amount * 2; }
+        }
       }
     """)
-    writeFile(root / "payments" / "PaymentResult.eido", "class PaymentResult { Int code; }")
+    writeFile(root / "payments" / "PaymentResult.eido", "class PaymentResult { behavior operations { Int code; } }")
     writeFile(root / "payments" / "PaymentService.eido", """
       interface PaymentService {
         function pay(PaymentRequest request) returns PaymentResult;
@@ -774,8 +806,8 @@ suite "Module architecture":
     """)
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
-        var request = PaymentRequest { amount = 21; };
-        return request.doubled();
+        var request = PaymentRequest { operations.amount = 21; };
+        return request.operations.doubled();
       }
     """)
 
@@ -815,25 +847,31 @@ suite "Module architecture":
     """)
     writeFile(root / "api" / "Detail.eido", """
       class Detail {
-        Int value;
-        function read() returns Int { return self.value; }
+        behavior operations {
+          Int value;
+          function read() returns Int { return self.operations.value; }
+        }
       }
     """)
     writeFile(root / "api" / "Payload.eido", """
       class Payload {
-        Detail detail;
-        function createDetail(Int value) returns Detail {
-          return Detail { value = value; };
+        behavior operations {
+          Detail detail;
+          function createDetail(Int value) returns Detail {
+            return Detail { operations.value = value; };
+          }
         }
       }
     """)
-    writeFile(root / "api" / "Envelope.eido", "class Envelope { Payload payload; }")
+    writeFile(root / "api" / "Envelope.eido", "class Envelope { behavior operations { Payload payload; } }")
     writeFile(root / "api" / "PublicApi.eido", """
       class PublicApi {
-        function envelope() returns Envelope {
-          return Envelope {
-            payload = Payload { detail = Detail { value = 42; }; };
-          };
+        behavior operations {
+          function envelope() returns Envelope {
+            return Envelope {
+              operations.payload = Payload { operations.detail = Detail { operations.value = 42; }; };
+            };
+          }
         }
       }
     """)
@@ -851,7 +889,7 @@ suite "Module architecture":
     """)
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
-        var detail = Detail { value = 42; };
+        var detail = Detail { operations.value = 42; };
         return detail.read();
       }
     """)
@@ -890,10 +928,12 @@ suite "Module architecture":
     """)
     writeFile(root / "api" / "PublicApi.eido", """
       class PublicApi {
-        function value() returns Int { return 1; }
+        behavior operations {
+          function value() returns Int { return 1; }
+        }
       }
     """)
-    writeFile(root / "api" / "InternalThing.eido", "class InternalThing { Int value; }")
+    writeFile(root / "api" / "InternalThing.eido", "class InternalThing { behavior operations { Int value; } }")
 
     writeFile(root / "app" / "module.yaml", """
       module: app
@@ -908,7 +948,7 @@ suite "Module architecture":
     """)
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
-        var hidden = InternalThing { value = 42; };
+        var hidden = InternalThing { operations.value = 42; };
         return hidden.value;
       }
     """)
@@ -953,14 +993,18 @@ suite "Module architecture":
     """)
     writeFile(root / "model" / "PublicValue.eido", """
       class PublicValue implements Readable {
-        Int value;
-        function read() returns Int { return self.value; }
+        behavior operations {
+          Int value;
+          function read() returns Int { return self.operations.value; }
+        }
       }
     """)
     writeFile(root / "model" / "PublicApi.eido", """
       class PublicApi {
-        function create() returns PublicValue {
-          return PublicValue { value = 42; };
+        behavior operations {
+          function create() returns PublicValue {
+            return PublicValue { operations.value = 42; };
+          }
         }
       }
     """)
@@ -979,7 +1023,7 @@ suite "Module architecture":
     """)
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
-        return readValue(PublicApi.create());
+        return readValue(PublicApi.operations.create());
       }
     """)
     writeFile(root / "app" / "Functions.eido", """
@@ -1023,11 +1067,13 @@ suite "Module architecture":
       provides: {}
       adopts: []
     """)
-    writeFile(root / "left" / "Detail.eido", "class Detail { Int value; }")
+    writeFile(root / "left" / "Detail.eido", "class Detail { behavior operations { Int value; } }")
     writeFile(root / "left" / "LeftApi.eido", """
       class LeftApi {
-        function makeDetail() returns Detail {
-          return Detail { value = 42; };
+        behavior operations {
+          function makeDetail() returns Detail {
+            return Detail { operations.value = 42; };
+          }
         }
       }
     """)
@@ -1044,9 +1090,11 @@ suite "Module architecture":
     """)
     writeFile(root / "right" / "Right.eido", """
       class Right {
-        function value() returns Int {
-          var detail = Detail { value = 42; };
-          return detail.value;
+        behavior operations {
+          function value() returns Int {
+            var detail = Detail { operations.value = 42; };
+            return detail.value;
+          }
         }
       }
     """)
@@ -1084,12 +1132,14 @@ suite "Module architecture":
       provides: {}
       adopts: []
     """)
-    writeFile(root / "api" / "Detail.eido", "class Detail { Int value; }")
-    writeFile(root / "api" / "Box.eido", "class Box<T> { T value; }")
+    writeFile(root / "api" / "Detail.eido", "class Detail { behavior operations { Int value; } }")
+    writeFile(root / "api" / "Box.eido", "class Box<T> { behavior operations { T value; } }")
     writeFile(root / "api" / "PublicApi.eido", """
       class PublicApi {
-        function detailBox() returns Box<Detail> {
-          return Box<Detail> { value = Detail { value = 42; }; };
+        behavior operations {
+          function detailBox() returns Box<Detail> {
+            return Box<Detail> { value = Detail { operations.value = 42; }; };
+          }
         }
       }
     """)
@@ -1107,7 +1157,7 @@ suite "Module architecture":
     """)
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
-        var detail = Detail { value = 42; };
+        var detail = Detail { operations.value = 42; };
         return detail.value;
       }
     """)
@@ -1147,15 +1197,17 @@ suite "Module architecture":
       provides: {}
       adopts: []
     """)
-    writeFile(root / "core" / "Money.eido", "class Money { Int cents; }")
-    writeFile(root / "core" / "InternalPublicCoreType.eido", "class InternalPublicCoreType { Int marker; }")
+    writeFile(root / "core" / "Money.eido", "class Money { behavior operations { Int cents; } }")
+    writeFile(root / "core" / "InternalPublicCoreType.eido", "class InternalPublicCoreType { behavior operations { Int marker; } }")
     writeFile(root / "core" / "CoreApi.eido", """
       class CoreApi {
-        function money(Int cents) returns Money {
-          return Money { cents = cents; };
-        }
-        function internal(Int marker) returns InternalPublicCoreType {
-          return InternalPublicCoreType { marker = marker; };
+        behavior operations {
+          function money(Int cents) returns Money {
+            return Money { operations.cents = cents; };
+          }
+          function internal(Int marker) returns InternalPublicCoreType {
+            return InternalPublicCoreType { operations.marker = marker; };
+          }
         }
       }
     """)
@@ -1173,11 +1225,13 @@ suite "Module architecture":
       provides: {}
       adopts: []
     """)
-    writeFile(root / "api" / "PaymentRequest.eido", "class PaymentRequest { Money amount; }")
+    writeFile(root / "api" / "PaymentRequest.eido", "class PaymentRequest { behavior operations { Money amount; } }")
     writeFile(root / "api" / "PaymentApi.eido", """
       class PaymentApi {
-        function request(Money amount) returns PaymentRequest {
-          return PaymentRequest { amount = ref amount; };
+        behavior operations {
+          function request(Money amount) returns PaymentRequest {
+            return PaymentRequest { operations.amount = ref amount; };
+          }
         }
       }
     """)
@@ -1195,8 +1249,8 @@ suite "Module architecture":
     """)
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
-        var money = Money { cents = 42; };
-        return money.cents;
+        var money = Money { operations.cents = 42; };
+        return money.operations.cents;
       }
     """)
 
@@ -1235,15 +1289,17 @@ suite "Module architecture":
       provides: {}
       adopts: []
     """)
-    writeFile(root / "core" / "Money.eido", "class Money { Int cents; }")
-    writeFile(root / "core" / "Other.eido", "class Other { Int value; }")
+    writeFile(root / "core" / "Money.eido", "class Money { behavior operations { Int cents; } }")
+    writeFile(root / "core" / "Other.eido", "class Other { behavior operations { Int value; } }")
     writeFile(root / "core" / "CoreApi.eido", """
       class CoreApi {
-        function money(Int cents) returns Money {
-          return Money { cents = cents; };
-        }
-        function other(Int value) returns Other {
-          return Other { value = value; };
+        behavior operations {
+          function money(Int cents) returns Money {
+            return Money { operations.cents = cents; };
+          }
+          function other(Int value) returns Other {
+            return Other { operations.value = value; };
+          }
         }
       }
     """)
@@ -1261,11 +1317,13 @@ suite "Module architecture":
       provides: {}
       adopts: []
     """)
-    writeFile(root / "api" / "PaymentRequest.eido", "class PaymentRequest { Money amount; }")
+    writeFile(root / "api" / "PaymentRequest.eido", "class PaymentRequest { behavior operations { Money amount; } }")
     writeFile(root / "api" / "PaymentApi.eido", """
       class PaymentApi {
-        function request(Money amount) returns PaymentRequest {
-          return PaymentRequest { amount = ref amount; };
+        behavior operations {
+          function request(Money amount) returns PaymentRequest {
+            return PaymentRequest { operations.amount = ref amount; };
+          }
         }
       }
     """)
@@ -1283,7 +1341,7 @@ suite "Module architecture":
     """)
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
-        var other = Other { value = 42; };
+        var other = Other { operations.value = 42; };
         return other.value;
       }
     """)
@@ -1323,7 +1381,9 @@ suite "Module architecture":
     """)
     writeFile(root / "payments" / "Result.eido", """
       class Result {
-        function value() returns Int { return 42; }
+        behavior operations {
+          function value() returns Int { return 42; }
+        }
       }
     """)
 
@@ -1340,7 +1400,9 @@ suite "Module architecture":
     """)
     writeFile(root / "users" / "Result.eido", """
       class Result {
-        function value() returns Int { return 7; }
+        behavior operations {
+          function value() returns Int { return 7; }
+        }
       }
     """)
 
@@ -1357,7 +1419,7 @@ suite "Module architecture":
     """)
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
-        return Result.value();
+        return Result.operations.value();
       }
     """)
 
@@ -1462,7 +1524,9 @@ suite "Module architecture":
     """)
     writeFile(root / "payments" / "Result.eido", """
       class Result {
-        function value() returns Int { return 20; }
+        behavior operations {
+          function value() returns Int { return 20; }
+        }
       }
     """)
 
@@ -1479,7 +1543,9 @@ suite "Module architecture":
     """)
     writeFile(root / "users" / "Result.eido", """
       class Result {
-        function value() returns Int { return 22; }
+        behavior operations {
+          function value() returns Int { return 22; }
+        }
       }
     """)
 
@@ -1497,7 +1563,7 @@ suite "Module architecture":
     """)
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
-        return payments.Result.value() + users.Result.value();
+        return payments.Result.operations.value() + users.Result.operations.value();
       }
     """)
 
@@ -1536,7 +1602,9 @@ suite "Module architecture":
     """)
     writeFile(root / "payments" / "Factory.eido", """
       class Factory {
-        function value() returns Int { return 20; }
+        behavior operations {
+          function value() returns Int { return 20; }
+        }
       }
     """)
 
@@ -1553,7 +1621,9 @@ suite "Module architecture":
     """)
     writeFile(root / "users" / "Factory.eido", """
       class Factory {
-        function value() returns Int { return 22; }
+        behavior operations {
+          function value() returns Int { return 22; }
+        }
       }
     """)
 
@@ -1571,7 +1641,7 @@ suite "Module architecture":
     """)
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
-        return payments.Factory.value() + users.Factory.value();
+        return payments.Factory.operations.value() + users.Factory.operations.value();
       }
     """)
 
@@ -1608,7 +1678,9 @@ suite "Module architecture":
     """)
     writeFile(root / "payments" / "Result.eido", """
       class Result {
-        function remote() returns Int { return 1; }
+        behavior operations {
+          function remote() returns Int { return 1; }
+        }
       }
     """)
 
@@ -1626,12 +1698,12 @@ suite "Module architecture":
     """)
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
-        var outcome = Result { local = 42; };
-        return outcome.local;
+        var outcome = Result { operations.local = 42; };
+        return outcome.operations.local;
       }
     """)
     writeFile(root / "app" / "Result.eido", """
-      class Result { Int local; }
+      class Result { behavior operations { Int local; } }
     """)
 
     check checkModule(root).success
@@ -1784,11 +1856,13 @@ test "module interface contracts resolve self and propagate into provider implem
   """)
   writeFile(root / "PaymentImpl.eido", """
     class PaymentImpl implements PaymentService {
-      Int balance;
-      function available() returns Int { return self.balance; }
-      function pay(Int amount) returns Int {
-        set self.balance = self.balance - amount;
-        return self.balance;
+      behavior operations {
+        Int balance;
+        function available() returns Int { return self.operations.balance; }
+        function pay(Int amount) returns Int {
+          set self.operations.balance = self.operations.balance - amount;
+          return self.operations.balance;
+        }
       }
     }
   """)
@@ -1812,7 +1886,7 @@ test "module interface contracts resolve self and propagate into provider implem
     for child in ["left", "right"]:
       writeFile(root / child / "module.yaml", "module: " & child &
         "\nsources:\n  - Result.eido\n  - Secret.eido\nexports:\n  - Result\n")
-      writeFile(root / child / "Result.eido", "class Result { function value() returns Int { return 1; } }")
+      writeFile(root / child / "Result.eido", "class Result { behavior operations { function value() returns Int { return 1; } } }")
       writeFile(root / child / "Secret.eido", "class Secret {}")
     let manifest = root / "app" / "module.yaml"
     let appManifest = """
@@ -1829,8 +1903,8 @@ test "module interface contracts resolve self and propagate into provider implem
     writeFile(manifest, appManifest)
     let mainPath = root / "app" / "Main.eido"
     let otherPath = root / "app" / "Other.eido"
-    let mainSource = "import shop.left.Result;\nfunction main() returns Int { return Result.value(); }"
-    let otherSource = "import shop.right.Result;\nclass Other { function create() returns Result { return Result {}; } }"
+    let mainSource = "import shop.left.Result;\nfunction main() returns Int { return Result.operations.value(); }"
+    let otherSource = "import shop.right.Result;\nclass Other { behavior operations { function create() returns Result { return Result {}; } } }"
     writeFile(mainPath, mainSource)
     writeFile(otherPath, otherSource)
     check checkModule(root).success
@@ -1851,15 +1925,15 @@ test "module interface contracts resolve self and propagate into provider implem
     writeFile(mainPath, "import shop.left.Secret; function main() {}")
     rejectImport("cannot import")
     writeFile(mainPath, mainSource)
-    writeFile(otherPath, "import shop.left.Secret; class Other { function create() returns Secret { return Secret {}; } }")
+    writeFile(otherPath, "import shop.left.Secret; class Other { behavior operations { function create() returns Secret { return Secret {}; } } }")
     rejectImport("cannot import")
-    writeFile(otherPath, "import shop.left.Secret; class Other { function create() returns left.Secret { return left.Secret {}; } }")
+    writeFile(otherPath, "import shop.left.Secret; class Other { behavior operations { function create() returns left.Secret { return left.Secret {}; } } }")
     rejectImport("cannot import")
     writeFile(otherPath, otherSource)
     writeFile(manifest, appManifest.replace("        - left\n", ""))
     rejectImport("cannot import")
     writeFile(manifest, appManifest)
-    writeFile(otherPath, "class Other { function create() returns Result { return Result {}; } }")
+    writeFile(otherPath, "class Other { behavior operations { function create() returns Result { return Result {}; } } }")
     rejectImport("ambiguous type")
     writeFile(otherPath, otherSource)
     check checkModule(root).success
@@ -1872,9 +1946,9 @@ suite "Internal directory architecture":
     writeFile(root / "module.yaml", "module: app\nsources: [Main.eido]\nchildren:\n  child: { path: child }\n")
     writeFile(root / "Main.eido", "function main() {}")
     writeFile(root / "child" / "module.yaml", "module: child\nsources: [.]\n")
-    writeFile(root / "child" / "config" / "Config.eido", "class Config { function configure() { LayoutPolicy.select(\"Data\", \"Compact\"); } }")
-    writeFile(root / "child" / "config" / "Data.eido", "class Data { Int number; }")
-    writeFile(root / "child" / "config" / "Compact.eido", "layout Compact for Data { var shape = Layout.create(); shape.field(\"number\"); return shape; }")
+    writeFile(root / "child" / "config" / "Config.eido", "class Config { behavior operations { function configure() { LayoutPolicy.select(\"Data\", \"Compact\"); } } }")
+    writeFile(root / "child" / "config" / "Data.eido", "class Data { behavior operations { Int number; } }")
+    writeFile(root / "child" / "config" / "Compact.eido", "layout Compact for Data { var shape = Layout.operations.create(); shape.operations.field(\"number\"); return shape; }")
     writeFile(root / "child" / "Selection.eido", "child.Config.configure();")
     let denied = checkModule(root)
     check not denied.success
@@ -1889,16 +1963,16 @@ suite "Internal directory architecture":
       createDir(root / dir)
     writeFile(root / "module.yaml", "module: app\nsources: [.]\n")
     writeFile(root / "Main.eido", "function main() {}")
-    writeFile(root / "data/nested/Value.eido", "class Value { Int number; }")
-    writeFile(root / "logic/options/First.eido", "class First { function value() returns Int { return Second.value(); } }")
-    writeFile(root / "logic/results/Second.eido", "class Second { function value() returns Int { return 1; } }")
+    writeFile(root / "data/nested/Value.eido", "class Value { behavior operations { Int number; } }")
+    writeFile(root / "logic/options/First.eido", "class First { behavior operations { function value() returns Int { return Second.operations.value(); } } }")
+    writeFile(root / "logic/results/Second.eido", "class Second { behavior operations { function value() returns Int { return 1; } } }")
     check checkModule(root).success
-    writeFile(root / "logic/options/First.eido", "class First { function value() returns Int { var v = Value { number = 1; }; return v.number; } }")
+    writeFile(root / "logic/options/First.eido", "class First { behavior operations { function value() returns Int { var v = Value { operations.number = 1; }; return v.operations.number; } } }")
     let denied = checkModule(root)
     check not denied.success
     if not denied.success: check "data.Value" in denied.diagnostics[0].message
     writeFile(root / "module.yaml", "module: app\nsources: [.]\nadopts: [data.Value]\n")
-    writeFile(root / "other/Third.eido", "class Third { function value(Value v) returns Int { return v.number; } }")
+    writeFile(root / "other/Third.eido", "class Third { behavior operations { function value(Value v) returns Int { return v.operations.number; } } }")
     check checkModule(root).success
     writeFile(root / "module.yaml", "module: app\nsources: [.]\nadopts: [data.nested.Value]\n")
     check not checkModule(root).success
@@ -1908,19 +1982,19 @@ suite "Internal directory architecture":
     defer: removeDir(root)
     createDir(root / "shared")
     writeFile(root / "module.yaml", "module: app\nsources: [.]\nexports: [Factory]\n")
-    writeFile(root / "shared/Factory.eido", "class Factory { function value() returns Int { return 1; } }")
-    writeFile(root / "shared/Box.eido", "class Box<T> { T value; }")
+    writeFile(root / "shared/Factory.eido", "class Factory { behavior operations { function value() returns Int { return 1; } } }")
+    writeFile(root / "shared/Box.eido", "class Box<T> { behavior operations { T value; } }")
     for source in [
         "import app.Factory;\nfunction main() {}",
-        "function main() returns Int { return app.Factory.value(); }",
-        "function main() returns Int { return Factory.value(); }",
+        "function main() returns Int { return app.Factory.operations.value(); }",
+        "function main() returns Int { return Factory.operations.value(); }",
         "function main() returns Int { var b = Box<Int> { value = 1; }; return b.value; }"]:
       writeFile(root / "Main.eido", source)
       let denied = checkModule(root)
       check not denied.success
       if not denied.success: check "cross-directory access" in denied.diagnostics[0].message
     writeFile(root / "module.yaml", "module: app\nsources: [.]\nexports: [Factory]\nadopts: [shared.Factory, shared.Box]\n")
-    writeFile(root / "Main.eido", "import app.Factory;\nfunction main() returns Int { var b = Box<Int> { value = Factory.value(); }; return b.value; }")
+    writeFile(root / "Main.eido", "import app.Factory;\nfunction main() returns Int { var b = Box<Int> { value = Factory.operations.value(); }; return b.value; }")
     check checkModule(root).success
 
   test "root declarations, standalone functions and internal interfaces may be adopted":
@@ -1929,11 +2003,11 @@ suite "Internal directory architecture":
     createDir(root / "logic")
     createDir(root / "contract")
     writeFile(root / "module.yaml", "module: app\nsources: [.]\nadopts: [contract.Value, logic.helper]\n")
-    writeFile(root / "Root.eido", "class Root { function value() returns Int { return 7; } }")
+    writeFile(root / "Root.eido", "class Root { behavior operations { function value() returns Int { return 7; } } }")
     writeFile(root / "Main.eido", "function main() returns Int { return helper(); }")
     writeFile(root / "contract/Value.eido", "interface Value { function value() returns Int; }")
-    writeFile(root / "logic/Impl.eido", "class Impl implements Value { Int n; function value() returns Int { return self.n + Root.value(); } }")
-    writeFile(root / "logic/Functions.eido", "function helper() returns Int { var v = Impl { n = 1; }; return v.value(); }")
+    writeFile(root / "logic/Impl.eido", "class Impl implements Value { behavior operations { Int n; function value() returns Int { return self.operations.n + Root.operations.value(); } } }")
+    writeFile(root / "logic/Functions.eido", "function helper() returns Int { var v = Impl { operations.n = 1; }; return v.value(); }")
     let denied = checkModule(root)
     check not denied.success
     if not denied.success: check "adopts: Root" in denied.diagnostics[0].message
@@ -1945,9 +2019,9 @@ suite "Internal directory architecture":
     defer: removeDir(root)
     createDir(root / "data")
     writeFile(root / "module.yaml", "module: app\nsources: [.]\nadopts: [data.Factory]\n")
-    writeFile(root / "data/Value.eido", "class Value { Int number; }")
-    writeFile(root / "data/Factory.eido", "class Factory { function create() returns Value { return Value { number = 7; }; } }")
-    writeFile(root / "Main.eido", "function main() returns Int { var v = Factory.create(); return v.number; }")
+    writeFile(root / "data/Value.eido", "class Value { behavior operations { Int number; } }")
+    writeFile(root / "data/Factory.eido", "class Factory { behavior operations { function create() returns Value { return Value { operations.number = 7; }; } } }")
+    writeFile(root / "Main.eido", "function main() returns Int { var v = Factory.operations.create(); return v.operations.number; }")
     let denied = checkModule(root)
     check not denied.success
     if not denied.success: check "data.Value" in denied.diagnostics[0].message
@@ -1960,12 +2034,12 @@ suite "Internal directory architecture":
     createDir(root / "internal")
     createDir(root / "child")
     writeFile(root / "module.yaml", "module: app\nsources: [.]\nadopts: [internal.Secret]\nchildren:\n  child: { path: child }\n")
-    writeFile(root / "Main.eido", "function main() returns Int { return Secret.value(); }")
-    writeFile(root / "internal/Secret.eido", "class Secret { function value() returns Int { return 1; } }")
+    writeFile(root / "Main.eido", "function main() returns Int { return Secret.operations.value(); }")
+    writeFile(root / "internal/Secret.eido", "class Secret { behavior operations { function value() returns Int { return 1; } } }")
     writeFile(root / "child/module.yaml", "module: child\nsources: [.]\n")
-    writeFile(root / "child/Consumer.eido", "class Consumer { function value() returns Int { return app.Secret.value(); } }")
+    writeFile(root / "child/Consumer.eido", "class Consumer { behavior operations { function value() returns Int { return app.Secret.operations.value(); } } }")
     check not checkModule(root).success
-    writeFile(root / "child/Consumer.eido", "class Consumer { function value() returns Int { return 1; } }")
+    writeFile(root / "child/Consumer.eido", "class Consumer { behavior operations { function value() returns Int { return 1; } } }")
     check checkModule(root).success
 
   test "rejects unknown, misplaced and duplicate internal adoptions":
@@ -1973,7 +2047,7 @@ suite "Internal directory architecture":
     defer: removeDir(root)
     createDir(root / "data")
     writeFile(root / "Main.eido", "function main() {}")
-    writeFile(root / "data/Value.eido", "class Value { Int number; }")
+    writeFile(root / "data/Value.eido", "class Value { behavior operations { Int number; } }")
     for adoption in ["data.Missing", "wrong.Value", "Value", "data.Value, data.Value"]:
       writeFile(root / "module.yaml", "module: app\nsources: [.]\nadopts: [" & adoption & "]\n")
       check not checkModule(root).success

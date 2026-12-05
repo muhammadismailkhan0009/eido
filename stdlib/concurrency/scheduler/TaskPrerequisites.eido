@@ -1,3 +1,5 @@
 class TaskPrerequisites {
- function empty() returns TaskPrerequisite? { return none; }
+ behavior operations {
+  function empty() returns TaskPrerequisite? { return none; }
+ }
 }

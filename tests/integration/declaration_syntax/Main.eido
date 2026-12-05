@@ -1,9 +1,9 @@
 function main() returns Int {
-    var counter = Counter { value = 10; };
+    var counter = Counter { operations.value = 10; };
     var wrapped = wrap(5);
-    var result = add(2, 3) + counter.get(4);
+    var result = add(2, 3) + counter.operations.get(4);
     if wrapped exists {
-        set result = result + wrapped.value;
+        set result = result + wrapped.operations.value;
     }
     return result;
 }

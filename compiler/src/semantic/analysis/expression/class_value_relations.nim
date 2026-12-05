@@ -4,8 +4,7 @@
 ## an inline class payload. Binding that identity still requires copy or ref.
 proc isStorageIdentityRead*(source: astExpressions.Expr): bool =
   source.kind == astExpressions.ekMethodCall and
-    source.receiver.kind == astExpressions.ekIdentifier and
-    isConcreteStorageTypeName(source.receiver.name) and
+    isConcreteStorageTypeName(staticReceiverCandidate(source.receiver)) and
     source.methodName == "read"
 
 ## Reports whether a class graph can reach a Storage<T> ownership capability.

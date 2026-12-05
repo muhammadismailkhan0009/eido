@@ -2,6 +2,6 @@ function transform(Int x) returns Int {
     return x * 10;
 }
 function slowTransform(Int x) returns Int {
-    if (Execution.sleep(2) != 0) { return -1; }
+    if (Execution.operations.sleep(2) != 0) { return -1; }
     return x * 10;
 }

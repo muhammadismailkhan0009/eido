@@ -1,1 +1,1 @@
-class ReceiveResult<T> { Int status; T? value; }
+class ReceiveResult<T> { behavior operations { Int status; T? value; } }

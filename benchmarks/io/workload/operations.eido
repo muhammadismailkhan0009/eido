@@ -1,16 +1,16 @@
 function copyFile(String source) returns Int {
-    var group = ResourceGroups.create();
-    var opened = Files.open(source, FileOptions.readOnly(), group);
+    var group = ResourceGroups.operations.create();
+    var opened = Files.operations.open(source, FileOptions.operations.readOnly(), group);
     var destination = source + ".out";
-    var created = Files.open(destination, FileOptions.createOrTruncate(), group);
+    var created = Files.operations.open(destination, FileOptions.operations.createOrTruncate(), group);
     var count = -10000000;
-    if opened.handle exists {
-        if created.handle exists {
-            var scratch = Storage<Byte>.allocate(65536);
-            var result = Streams.copyTo(opened.handle.reader(), created.handle.writer(), scratch);
-            Storage<Byte>.release(scratch);
-            if (result.status == 0 and result.bytesRead == 1048576 and result.bytesWritten == 1048576) {
-                set count = result.bytesWritten + 0;
+    if opened.operations.handle exists {
+        if created.operations.handle exists {
+            var scratch = Storage<Byte>.memory.allocate(65536);
+            var result = Streams.operations.copyTo(opened.operations.handle.reader(), created.operations.handle.writer(), scratch);
+            Storage<Byte>.memory.release(scratch);
+            if (result.operations.status == 0 and result.operations.bytesRead == 1048576 and result.operations.bytesWritten == 1048576) {
+                set count = result.operations.bytesWritten + 0;
             }
         }
     }

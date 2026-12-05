@@ -1,21 +1,23 @@
 class BenchTask implements TaskBody<Int> {
- String mode; AtomicInt total; Mutex mutex; Int iterations;
- function run() returns TaskResult<Int> {
-  if (self.mode == "sleep") {
-   if (Execution.sleep(10) != 0) { return TaskResults<Int>.cancelled(); }
-  }
-  var i = 0; var sum = 0;
-  while (i < self.iterations) {
-   if (self.mode == "yield") {
-    if (Execution.yield() != 0) { return TaskResults<Int>.cancelled(); }
+ behavior operations {
+  String mode; AtomicInt total; Mutex mutex; Int iterations;
+  function run() returns TaskResult<Int> {
+   if (self.operations.mode == "sleep") {
+    if (Execution.operations.sleep(10) != 0) { return TaskResults<Int>.operations.cancelled(); }
    }
-   if (self.mode == "contention1" or self.mode == "contention4") {
-    if (self.mutex.lock() != 0) { return TaskResults<Int>.failed(4); }
-    self.total.store(self.total.load() + 1); self.mutex.unlock();
-   } else { set sum = sum + benchDirect(i) + 1; }
-   set i = i + 1;
+   var i = 0; var sum = 0;
+   while (i < self.operations.iterations) {
+    if (self.operations.mode == "yield") {
+     if (Execution.operations.yield() != 0) { return TaskResults<Int>.operations.cancelled(); }
+    }
+    if (self.operations.mode == "contention1" or self.operations.mode == "contention4") {
+     if (self.operations.mutex.lock() != 0) { return TaskResults<Int>.operations.failed(4); }
+     self.operations.total.store(self.operations.total.load() + 1); self.operations.mutex.unlock();
+    } else { set sum = sum + benchDirect(i) + 1; }
+    set i = i + 1;
+   }
+   self.operations.total.fetchAdd(sum);
+   return TaskResults<Int>.operations.success(i);
   }
-  self.total.fetchAdd(sum);
-  return TaskResults<Int>.success(i);
  }
 }

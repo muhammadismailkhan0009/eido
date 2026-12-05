@@ -28,7 +28,7 @@ suite "Class member call parsing":
     # Given
     let source = """
       function main() {
-        account.inspect();
+        account.operations.inspect();
       }
     """
 

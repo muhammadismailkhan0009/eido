@@ -1,30 +1,30 @@
 // Optional and callable type notation, lowered to existing core type trees.
 function main() {
-    while (MacroHost.next()) {
-        if (MacroHost.registration()) {
-            var optional = Grammar.sequence(Grammar.literal("Maybe"),
-                Grammar.sequence(Grammar.literal("["),
-                    Grammar.sequence(Grammar.typeReference("type"), Grammar.literal("]"))));
-            Grammar.typeProduction("optional", optional);
-            var parameters = Grammar.sequence(Grammar.literal("["),
-                Grammar.sequence(Grammar.optional(Grammar.separated(
-                    Grammar.typeReference("parameter"), Grammar.literal(","))), Grammar.literal("]")));
-            var resultType = Grammar.sequence(Grammar.literal("=>"), Grammar.typeReference("result"));
-            Grammar.typeProduction("callable", Grammar.sequence(Grammar.literal("Callable"),
-                Grammar.sequence(parameters, Grammar.optional(resultType))));
-            MacroHost.finishRegistration();
+    while (MacroHost.operations.next()) {
+        if (MacroHost.operations.registration()) {
+            var optional = Grammar.operations.sequence(Grammar.operations.literal("Maybe"),
+                Grammar.operations.sequence(Grammar.operations.literal("["),
+                    Grammar.operations.sequence(Grammar.operations.typeReference("type"), Grammar.operations.literal("]"))));
+            Grammar.operations.typeProduction("optional", optional);
+            var parameters = Grammar.operations.sequence(Grammar.operations.literal("["),
+                Grammar.operations.sequence(Grammar.operations.optional(Grammar.operations.separated(
+                    Grammar.operations.typeReference("parameter"), Grammar.operations.literal(","))), Grammar.operations.literal("]")));
+            var resultType = Grammar.operations.sequence(Grammar.operations.literal("=>"), Grammar.operations.typeReference("result"));
+            Grammar.operations.typeProduction("callable", Grammar.operations.sequence(Grammar.operations.literal("Callable"),
+                Grammar.operations.sequence(parameters, Grammar.operations.optional(resultType))));
+            MacroHost.operations.finishRegistration();
         } else {
-            if (MacroHost.expanding("optional")) {
-                MacroHost.finishTypeExpansion(Syntax.optionalType(Syntax.captureAt("type", 0)));
+            if (MacroHost.operations.expanding("optional")) {
+                MacroHost.operations.finishTypeExpansion(Syntax.operations.optionalType(Syntax.operations.captureAt("type", 0)));
             } else {
-                var signature = Syntax.functionType();
-                for (var i = 0; i < Syntax.captureCount("parameter"); set i = i + 1) {
-                    set signature = Syntax.functionParameter(signature, Syntax.captureAt("parameter", i));
+                var signature = Syntax.operations.functionType();
+                for (var i = 0; i < Syntax.operations.captureCount("parameter"); set i = i + 1) {
+                    set signature = Syntax.operations.functionParameter(signature, Syntax.operations.captureAt("parameter", i));
                 }
-                if (Syntax.captureCount("result") == 1) {
-                    set signature = Syntax.functionResult(signature, Syntax.captureAt("result", 0));
+                if (Syntax.operations.captureCount("result") == 1) {
+                    set signature = Syntax.operations.functionResult(signature, Syntax.operations.captureAt("result", 0));
                 }
-                MacroHost.finishTypeExpansion(signature);
+                MacroHost.operations.finishTypeExpansion(signature);
             }
         }
     }

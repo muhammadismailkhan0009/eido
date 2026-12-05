@@ -471,12 +471,18 @@ proc eido_native_method_Syntax_withEnsure*(declaration, condition: int64): int64
 proc eido_native_method_Syntax_classDeclaration*(name: int64): int64 =
   appendNode(%*{"kind": "classDeclaration", "name": nodeIndex(name)})
 
-proc eido_native_method_Syntax_withField*(declaration, name, typ: int64): int64 =
-  appendNode(%*{"kind": "withField", "declaration": nodeIndex(declaration),
-    "name": nodeIndex(name), "type": nodeIndex(typ)})
+proc eido_native_method_Syntax_withBehavior*(declaration: int64, name: string): int64 =
+  appendNode(%*{"kind": "withBehavior", "declaration": nodeIndex(declaration), "name": name})
 
-proc eido_native_method_Syntax_withMethod*(declaration, meth: int64): int64 =
-  appendNode(%*{"kind": "withMethod", "declaration": nodeIndex(declaration), "method": nodeIndex(meth)})
+proc eido_native_method_Syntax_withBehaviorUse*(declaration: int64, name, dependency: string): int64 =
+  appendNode(%*{"kind": "withBehaviorUse", "declaration": nodeIndex(declaration), "name": name, "dependency": dependency})
+
+proc eido_native_method_Syntax_withField*(declaration: int64, behaviorName: string, name, typ: int64): int64 =
+  appendNode(%*{"kind": "withField", "declaration": nodeIndex(declaration),
+    "behaviorName": behaviorName, "name": nodeIndex(name), "type": nodeIndex(typ)})
+
+proc eido_native_method_Syntax_withMethod*(declaration: int64, behaviorName: string, meth: int64): int64 =
+  appendNode(%*{"kind": "withMethod", "declaration": nodeIndex(declaration), "behaviorName": behaviorName, "method": nodeIndex(meth)})
 
 proc eido_native_method_Syntax_withInterface*(declaration, typ: int64): int64 =
   appendNode(%*{"kind": "withInterface", "declaration": nodeIndex(declaration), "type": nodeIndex(typ)})

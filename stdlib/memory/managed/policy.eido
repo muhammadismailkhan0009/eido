@@ -1,25 +1,25 @@
 // Standard managed-memory policy. This is an ordinary selectable Eido memory policy.
 // It binds policy-neutral compiler events to the runtime methods in this module.
 function main() {
-    MemoryPolicy.contextEnter("ManagedGcRuntime.contextEnter");
-    MemoryPolicy.contextLeave("ManagedGcRuntime.contextLeave");
-    MemoryPolicy.contextSuspend("ManagedGcRuntime.contextSuspend");
-    MemoryPolicy.contextResume("ManagedGcRuntime.contextResume");
-    MemoryPolicy.concurrentExecution(true);
-    MemoryPolicy.parallelBindings(true);
-    MemoryPolicy.collectionRequested("MemoryRuntime.memoryCollectionRequested");
-    MemoryPolicy.bindingAddressEnter("MemoryRuntime.memoryAddressEnter");
-    MemoryPolicy.bindingEnter("MemoryRuntime.memoryValueEnter");
-    MemoryPolicy.bindingWrite("MemoryRuntime.memoryValueUpdate");
-    MemoryPolicy.bindingLeave("MemoryRuntime.memoryValueLeave");
-    MemoryPolicy.typeMetadata("MemoryRuntime.memoryTypeRegister");
-    MemoryPolicy.fieldMetadata("MemoryRuntime.memoryTypeSetField");
-    MemoryPolicy.objectAcquire("MemoryRuntime.memoryObjectAllocate");
-    MemoryPolicy.temporaryEnter("MemoryRuntime.memoryTemporaryEnter");
-    MemoryPolicy.temporaryLeave("MemoryRuntime.memoryTemporaryLeave");
-    MemoryPolicy.executionBoundary("MemoryRuntime.memoryExecutionBoundary");
-    MemoryPolicy.invariantEnter("MemoryRuntime.memoryObjectInvariantEnter");
-    MemoryPolicy.invariantLeave("MemoryRuntime.memoryObjectInvariantLeave");
-    MemoryPolicy.invariantClear("MemoryRuntime.memoryObjectInvariantClear");
-    MemoryPolicy.programExit("MemoryRuntime.memoryShutdown");
+    MemoryPolicy.operations.contextEnter("ManagedGcRuntime.contextEnter");
+    MemoryPolicy.operations.contextLeave("ManagedGcRuntime.contextLeave");
+    MemoryPolicy.operations.contextSuspend("ManagedGcRuntime.contextSuspend");
+    MemoryPolicy.operations.contextResume("ManagedGcRuntime.contextResume");
+    MemoryPolicy.operations.concurrentExecution(true);
+    MemoryPolicy.operations.parallelBindings(true);
+    MemoryPolicy.operations.collectionRequested("MemoryRuntime.memoryCollectionRequested");
+    MemoryPolicy.operations.bindingAddressEnter("MemoryRuntime.memoryAddressEnter");
+    MemoryPolicy.operations.bindingEnter("MemoryRuntime.memoryValueEnter");
+    MemoryPolicy.operations.bindingWrite("MemoryRuntime.memoryValueUpdate");
+    MemoryPolicy.operations.bindingLeave("MemoryRuntime.memoryValueLeave");
+    MemoryPolicy.operations.typeMetadata("MemoryRuntime.memoryTypeRegister");
+    MemoryPolicy.operations.fieldMetadata("MemoryRuntime.memoryTypeSetField");
+    MemoryPolicy.operations.objectAcquire("MemoryRuntime.memoryObjectAllocate");
+    MemoryPolicy.operations.temporaryEnter("MemoryRuntime.memoryTemporaryEnter");
+    MemoryPolicy.operations.temporaryLeave("MemoryRuntime.memoryTemporaryLeave");
+    MemoryPolicy.operations.executionBoundary("MemoryRuntime.memoryExecutionBoundary");
+    MemoryPolicy.operations.invariantEnter("MemoryRuntime.memoryObjectInvariantEnter");
+    MemoryPolicy.operations.invariantLeave("MemoryRuntime.memoryObjectInvariantLeave");
+    MemoryPolicy.operations.invariantClear("MemoryRuntime.memoryObjectInvariantClear");
+    MemoryPolicy.operations.programExit("MemoryRuntime.memoryShutdown");
 }

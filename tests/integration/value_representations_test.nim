@@ -42,18 +42,18 @@ suite "Value representations":
     check "does not support" in result.diagnostics[0].message
   test "mixed nominal integer types and unbound opaque arithmetic are rejected":
     for source in [
-        "function main() returns Int { var a = Convert<Int, UInt3>.exact(1); var b = Convert<Int, UInt6>.exact(1); var c = a + b; return 0; }",
-        "function main() returns Int { var a = Bits<Float3>.fromBits(1); var b = a + a; return 0; }"]:
+        "function main() returns Int { var a = Convert<Int, UInt3>.operations.exact(1); var b = Convert<Int, UInt6>.operations.exact(1); var c = a + b; return 0; }",
+        "function main() returns Int { var a = Bits<Float3>.operations.fromBits(1); var b = a + a; return 0; }"]:
       check not checkProject(withMain(source)).success
   test "checked arithmetic overflow traps":
-    let result = runProject(withMain("function main() returns Int { var a = Convert<Int, UInt6>.exact(63); var b = Convert<Int, UInt6>.exact(1); var c = a + b; return Convert<UInt6, Int>.exact(c); }"))
+    let result = runProject(withMain("function main() returns Int { var a = Convert<Int, UInt6>.operations.exact(63); var b = Convert<Int, UInt6>.operations.exact(1); var c = a + b; return Convert<UInt6, Int>.operations.exact(c); }"))
     check result.exitCode != 0
   test "raw bit writes cannot cross logical capacity":
-    let result = runProject(withMain("function main() returns Int { var raw = Storage<Byte>.allocateBits(3); Storage<Byte>.writeBit(raw, 3, true); return 0; }"))
+    let result = runProject(withMain("function main() returns Int { var raw = Storage<Byte>.memory.allocateBits(3); Storage<Byte>.memory.writeBit(raw, 3, true); return 0; }"))
     check result.exitCode != 0
 
   test "wide opaque values cannot silently truncate to the Int carrier":
-    let result = checkProject(withMain("function main() returns Int { var v = Bits<Wide130>.fromBits(1); return Bits<Wide130>.toBits(v); }"))
+    let result = checkProject(withMain("function main() returns Int { var v = Bits<Wide130>.operations.fromBits(1); return Bits<Wide130>.operations.toBits(v); }"))
     check not result.success
   test "duplicate custom conversions fail even without a call":
     var project = loadModuleProject(fixture, ptExecutable)

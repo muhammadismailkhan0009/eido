@@ -2,26 +2,26 @@ function makeOperation(Int offset) returns Operation {
     return addAdapter [offset];
 }
 function nextValue() returns Int {
-    return Counter.next();
+    return Counter.operations.next();
 }
 function makeTask(Int value, Int other) returns TaskResult<Int> {
-    if (Execution.sleep(2) != 0) {
-        return TaskResults<Int>.cancelled();
+    if (Execution.operations.sleep(2) != 0) {
+        return TaskResults<Int>.operations.cancelled();
     }
-    return TaskResults<Int>.success(value * 10 + other + 5);
+    return TaskResults<Int>.operations.success(value * 10 + other + 5);
 }
 function useOperation(Operation operation) returns Int {
     return operation.apply(10) + operation.apply(20);
 }
 
 function readCounter(Counter counter) returns Int {
-    return counter.value;
+    return counter.operations.value;
 }
 function runCounter(Counter counter) returns TaskResult<Int> {
-    if (Execution.sleep(2) != 0) {
-        return TaskResults<Int>.cancelled();
+    if (Execution.operations.sleep(2) != 0) {
+        return TaskResults<Int>.operations.cancelled();
     }
-    return TaskResults<Int>.success(counter.value);
+    return TaskResults<Int>.operations.success(counter.operations.value);
 }
 function captureCounter(Counter counter) returns Operation {
     return taskAdapter [readCounter(counter), ref counter];
@@ -31,7 +31,7 @@ function copyCounter(Counter counter) returns Operation {
 }
 
 function zeroTask() returns TaskResult<Int> {
-    return TaskResults<Int>.success(7);
+    return TaskResults<Int>.operations.success(7);
 }
 function byteValue(Byte value) returns Int {
     return 1;
@@ -41,12 +41,12 @@ function subtract(Int first, Int second) returns Int {
 }
 
 function recordValue(Int value) {
-    Counter.record(value);
+    Counter.operations.record(value);
 }
 function performEffect(Effect action) returns Int {
     action.run();
     action.run();
-    return Counter.count;
+    return Counter.operations.count;
 }
 
 // Invoke the contract-bearing operation only at arguments permitted by
@@ -59,7 +59,7 @@ function calculate(Int a, Int b) returns Int {
     return a * 10 + b;
 }
 function slowCalculate(Int value) returns Int {
-    if (Execution.sleep(2) != 0) {
+    if (Execution.operations.sleep(2) != 0) {
         return -1;
     }
     return value + 5;

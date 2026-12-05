@@ -1,6 +1,8 @@
 class Events {
-    function create(Bool initiallySignalled) returns Event {
+    behavior operations {
+        function create(Bool initiallySignalled) returns Event {
 
-        return ManualEvent { signalled = initiallySignalled; generation = 0; closed = false; };
+            return ManualEvent { operations.signalled = initiallySignalled; operations.generation = 0; operations.closed = false; };
+        }
     }
 }

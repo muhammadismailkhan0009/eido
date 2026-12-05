@@ -1,10 +1,12 @@
 // Immutable ID list, independent from the scope's completion record chain.
 class TaskDependencyId implements TaskDependencyCursor {
- Int identity;
- TaskDependencyId? next;
- function taskId() returns Int { return self.identity; }
- function nextDependency() returns TaskDependencyCursor? {
-  if self.next exists { return self.next; }
-  return none;
+ behavior operations {
+  Int identity;
+  TaskDependencyId? next;
+  function taskId() returns Int { return self.operations.identity; }
+  function nextDependency() returns TaskDependencyCursor? {
+   if self.operations.next exists { return self.operations.next; }
+   return none;
+  }
  }
 }

@@ -4,20 +4,22 @@ import eido.stdlib.storage.Storage;
 import eido.stdlib.io.IoResult;
 import eido.stdlib.io.Streams;
 class WriteTextBody implements ResourceBody<IoResult> {
-    String path;
-    String value;
-    FileOptions options;
-    function run(ResourceGroup group) returns IoResult {
-        var opened = Files.open(self.path, self.options, group);
-        if opened.handle exists {
-            var count = NativeFiles.textLength(self.value);
-            var data = Storage<Byte>.allocate(count);
-            var copied = NativeFiles.copyText(self.value, Storage<Byte>.address(data), count);
-            var status = IoResult { status = 0; bytesTransferred = 0; };
-            if (copied >= 0) { set status = Streams.writeAll(opened.handle.writer(), data); } else { set status = IoResult { status = copied; bytesTransferred = 0; }; }
-            Storage<Byte>.release(data);
-            return status;
+    behavior operations {
+        String path;
+        String value;
+        FileOptions options;
+        function run(ResourceGroup group) returns IoResult {
+            var opened = Files.operations.open(self.operations.path, self.operations.options, group);
+            if opened.operations.handle exists {
+                var count = NativeFiles.operations.textLength(self.operations.value);
+                var data = Storage<Byte>.memory.allocate(count);
+                var copied = NativeFiles.operations.copyText(self.operations.value, Storage<Byte>.memory.address(data), count);
+                var status = IoResult { operations.status = 0; operations.bytesTransferred = 0; };
+                if (copied >= 0) { set status = Streams.operations.writeAll(opened.operations.handle.writer(), data); } else { set status = IoResult { operations.status = copied; operations.bytesTransferred = 0; }; }
+                Storage<Byte>.memory.release(data);
+                return status;
+            }
+            return IoResult { operations.status = opened.operations.status; operations.bytesTransferred = 0; };
         }
-        return IoResult { status = opened.status; bytesTransferred = 0; };
     }
 }

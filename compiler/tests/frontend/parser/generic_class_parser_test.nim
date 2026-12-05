@@ -7,12 +7,16 @@ suite "Generic class parsing":
     # Given
     let source = """
       class Pair<A, B> {
-        A first;
-        B second;
+        behavior operations {
+          A first;
+          B second;
+        }
       }
 
       class Holder {
-        Pair<String, Int> pair;
+        behavior operations {
+          Pair<String, Int> pair;
+        }
       }
 
       function main() {}
@@ -34,14 +38,14 @@ suite "Generic class parsing":
   test "parses nested generic class construction":
     # Given
     let source = """
-      class Box<T> { T value; }
-      class Pair<A, B> { A first; B second; }
+      class Box<T> { behavior operations { T value; } }
+      class Pair<A, B> { behavior operations { A first; B second; } }
 
       function main() {
         var value = Box<Pair<String, Int>> {
-          value = Pair<String, Int> {
-            first = "age";
-            second = 42;
+          operations.value = Pair<String, Int> {
+            operations.first = "age";
+            operations.second = 42;
           };
         };
       }
@@ -62,14 +66,16 @@ suite "Generic class parsing":
     # Given
     let source = """
       class Box<T> {
-        function create(T value) returns Box<T> {
-          return Box<T> { value = value; };
+        behavior operations {
+          function create(T value) returns Box<T> {
+            return Box<T> { operations.value = value; };
+          }
+          T value;
         }
-        T value;
       }
 
       function main() {
-        var box = Box<Int>.create(42);
+        var box = Box<Int>.operations.create(42);
       }
     """
 

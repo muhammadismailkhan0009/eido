@@ -3,69 +3,71 @@
 // This phase describes program structure only. It does not select roots,
 // collectors, allocation policy, reference-count behavior, or safepoints.
 class MemoryMetadataBuilder {
-    function describeType(Int type) {
-        var offset = 0;
-        var requiredAlignment = 1;
-        var fieldIndex = 0;
+    behavior operations {
+        function describeType(Int type) {
+            var offset = 0;
+            var requiredAlignment = 1;
+            var fieldIndex = 0;
 
-        while (fieldIndex < TypeInfo.fieldCount(type)) {
-            var field = TypeInfo.fieldAt(type, fieldIndex);
-            var fieldType = FieldInfo.typeOf(field);
-            var fieldAlignment = StorageInfo.alignmentOf(fieldType);
+            while (fieldIndex < TypeInfo.operations.fieldCount(type)) {
+                var field = TypeInfo.operations.fieldAt(type, fieldIndex);
+                var fieldType = FieldInfo.operations.typeOf(field);
+                var fieldAlignment = StorageInfo.operations.alignmentOf(fieldType);
 
-            set offset = Layout.alignUp(offset, fieldAlignment);
-            MemoryMetadata.field(type, field, offset);
+                set offset = Layout.operations.alignUp(offset, fieldAlignment);
+                MemoryMetadata.operations.field(type, field, offset);
 
-            if (TypeInfo.isIdentity(fieldType)) {
-                MemoryMetadata.identityField(type, field);
+                if (TypeInfo.operations.isIdentity(fieldType)) {
+                    MemoryMetadata.operations.identityField(type, field);
+                }
+
+                set offset = offset + StorageInfo.operations.sizeOf(fieldType);
+                if (fieldAlignment > requiredAlignment) {
+                    set requiredAlignment = fieldAlignment;
+                }
+                set fieldIndex = fieldIndex + 1;
             }
 
-            set offset = offset + StorageInfo.sizeOf(fieldType);
-            if (fieldAlignment > requiredAlignment) {
-                set requiredAlignment = fieldAlignment;
+            if (offset == 0) { set offset = 1; }
+            MemoryMetadata.operations.recordLayout(
+                type,
+                Layout.operations.alignUp(offset, requiredAlignment),
+                requiredAlignment
+            );
+        }
+
+        function describeCallable(Int callable) {
+            var parameterIndex = 0;
+            while (parameterIndex < CallableInfo.operations.parameterCount(callable)) {
+                var parameter = CallableInfo.operations.parameterAt(callable, parameterIndex);
+                if (TypeInfo.operations.isIdentity(ValueInfo.operations.typeOf(parameter))) {
+                    MemoryMetadata.operations.identityValue(callable, parameter);
+                }
+                set parameterIndex = parameterIndex + 1;
             }
-            set fieldIndex = fieldIndex + 1;
-        }
 
-        if (offset == 0) { set offset = 1; }
-        MemoryMetadata.recordLayout(
-            type,
-            Layout.alignUp(offset, requiredAlignment),
-            requiredAlignment
-        );
-    }
-
-    function describeCallable(Int callable) {
-        var parameterIndex = 0;
-        while (parameterIndex < CallableInfo.parameterCount(callable)) {
-            var parameter = CallableInfo.parameterAt(callable, parameterIndex);
-            if (TypeInfo.isIdentity(ValueInfo.typeOf(parameter))) {
-                MemoryMetadata.identityValue(callable, parameter);
+            var localIndex = 0;
+            while (localIndex < CallableInfo.operations.localCount(callable)) {
+                var local = CallableInfo.operations.localAt(callable, localIndex);
+                if (TypeInfo.operations.isIdentity(ValueInfo.operations.typeOf(local))) {
+                    MemoryMetadata.operations.identityValue(callable, local);
+                }
+                set localIndex = localIndex + 1;
             }
-            set parameterIndex = parameterIndex + 1;
         }
 
-        var localIndex = 0;
-        while (localIndex < CallableInfo.localCount(callable)) {
-            var local = CallableInfo.localAt(callable, localIndex);
-            if (TypeInfo.isIdentity(ValueInfo.typeOf(local))) {
-                MemoryMetadata.identityValue(callable, local);
+        function build() {
+            var typeIndex = 0;
+            while (typeIndex < Compiler.operations.typeCount()) {
+                MemoryMetadataBuilder.operations.describeType(Compiler.operations.typeAt(typeIndex));
+                set typeIndex = typeIndex + 1;
             }
-            set localIndex = localIndex + 1;
-        }
-    }
 
-    function build() {
-        var typeIndex = 0;
-        while (typeIndex < Compiler.typeCount()) {
-            MemoryMetadataBuilder.describeType(Compiler.typeAt(typeIndex));
-            set typeIndex = typeIndex + 1;
-        }
-
-        var callableIndex = 0;
-        while (callableIndex < Compiler.callableCount()) {
-            MemoryMetadataBuilder.describeCallable(Compiler.callableAt(callableIndex));
-            set callableIndex = callableIndex + 1;
+            var callableIndex = 0;
+            while (callableIndex < Compiler.operations.callableCount()) {
+                MemoryMetadataBuilder.operations.describeCallable(Compiler.operations.callableAt(callableIndex));
+                set callableIndex = callableIndex + 1;
+            }
         }
     }
 }

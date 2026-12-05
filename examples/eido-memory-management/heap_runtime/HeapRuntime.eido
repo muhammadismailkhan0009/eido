@@ -1,25 +1,27 @@
 // Internal process runtime. The managed HeapState stored here is a permanent
 // precise root because it is class-owned managed state.
 class HeapRuntime {
-    HeapState HeapRuntime.state = HeapState.create(4096);
+    behavior operations {
+        HeapState HeapRuntime.state = HeapState.operations.create(4096);
 
-    function allocate(Int bytes, Int alignment) returns MemoryBlock {
-        return HeapRuntime.state.allocate(bytes, alignment);
-    }
+        function allocate(Int bytes, Int alignment) returns MemoryBlock {
+            return HeapRuntime.operations.state.operations.allocate(bytes, alignment);
+        }
 
-    function allocateInt(Int value) returns MemoryBlock {
-        return HeapRuntime.state.allocateInt(value);
-    }
+        function allocateInt(Int value) returns MemoryBlock {
+            return HeapRuntime.operations.state.operations.allocateInt(value);
+        }
 
-    function stats() returns MemoryStats {
-        return HeapRuntime.state.stats();
-    }
+        function stats() returns MemoryStats {
+            return HeapRuntime.operations.state.operations.stats();
+        }
 
-    function reset() {
-        HeapRuntime.state.reset();
-    }
+        function reset() {
+            HeapRuntime.operations.state.operations.reset();
+        }
 
-    function shutdown() {
-        HeapRuntime.state.release();
+        function shutdown() {
+            HeapRuntime.operations.state.operations.release();
+        }
     }
 }

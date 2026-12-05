@@ -1,4 +1,7 @@
 // Public field-handle inspection API available to memory-policy modules.
 class FieldInfo {
-    native function typeOf(Int field) returns Int;
+    behavior operations {
+        native function behaviorName(Int field) returns String;
+        native function typeOf(Int field) returns Int;
+    }
 }

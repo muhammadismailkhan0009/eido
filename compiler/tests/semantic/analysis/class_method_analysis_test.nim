@@ -14,10 +14,12 @@ suite "Class method semantics":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function remaining(Int amount) returns Int {
-          return self.balance - amount;
+          function remaining(Int amount) returns Int {
+            return self.operations.balance - amount;
+          }
         }
       }
 
@@ -44,8 +46,10 @@ suite "Class method semantics":
     # Given
     let source = """
       class Account {
-        function value() returns Int { return 1; }
-        function value(Int amount) returns Int { return amount; }
+        behavior operations {
+          function value() returns Int { return 1; }
+          function value(Int amount) returns Int { return amount; }
+        }
       }
 
       function main() {}
@@ -59,10 +63,12 @@ suite "Class method semantics":
     # Given
     let source = """
       class Account {
-        Int amount;
+        behavior operations {
+          Int amount;
 
-        function withdraw(Int amount) returns Int {
-          return amount;
+          function withdraw(Int amount) returns Int {
+            return amount;
+          }
         }
       }
 
@@ -77,11 +83,13 @@ suite "Class method semantics":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function inspect() returns Int {
-          var balance = 1;
-          return self.balance;
+          function inspect() returns Int {
+            var balance = 1;
+            return self.operations.balance;
+          }
         }
       }
 
@@ -96,9 +104,11 @@ suite "Class method semantics":
     # Given
     let source = """
       class Account {
-        function inspect(Int amount) returns Int {
-          var amount = 1;
-          return amount;
+        behavior operations {
+          function inspect(Int amount) returns Int {
+            var amount = 1;
+            return amount;
+          }
         }
       }
 
@@ -113,12 +123,14 @@ suite "Class method semantics":
     # Given
     let source = """
       class Account {
-        function inspect() returns Int {
-          var value = 1;
-          if (true) {
-            var value = 2;
+        behavior operations {
+          function inspect() returns Int {
+            var value = 1;
+            if (true) {
+              var value = 2;
+            }
+            return value;
           }
-          return value;
         }
       }
 
@@ -133,12 +145,14 @@ suite "Class method semantics":
     # Given
     let source = """
       class Calculator {
-        function add(Int left, Int right) returns Int {
-          return left + right;
-        }
+        behavior operations {
+          function add(Int left, Int right) returns Int {
+            return left + right;
+          }
 
-        function subtract(Int left, Int right) returns Int {
-          return left - right;
+          function subtract(Int left, Int right) returns Int {
+            return left - right;
+          }
         }
       }
 

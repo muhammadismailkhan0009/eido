@@ -11,10 +11,12 @@ suite "Interface conformance":
       }
 
       class Number implements Value {
-        Int stored;
+        behavior operations {
+          Int stored;
 
-        function value() returns Int {
-          return self.stored;
+          function value() returns Int {
+            return self.operations.stored;
+          }
         }
       }
 
@@ -29,7 +31,9 @@ suite "Interface conformance":
         }
 
         class Number implements Value {
-          Int stored;
+          behavior operations {
+            Int stored;
+          }
         }
 
         function main() {}
@@ -43,8 +47,10 @@ suite "Interface conformance":
         }
 
         class Number implements Value {
-          function value() returns Int {
-            return 42;
+          behavior operations {
+            function value() returns Int {
+              return 42;
+            }
           }
         }
 
@@ -59,10 +65,12 @@ suite "Interface conformance":
         }
 
         class Number implements Value {
-          Int stored;
+          behavior operations {
+            Int stored;
 
-          function value() returns Int {
-            return self.stored;
+            function value() returns Int {
+              return self.operations.stored;
+            }
           }
         }
 
@@ -81,8 +89,10 @@ suite "Interface conformance":
         }
 
         class Impl implements Child {
-          function child() returns Int {
-            return 1;
+          behavior operations {
+            function child() returns Int {
+              return 1;
+            }
           }
         }
 
@@ -97,19 +107,21 @@ suite "Interface conformance":
       }
 
       class Impl implements Value {
-        Int stored;
+        behavior operations {
+          Int stored;
 
-        function value() returns Int {
-          return self.stored;
-        }
+          function value() returns Int {
+            return self.operations.stored;
+          }
 
-        function create() returns Value {
-          return Impl { stored = 42; };
+          function create() returns Value {
+            return Impl { operations.stored = 42; };
+          }
         }
       }
 
       function main() returns Int {
-        var item = Impl.create();
+        var item = Impl.operations.create();
         return item.value();
       }
     """)
@@ -131,13 +143,15 @@ suite "Interface conformance":
       }
 
       class BankAccount implements Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function withdraw(Int amount) returns Int {
-          require { amount <= self.balance; }
-          set self.balance = self.balance - amount;
-          return self.balance;
-          ensure { result == self.balance; }
+          function withdraw(Int amount) returns Int {
+            require { amount <= self.operations.balance; }
+            set self.operations.balance = self.operations.balance - amount;
+            return self.operations.balance;
+            ensure { result == self.operations.balance; }
+          }
         }
       }
 
@@ -161,8 +175,10 @@ suite "Interface conformance":
       interface Right extends Base {}
 
       class Both implements Left, Right {
-        Int stored;
-        function value() returns Int { return self.stored; }
+        behavior operations {
+          Int stored;
+          function value() returns Int { return self.operations.stored; }
+        }
       }
       function main() {}
     """)
@@ -177,8 +193,10 @@ suite "Interface conformance":
         interface Right { function value() returns Int; }
 
         class Both implements Left, Right {
-          Int stored;
-          function value() returns Int { return self.stored; }
+          behavior operations {
+            Int stored;
+            function value() returns Int { return self.operations.stored; }
+          }
         }
         function main() {}
       """)
@@ -193,8 +211,10 @@ suite "Interface conformance":
       }
 
       class Impl implements Child {
-        Int stored;
-        function value() returns Int { return self.stored; }
+        behavior operations {
+          Int stored;
+          function value() returns Int { return self.operations.stored; }
+        }
       }
       function main() {}
     """)
@@ -216,11 +236,13 @@ suite "Interface conformance":
       }
 
       class Impl implements Account {
-        Int balance;
-        function available() returns Int { return self.balance; }
-        function withdraw(Int amount) returns Int {
-          set self.balance = self.balance - amount;
-          return self.balance;
+        behavior operations {
+          Int balance;
+          function available() returns Int { return self.operations.balance; }
+          function withdraw(Int amount) returns Int {
+            set self.operations.balance = self.operations.balance - amount;
+            return self.operations.balance;
+          }
         }
       }
       function main() {}
@@ -237,14 +259,16 @@ suite "Interface conformance":
         }
 
         class Impl implements Account {
-          Int balance;
-          function available() returns Int {
-            set self.balance = self.balance + 1;
-            return self.balance;
-          }
-          function withdraw(Int amount) returns Int {
-            set self.balance = self.balance - amount;
-            return self.balance;
+          behavior operations {
+            Int balance;
+            function available() returns Int {
+              set self.operations.balance = self.operations.balance + 1;
+              return self.operations.balance;
+            }
+            function withdraw(Int amount) returns Int {
+              set self.operations.balance = self.operations.balance - amount;
+              return self.operations.balance;
+            }
           }
         }
         function main() {}

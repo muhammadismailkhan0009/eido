@@ -1,14 +1,16 @@
 /// Portable concurrency statuses.
 class TaskStatus {
-    function success() returns Int { return 0; }
-    function failed() returns Int { return -1; }
-    function cancelled() returns Int { return -2; }
-    function timedOut() returns Int { return -3; }
-    function rejected() returns Int { return -4; }
-    function closed() returns Int { return -5; }
-    function wouldBlock() returns Int { return -6; }
-    function invalid() returns Int { return -7; }
-    function broken() returns Int { return -8; }
-    function unsupported() returns Int { return -9; }
-    function busy() returns Int { return -10; }
+    behavior operations {
+        function success() returns Int { return 0; }
+        function failed() returns Int { return -1; }
+        function cancelled() returns Int { return -2; }
+        function timedOut() returns Int { return -3; }
+        function rejected() returns Int { return -4; }
+        function closed() returns Int { return -5; }
+        function wouldBlock() returns Int { return -6; }
+        function invalid() returns Int { return -7; }
+        function broken() returns Int { return -8; }
+        function unsupported() returns Int { return -9; }
+        function busy() returns Int { return -10; }
+    }
 }

@@ -1,5 +1,7 @@
 class AtomicInts {
-    function create(Int initial) returns AtomicInt {
-        return StorageAtomicInt.create(initial);
+    behavior operations {
+        function create(Int initial) returns AtomicInt {
+            return StorageAtomicInt.operations.create(initial);
+        }
     }
 }

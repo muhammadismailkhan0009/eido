@@ -5,16 +5,16 @@ import support/compiler_test_support
 suite "Layout declaration parsing":
   test "parses multiple named layouts for one class and preserves Eido bodies":
     let parsed = parseSource("""
-      class Family { String father; String mother; }
+      class Family { behavior operations { String father; String mother; } }
       layout Compact for Family {
-        var shape = Layout.create();
-        shape.field("father");
-        shape.field("mother");
+        var shape = Layout.operations.create();
+        shape.operations.field("father");
+        shape.operations.field("mother");
         return shape;
       }
       layout Aligned for Family {
-        var shape = Layout.create();
-        shape.align(16);
+        var shape = Layout.operations.create();
+        shape.operations.align(16);
         return shape;
       }
       function main() {}
@@ -30,11 +30,11 @@ suite "Layout declaration parsing":
 
   test "parses a generic layout declaration":
     let parsed = parseSource("""
-      class Pair<A, B> { A first; B second; }
+      class Pair<A, B> { behavior operations { A first; B second; } }
       layout Reverse<T, U> for Pair<T, U> {
-        var shape = Layout.create();
-        shape.field("second");
-        shape.field("first");
+        var shape = Layout.operations.create();
+        shape.operations.field("second");
+        shape.operations.field("first");
         return shape;
       }
     """)
@@ -49,7 +49,7 @@ suite "Layout declaration parsing":
       discard parseSource("""
         class Family {}
         layout Missing for Family {
-          var shape = Layout.create();
+          var shape = Layout.operations.create();
         }
       """)
 

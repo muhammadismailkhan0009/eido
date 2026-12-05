@@ -1,5 +1,7 @@
 // Internal primitive blocking operation; no managed payload crosses the ABI.
 class NativeIoJobs {
- native function run(Int handle);
- native function cancel(Int handle) returns Bool;
+ behavior operations {
+  native function run(Int handle);
+  native function cancel(Int handle) returns Bool;
+ }
 }

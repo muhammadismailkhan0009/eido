@@ -1,7 +1,9 @@
 // Private generic memory-metadata sink consumed by the compiler after the phase exits.
 class MemoryMetadata {
-    native function field(Int ownerType, Int field, Int offset);
-    native function identityField(Int ownerType, Int field);
-    native function recordLayout(Int type, Int size, Int alignment);
-    native function identityValue(Int callable, Int value);
+    behavior operations {
+        native function field(Int ownerType, Int field, Int offset);
+        native function identityField(Int ownerType, Int field);
+        native function recordLayout(Int type, Int size, Int alignment);
+        native function identityValue(Int callable, Int value);
+    }
 }

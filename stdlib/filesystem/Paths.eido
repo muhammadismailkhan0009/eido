@@ -1,15 +1,17 @@
 class Paths {
-    function join(String path, String other) returns String { return NativeFiles.pathLexical(path, other, 0); }
-    function parent(String path) returns String { return NativeFiles.pathLexical(path, "", 1); }
-    function filename(String path) returns String { return NativeFiles.pathLexical(path, "", 2); }
-    function extension(String path) returns String { return NativeFiles.pathLexical(path, "", 3); }
-    function normalizeLexical(String path) returns String { return NativeFiles.pathLexical(path, "", 4); }
-    function isAbsolute(String path) returns Bool { return NativeFiles.pathAbsolute(path); }
-    function resolve(String path, Bool canonical) returns PathResult {
-        var handle = NativeFiles.resolvePath(path, canonical);
-        if (handle < 0) { return PathResult { status = handle; value = ""; }; }
-        return PathResult { status = 0; value = NativeFiles.takeText(handle); };
+    behavior operations {
+        function join(String path, String other) returns String { return NativeFiles.operations.pathLexical(path, other, 0); }
+        function parent(String path) returns String { return NativeFiles.operations.pathLexical(path, "", 1); }
+        function filename(String path) returns String { return NativeFiles.operations.pathLexical(path, "", 2); }
+        function extension(String path) returns String { return NativeFiles.operations.pathLexical(path, "", 3); }
+        function normalizeLexical(String path) returns String { return NativeFiles.operations.pathLexical(path, "", 4); }
+        function isAbsolute(String path) returns Bool { return NativeFiles.operations.pathAbsolute(path); }
+        function resolve(String path, Bool canonical) returns PathResult {
+            var handle = NativeFiles.operations.resolvePath(path, canonical);
+            if (handle < 0) { return PathResult { operations.status = handle; operations.value = ""; }; }
+            return PathResult { operations.status = 0; operations.value = NativeFiles.operations.takeText(handle); };
+        }
+        function absolute(String path) returns PathResult { return Paths.operations.resolve(path, false); }
+        function canonicalize(String path) returns PathResult { return Paths.operations.resolve(path, true); }
     }
-    function absolute(String path) returns PathResult { return Paths.resolve(path, false); }
-    function canonicalize(String path) returns PathResult { return Paths.resolve(path, true); }
 }

@@ -1,1 +1,1 @@
-class Payload { Int value; String text; }
+class Payload { behavior operations { Int value; String text; } }

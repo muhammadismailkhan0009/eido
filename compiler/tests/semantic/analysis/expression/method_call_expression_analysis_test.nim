@@ -14,16 +14,18 @@ suite "Instance method call semantics":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function remaining(Int amount) returns Int {
-          return self.balance - amount;
+          function remaining(Int amount) returns Int {
+            return self.operations.balance - amount;
+          }
         }
       }
 
       function main() {
-        var account = Account { balance = 100; };
-        var value = account.remaining(20);
+        var account = Account { operations.balance = 100; };
+        var value = account.operations.remaining(20);
       }
     """
 
@@ -45,15 +47,17 @@ suite "Instance method call semantics":
     # Given
     let source = """
       class Marker {
-        Bool active;
-        function inspect() {
-          var current = self.active;
+        behavior operations {
+          Bool active;
+          function inspect() {
+            var current = self.operations.active;
+          }
         }
       }
 
       function main() {
-        var marker = Marker { active = true; };
-        marker.inspect();
+        var marker = Marker { operations.active = true; };
+        marker.operations.inspect();
       }
     """
 
@@ -69,15 +73,17 @@ suite "Instance method call semantics":
     # Given
     let source = """
       class Marker {
-        Bool active;
-        function inspect() {
-          var current = self.active;
+        behavior operations {
+          Bool active;
+          function inspect() {
+            var current = self.operations.active;
+          }
         }
       }
 
       function main() {
-        var marker = Marker { active = true; };
-        var value = marker.inspect();
+        var marker = Marker { operations.active = true; };
+        var value = marker.operations.inspect();
       }
     """
 
@@ -97,7 +103,7 @@ suite "Instance method call semantics":
     let primitive = """
       function main() {
         var value = 10;
-        value.inspect();
+        value.operations.inspect();
       }
     """
 
@@ -111,28 +117,32 @@ suite "Instance method call semantics":
     # Given
     let wrongArity = """
       class Account {
-        Int balance;
-        function remaining(Int amount) returns Int {
-          return self.balance - amount;
+        behavior operations {
+          Int balance;
+          function remaining(Int amount) returns Int {
+            return self.operations.balance - amount;
+          }
         }
       }
 
       function main() {
-        var account = Account { balance = 100; };
-        var value = account.remaining();
+        var account = Account { operations.balance = 100; };
+        var value = account.operations.remaining();
       }
     """
     let wrongType = """
       class Account {
-        Int balance;
-        function remaining(Int amount) returns Int {
-          return self.balance - amount;
+        behavior operations {
+          Int balance;
+          function remaining(Int amount) returns Int {
+            return self.operations.balance - amount;
+          }
         }
       }
 
       function main() {
-        var account = Account { balance = 100; };
-        var value = account.remaining(true);
+        var account = Account { operations.balance = 100; };
+        var value = account.operations.remaining(true);
       }
     """
 
@@ -146,18 +156,22 @@ suite "Instance method call semantics":
     # Given
     let source = """
       class Holder {
-        Account account;
+        behavior operations {
+          Account account;
 
-        function read() returns Int {
-          return self.account.value();
+          function read() returns Int {
+            return self.operations.account.operations.value();
+          }
         }
       }
 
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function value() returns Int {
-          return self.balance;
+          function value() returns Int {
+            return self.operations.balance;
+          }
         }
       }
 

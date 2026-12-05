@@ -2,91 +2,93 @@
 // addresses. Open addressing keeps validation O(1) on average, rather than
 // scanning all managed allocations during tracing/recounting.
 class ManagedIdentityIndex {
-    Storage<Int> ManagedIdentityIndex.keys = Storage<Int>.allocate(64);
-    Int ManagedIdentityIndex.capacity = 64;
-    Int ManagedIdentityIndex.used = 0;
+    behavior operations {
+        Storage<Int> ManagedIdentityIndex.keys = Storage<Int>.memory.allocate(64);
+        Int ManagedIdentityIndex.capacity = 64;
+        Int ManagedIdentityIndex.used = 0;
 
-    function hash(Int identity, Int count) returns Int {
-        var shifted = identity / Storage<Int>.alignment();
-        var mixed = shifted + shifted / 4096 + shifted / 65536;
-        return mixed - (mixed / count) * count;
-    }
-    function next(Int slot, Int count) returns Int {
-        var following = slot + 1;
-        if (following == count) { return 0; }
-        return following;
-    }
-    function insertInto(Storage<Int> keys, Int count, Int identity) {
-        var slot = ManagedIdentityIndex.hash(identity, count);
-        while (Storage<Int>.read(keys, slot) != 0) {
-            set slot = ManagedIdentityIndex.next(slot, count);
+        function hash(Int identity, Int count) returns Int {
+            var shifted = identity / Storage<Int>.memory.alignment();
+            var mixed = shifted + shifted / 4096 + shifted / 65536;
+            return mixed - (mixed / count) * count;
         }
-        Storage<Int>.write(keys, slot, identity);
-    }
-    function grow() {
-        var newCapacity = ManagedIdentityIndex.capacity * 2;
-        var newKeys = Storage<Int>.allocate(newCapacity);
-        var index = 0;
-        while (index < ManagedIdentityIndex.capacity) {
-            var value = Storage<Int>.read(ManagedIdentityIndex.keys, index);
-            if (value != 0) {
-                ManagedIdentityIndex.insertInto(newKeys, newCapacity, value);
+        function next(Int slot, Int count) returns Int {
+            var following = slot + 1;
+            if (following == count) { return 0; }
+            return following;
+        }
+        function insertInto(Storage<Int> keys, Int count, Int identity) {
+            var slot = ManagedIdentityIndex.operations.hash(identity, count);
+            while (Storage<Int>.memory.read(keys, slot) != 0) {
+                set slot = ManagedIdentityIndex.operations.next(slot, count);
             }
-            set index = index + 1;
+            Storage<Int>.memory.write(keys, slot, identity);
         }
-        Storage<Int>.release(ManagedIdentityIndex.keys);
-        set ManagedIdentityIndex.keys = newKeys;
-        set ManagedIdentityIndex.capacity = newCapacity;
-    }
-    function add(Int identity) {
-        if ((ManagedIdentityIndex.used + 1) * 2 >= ManagedIdentityIndex.capacity) {
-            ManagedIdentityIndex.grow();
-        }
-        ManagedIdentityIndex.insertInto(ManagedIdentityIndex.keys, ManagedIdentityIndex.capacity, identity);
-        set ManagedIdentityIndex.used = ManagedIdentityIndex.used + 1;
-    }
-    function contains(Int identity) returns Bool {
-        if (identity == 0) { return false; }
-        var slot = ManagedIdentityIndex.hash(identity, ManagedIdentityIndex.capacity);
-        var probes = 0;
-        while (probes < ManagedIdentityIndex.capacity) {
-            var found = Storage<Int>.read(ManagedIdentityIndex.keys, slot);
-            if (found == identity) { return true; }
-            if (found == 0) { return false; }
-            set slot = ManagedIdentityIndex.next(slot, ManagedIdentityIndex.capacity);
-            set probes = probes + 1;
-        }
-        return false;
-    }
-    function remove(Int identity) {
-        var slot = ManagedIdentityIndex.hash(identity, ManagedIdentityIndex.capacity);
-        var probes = 0;
-        while (probes < ManagedIdentityIndex.capacity) {
-            var found = Storage<Int>.read(ManagedIdentityIndex.keys, slot);
-            if (found == 0) { return; }
-            if (found == identity) {
-                Storage<Int>.write(ManagedIdentityIndex.keys, slot, 0);
-                set ManagedIdentityIndex.used = ManagedIdentityIndex.used - 1;
-                // Reinsert the remainder of the probe cluster. This avoids
-                // tombstones and keeps lookup bounded after repeated frees.
-                set slot = ManagedIdentityIndex.next(slot, ManagedIdentityIndex.capacity);
-                while (Storage<Int>.read(ManagedIdentityIndex.keys, slot) != 0) {
-                    var displaced = Storage<Int>.read(ManagedIdentityIndex.keys, slot);
-                    Storage<Int>.write(ManagedIdentityIndex.keys, slot, 0);
-                    ManagedIdentityIndex.insertInto(ManagedIdentityIndex.keys, ManagedIdentityIndex.capacity, displaced);
-                    set slot = ManagedIdentityIndex.next(slot, ManagedIdentityIndex.capacity);
+        function grow() {
+            var newCapacity = ManagedIdentityIndex.operations.capacity * 2;
+            var newKeys = Storage<Int>.memory.allocate(newCapacity);
+            var index = 0;
+            while (index < ManagedIdentityIndex.operations.capacity) {
+                var value = Storage<Int>.memory.read(ManagedIdentityIndex.operations.keys, index);
+                if (value != 0) {
+                    ManagedIdentityIndex.operations.insertInto(newKeys, newCapacity, value);
                 }
-                return;
+                set index = index + 1;
             }
-            set slot = ManagedIdentityIndex.next(slot, ManagedIdentityIndex.capacity);
-            set probes = probes + 1;
+            Storage<Int>.memory.release(ManagedIdentityIndex.operations.keys);
+            set ManagedIdentityIndex.operations.keys = newKeys;
+            set ManagedIdentityIndex.operations.capacity = newCapacity;
         }
-    }
-    function reset() {
-        NativeMemoryLocal.zeroBytes(Storage<Int>.address(ManagedIdentityIndex.keys), ManagedIdentityIndex.capacity * 8);
-        set ManagedIdentityIndex.used = 0;
-    }
-    function shutdown() {
-        Storage<Int>.release(ManagedIdentityIndex.keys);
+        function add(Int identity) {
+            if ((ManagedIdentityIndex.operations.used + 1) * 2 >= ManagedIdentityIndex.operations.capacity) {
+                ManagedIdentityIndex.operations.grow();
+            }
+            ManagedIdentityIndex.operations.insertInto(ManagedIdentityIndex.operations.keys, ManagedIdentityIndex.operations.capacity, identity);
+            set ManagedIdentityIndex.operations.used = ManagedIdentityIndex.operations.used + 1;
+        }
+        function contains(Int identity) returns Bool {
+            if (identity == 0) { return false; }
+            var slot = ManagedIdentityIndex.operations.hash(identity, ManagedIdentityIndex.operations.capacity);
+            var probes = 0;
+            while (probes < ManagedIdentityIndex.operations.capacity) {
+                var found = Storage<Int>.memory.read(ManagedIdentityIndex.operations.keys, slot);
+                if (found == identity) { return true; }
+                if (found == 0) { return false; }
+                set slot = ManagedIdentityIndex.operations.next(slot, ManagedIdentityIndex.operations.capacity);
+                set probes = probes + 1;
+            }
+            return false;
+        }
+        function remove(Int identity) {
+            var slot = ManagedIdentityIndex.operations.hash(identity, ManagedIdentityIndex.operations.capacity);
+            var probes = 0;
+            while (probes < ManagedIdentityIndex.operations.capacity) {
+                var found = Storage<Int>.memory.read(ManagedIdentityIndex.operations.keys, slot);
+                if (found == 0) { return; }
+                if (found == identity) {
+                    Storage<Int>.memory.write(ManagedIdentityIndex.operations.keys, slot, 0);
+                    set ManagedIdentityIndex.operations.used = ManagedIdentityIndex.operations.used - 1;
+                    // Reinsert the remainder of the probe cluster. This avoids
+                    // tombstones and keeps lookup bounded after repeated frees.
+                    set slot = ManagedIdentityIndex.operations.next(slot, ManagedIdentityIndex.operations.capacity);
+                    while (Storage<Int>.memory.read(ManagedIdentityIndex.operations.keys, slot) != 0) {
+                        var displaced = Storage<Int>.memory.read(ManagedIdentityIndex.operations.keys, slot);
+                        Storage<Int>.memory.write(ManagedIdentityIndex.operations.keys, slot, 0);
+                        ManagedIdentityIndex.operations.insertInto(ManagedIdentityIndex.operations.keys, ManagedIdentityIndex.operations.capacity, displaced);
+                        set slot = ManagedIdentityIndex.operations.next(slot, ManagedIdentityIndex.operations.capacity);
+                    }
+                    return;
+                }
+                set slot = ManagedIdentityIndex.operations.next(slot, ManagedIdentityIndex.operations.capacity);
+                set probes = probes + 1;
+            }
+        }
+        function reset() {
+            NativeMemoryLocal.operations.zeroBytes(Storage<Int>.memory.address(ManagedIdentityIndex.operations.keys), ManagedIdentityIndex.operations.capacity * 8);
+            set ManagedIdentityIndex.operations.used = 0;
+        }
+        function shutdown() {
+            Storage<Int>.memory.release(ManagedIdentityIndex.operations.keys);
+        }
     }
 }

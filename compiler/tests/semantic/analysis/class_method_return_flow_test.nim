@@ -5,17 +5,19 @@ suite "Class-valued method return flow":
   test "allows bare binding from a detached method result":
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function snapshot() returns Account {
-          var detached = copy self;
-          return detached;
+          function snapshot() returns Account {
+            var detached = copy self;
+            return detached;
+          }
         }
       }
 
       function main() {
-        var account = Account { balance = 100; };
-        var snapshot = account.snapshot();
+        var account = Account { operations.balance = 100; };
+        var snapshot = account.operations.snapshot();
       }
     """
 
@@ -24,27 +26,31 @@ suite "Class-valued method return flow":
   test "rejects copy/ref around method results":
     let copied = """
       class Account {
-        Int balance;
-        function snapshot() returns Account {
-          var detached = copy self;
-          return detached;
+        behavior operations {
+          Int balance;
+          function snapshot() returns Account {
+            var detached = copy self;
+            return detached;
+          }
         }
       }
       function main() {
-        var account = Account { balance = 100; };
+        var account = Account { operations.balance = 100; };
         var snapshot = copy account.snapshot();
       }
     """
     let aliased = """
       class Account {
-        Int balance;
-        function snapshot() returns Account {
-          var detached = copy self;
-          return detached;
+        behavior operations {
+          Int balance;
+          function snapshot() returns Account {
+            var detached = copy self;
+            return detached;
+          }
         }
       }
       function main() {
-        var account = Account { balance = 100; };
+        var account = Account { operations.balance = 100; };
         var snapshot = ref account.snapshot();
       }
     """

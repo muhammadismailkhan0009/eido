@@ -38,7 +38,7 @@ suite "Generic interface module integration":
     """)
     writeFile(root / "Main.eido", """
       function main() returns Int {
-        var pair = Factory.create(42, true);
+        var pair = Factory.operations.create(42, true);
         if (pair.second()) { return pair.first(); }
         return 0;
       }
@@ -63,16 +63,20 @@ suite "Generic interface module integration":
     """)
     writeFile(root / "implementation" / "InternalPair.eido", """
       class InternalPair implements Pair<Int, Bool> {
-        Int left;
-        Bool right;
-        function first() returns Int { return self.left; }
-        function second() returns Bool { return self.right; }
+        behavior operations {
+          Int left;
+          Bool right;
+          function first() returns Int { return self.operations.left; }
+          function second() returns Bool { return self.operations.right; }
+        }
       }
     """)
     writeFile(root / "implementation" / "Factory.eido", """
       class Factory {
-        function create(Int left, Bool right) returns Pair<Int, Bool> {
-          return InternalPair { left = left; right = right; };
+        behavior operations {
+          function create(Int left, Bool right) returns Pair<Int, Bool> {
+            return InternalPair { operations.left = left; operations.right = right; };
+          }
         }
       }
     """)
@@ -140,10 +144,12 @@ suite "Generic interface module integration":
     """)
     writeFile(root / "implementation" / "Impl.eido", """
       class Invalid implements Pair<Int, Bool> {
-        Int stored;
-        Bool enabled;
-        function first() returns Int { return self.stored; }
-        function second() returns Bool { return self.enabled; }
+        behavior operations {
+          Int stored;
+          Bool enabled;
+          function first() returns Int { return self.operations.stored; }
+          function second() returns Bool { return self.operations.enabled; }
+        }
       }
     """)
 

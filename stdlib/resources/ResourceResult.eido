@@ -1,6 +1,8 @@
 /// Normal body result plus independent cleanup status.
 class ResourceResult<T> {
-    T value;
-    Int cleanupStatus;
-    invariant { self.cleanupStatus <= 0; }
+    invariant { self.operations.cleanupStatus <= 0; }
+    behavior operations {
+        T value;
+        Int cleanupStatus;
+    }
 }

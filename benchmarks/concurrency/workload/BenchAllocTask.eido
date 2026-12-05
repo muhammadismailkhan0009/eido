@@ -1,16 +1,18 @@
 class BenchAllocTask implements TaskBody<Int> {
- AtomicInt total;
- Int iterations;
- function run() returns TaskResult<Int> {
-  var i = 0;
-  var sum = 0;
-  var count = self.iterations + 0;
-  while (i < count) {
-   var object = BenchPayload { value = i; };
-   set sum = sum + object.value;
-   set i = i + 1;
+ behavior operations {
+  AtomicInt total;
+  Int iterations;
+  function run() returns TaskResult<Int> {
+   var i = 0;
+   var sum = 0;
+   var count = self.operations.iterations + 0;
+   while (i < count) {
+    var object = BenchPayload { operations.value = i; };
+    set sum = sum + object.operations.value;
+    set i = i + 1;
+   }
+   self.operations.total.fetchAdd(sum);
+   return TaskResults<Int>.operations.success(sum);
   }
-  self.total.fetchAdd(sum);
-  return TaskResults<Int>.success(sum);
  }
 }

@@ -1,12 +1,14 @@
 class CpsNestedScope implements ScopeBody<Int> {
- Int count;
- function run(TaskScope scope) returns TaskResult<Int> {
-  var i = 0;
-  while (i < self.count) {
-   var child = Tasks<Int>.start(scope, CpsSleeping { value = i; }, TaskOptions.defaults());
-   if (child.status != 0) { return TaskResults<Int>.failed(31); }
-   set i = i + 1;
+ behavior operations {
+  Int count;
+  function run(TaskScope scope) returns TaskResult<Int> {
+   var i = 0;
+   while (i < self.operations.count) {
+    var child = Tasks<Int>.operations.start(scope, CpsSleeping { operations.value = i; }, TaskOptions.operations.defaults());
+    if (child.operations.status != 0) { return TaskResults<Int>.operations.failed(31); }
+    set i = i + 1;
+   }
+   return TaskResults<Int>.operations.success(self.operations.count);
   }
-  return TaskResults<Int>.success(self.count);
  }
 }

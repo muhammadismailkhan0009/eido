@@ -5,17 +5,19 @@ suite "Self receiver execution":
   test "reads and mutates own field through self":
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function withdraw(Int amount) returns Int {
-          set self.balance = self.balance - amount;
-          return self.balance;
+          function withdraw(Int amount) returns Int {
+            set self.operations.balance = self.operations.balance - amount;
+            return self.operations.balance;
+          }
         }
       }
 
       function main() returns Int {
-        var account = Account { balance = 100; };
-        return account.withdraw(30);
+        var account = Account { operations.balance = 100; };
+        return account.operations.withdraw(30);
       }
     """
 
@@ -26,19 +28,21 @@ suite "Self receiver execution":
   test "calls another method on the current instance through self":
     let source = """
       class Account {
-        Int balance;
-        function value() returns Int {
-          return self.balance;
-        }
+        behavior operations {
+          Int balance;
+          function value() returns Int {
+            return self.operations.balance;
+          }
 
-        function inspect() returns Int {
-          return self.value();
+          function inspect() returns Int {
+            return self.operations.value();
+          }
         }
       }
 
       function main() returns Int {
-        var account = Account { balance = 42; };
-        return account.inspect();
+        var account = Account { operations.balance = 42; };
+        return account.operations.inspect();
       }
     """
 
@@ -49,19 +53,21 @@ suite "Self receiver execution":
   test "self method remains distinct from same named top level function":
     let source = """
       class Account {
-        Int code;
-        function value() returns Int { return self.code; }
+        behavior operations {
+          Int code;
+          function value() returns Int { return self.operations.code; }
 
-        function inspect() returns Int {
-          return self.value();
+          function inspect() returns Int {
+            return self.operations.value();
+          }
         }
       }
 
       function value() returns Int { return 99; }
 
       function main() returns Int {
-        var account = Account { code = 1; };
-        return account.inspect();
+        var account = Account { operations.code = 1; };
+        return account.operations.inspect();
       }
     """
 
@@ -73,9 +79,11 @@ suite "Self receiver rejection":
   test "rejects unqualified own field access":
     let source = """
       class Account {
-        Int balance;
-        function value() returns Int {
-          return balance;
+        behavior operations {
+          Int balance;
+          function value() returns Int {
+            return balance;
+          }
         }
       }
       function main() {}
@@ -85,10 +93,10 @@ suite "Self receiver rejection":
       discard analyzeSource(source)
   test "rejects self outside an instance method":
     let source = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
 
       function main() returns Int {
-        var account = Account { balance = 1; };
+        var account = Account { operations.balance = 1; };
         return self.balance;
       }
     """
@@ -100,19 +108,21 @@ suite "Self receiver call separation":
   test "bare same named call remains a top level function call":
     let source = """
       class Account {
-        Int marker;
-        function value() returns Int { return 1; }
+        behavior operations {
+          Int marker;
+          function value() returns Int { return 1; }
 
-        function inspect() returns Int {
-          return value() + (self.marker - self.marker);
+          function inspect() returns Int {
+            return value() + (self.operations.marker - self.operations.marker);
+          }
         }
       }
 
       function value() returns Int { return 99; }
 
       function main() returns Int {
-        var account = Account { marker = 1; };
-        return account.inspect();
+        var account = Account { operations.marker = 1; };
+        return account.operations.inspect();
       }
     """
 

@@ -1,17 +1,20 @@
+import eido.stdlib.concurrency.Maps;
 class DependencyScope implements ScopeBody<Int> {
- Int input; Int policy;
- function run(TaskScope scope) returns TaskResult<Int> {
-  var options = TaskOptions.defaults(); options.setPolicy(self.policy);
-  var source = Tasks<Int>.start(scope, ConstantTask { value = self.input; }, options);
-  if source.task exists {
-   var doubled = Maps<Int, Int>.map(scope, source.task, DoubleMapper { factor = 2; }, options);
-   if doubled.task exists {
-    var combined = Combinations<Int, Int, Int>.combine(scope, source.task, doubled.task, SumCombiner { offset = 0; }, options);
-    if combined.task exists {
-     if (combined.task.waitFor(5000) == 0) { return combined.task.result(); }
+ behavior operations {
+  Int input; Int policy;
+  function run(TaskScope scope) returns TaskResult<Int> {
+   var options = TaskOptions.operations.defaults(); options.operations.setPolicy(self.operations.policy);
+   var source = Tasks<Int>.operations.start(scope, ConstantTask { operations.value = self.operations.input; }, options);
+   if source.operations.task exists {
+    var doubled = Maps<Int, Int>.operations.map(scope, source.operations.task, DoubleMapper { operations.factor = 2; }, options);
+    if doubled.operations.task exists {
+     var combined = Combinations<Int, Int, Int>.operations.combine(scope, source.operations.task, doubled.operations.task, SumCombiner { operations.offset = 0; }, options);
+     if combined.operations.task exists {
+      if (combined.operations.task.waitFor(5000) == 0) { return combined.operations.task.result(); }
+     }
     }
    }
+   return TaskResults<Int>.operations.failed(12);
   }
-  return TaskResults<Int>.failed(12);
  }
 }

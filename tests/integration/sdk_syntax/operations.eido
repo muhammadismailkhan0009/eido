@@ -3,6 +3,6 @@ function plusOne(Int x) returns Int { return x + 1; }
 function apply(Callable[Int] => Int callback, Int x) returns Int { return callback(x); }
 function optionalCallback() returns Maybe[Callable[Int] => Int] { return twice; }
 function slow(Int x) returns Int {
-    if (Execution.sleep(2) != 0) { return -1; }
+    if (Execution.operations.sleep(2) != 0) { return -1; }
     return x + 5;
 }

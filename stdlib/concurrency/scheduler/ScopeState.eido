@@ -1,64 +1,66 @@
 class ScopeState implements TaskScope {
- function absent() returns ScopeState? { return none; }
+ behavior operations {
+  function absent() returns ScopeState? { return none; }
 
- Int identity; Int owner; RuntimeState runtime; Int active; Int limit;
- Bool cancelled; Bool closing; Bool failed; Int failure; ScopeState? parent; WorkItem? parentTask;
- TaskDependency? tasks;
- function id() returns Int { return self.identity; }
- function activeTasks() returns Int {
-  NativeScheduler.acquire(); var count = self.active; NativeScheduler.release(); return count;
- }
- function cancellation() returns Bool {
-  if (self.cancelled) { return true; }
-  var parentItem = self.parentTask;
-  if parentItem exists { if (parentItem.isCancellationRequested()) { return true; } }
-  var ancestor = ref self.parent;
-  if ancestor exists { return ancestor.cancellation(); }
-  return false;
- }
- function isCancellationRequested() returns Bool {
-  NativeScheduler.acquire(); var value = self.cancellation(); NativeScheduler.release(); return value;
- }
- function cancel() { NativeScheduler.acquire(); self.putCancelled(true); NativeScheduler.release(); }
- function putClosing(Bool value) { set self.closing = value; }
- function putCancelled(Bool value) { set self.cancelled = value; NativeScheduler.notifyChange(); }
- function putFailure(Int value) { set self.failure = value; set self.failed = true; }
- // All dependency records are scope-local and accessed with the scheduler lock.
- function findTask(Int taskId) returns TaskDependency? {
-  var node = ref self.tasks;
-  while (true) {
-   var present = false;
-   if node exists { set present = true;
-    if (node.identity == taskId) { return TaskValues<TaskDependency>.present(node); }
-    set node = ref node.next;
+  Int identity; Int owner; RuntimeState runtime; Int active; Int limit;
+  Bool cancelled; Bool closing; Bool failed; Int failure; ScopeState? parent; WorkItem? parentTask;
+  TaskDependency? tasks;
+  function id() returns Int { return self.operations.identity; }
+  function activeTasks() returns Int {
+   NativeScheduler.operations.acquire(); var count = self.operations.active; NativeScheduler.operations.release(); return count;
+  }
+  function cancellation() returns Bool {
+   if (self.operations.cancelled) { return true; }
+   var parentItem = self.operations.parentTask;
+   if parentItem exists { if (parentItem.isCancellationRequested()) { return true; } }
+   var ancestor = ref self.operations.parent;
+   if ancestor exists { return ancestor.operations.cancellation(); }
+   return false;
+  }
+  function isCancellationRequested() returns Bool {
+   NativeScheduler.operations.acquire(); var value = self.operations.cancellation(); NativeScheduler.operations.release(); return value;
+  }
+  function cancel() { NativeScheduler.operations.acquire(); self.operations.putCancelled(true); NativeScheduler.operations.release(); }
+  function putClosing(Bool value) { set self.operations.closing = value; }
+  function putCancelled(Bool value) { set self.operations.cancelled = value; NativeScheduler.operations.notifyChange(); }
+  function putFailure(Int value) { set self.operations.failure = value; set self.operations.failed = true; }
+  // All dependency records are scope-local and accessed with the scheduler lock.
+  function findTask(Int taskId) returns TaskDependency? {
+   var node = ref self.operations.tasks;
+   while (true) {
+    var present = false;
+    if node exists { set present = true;
+     if (node.operations.identity == taskId) { return TaskValues<TaskDependency>.operations.present(node); }
+     set node = ref node.operations.next;
+    }
+    if (not present) { break; }
    }
-   if (not present) { break; }
+   return none;
   }
-  return none;
- }
- // Only previously submitted tasks in a lexical ancestor owned by the same
- // logical context are visible. Never admit arbitrary foreign task IDs.
- function findVisibleTask(Int taskId) returns TaskDependency? {
-  var found = self.findTask(taskId);
-  if found exists { return TaskValues<TaskDependency>.present(found); }
-  var ancestor = ref self.parent;
-  if ancestor exists {
-   if (ancestor.owner == self.owner) { return ancestor.findVisibleTask(taskId); }
-  }
-  return none;
- }
- function addTask(TaskDependency record) { set self.tasks = ref record; }
- function clearTasks() {
-  var node = ref self.tasks;
-  while (true) {
-   var present = false;
-   if node exists {
-    set present = true;
-    var next = ref node.next; node.detach(); set node = ref next;
+  // Only previously submitted tasks in a lexical ancestor owned by the same
+  // logical context are visible. Never admit arbitrary foreign task IDs.
+  function findVisibleTask(Int taskId) returns TaskDependency? {
+   var found = self.operations.findTask(taskId);
+   if found exists { return TaskValues<TaskDependency>.operations.present(found); }
+   var ancestor = ref self.operations.parent;
+   if ancestor exists {
+    if (ancestor.operations.owner == self.operations.owner) { return ancestor.operations.findVisibleTask(taskId); }
    }
-   if (not present) { break; }
+   return none;
   }
-  set self.tasks = none;
+  function addTask(TaskDependency record) { set self.operations.tasks = ref record; }
+  function clearTasks() {
+   var node = ref self.operations.tasks;
+   while (true) {
+    var present = false;
+    if node exists {
+     set present = true;
+     var next = ref node.operations.next; node.operations.detach(); set node = ref next;
+    }
+    if (not present) { break; }
+   }
+   set self.operations.tasks = none;
+  }
+  function putActive(Int value) { set self.operations.active = value; }
  }
- function putActive(Int value) { set self.active = value; }
 }

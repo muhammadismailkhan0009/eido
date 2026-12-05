@@ -6,10 +6,12 @@ suite "Class method emission":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function remaining(Int amount) returns Int {
-          return self.balance - amount;
+          function remaining(Int amount) returns Int {
+            return self.operations.balance - amount;
+          }
         }
       }
 
@@ -29,16 +31,18 @@ suite "Class method emission":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function remaining(Int amount) returns Int {
-          return self.balance - amount;
+          function remaining(Int amount) returns Int {
+            return self.operations.balance - amount;
+          }
         }
       }
 
       function main() returns Int {
-        var account = Account { balance = 100; };
-        return account.remaining(20);
+        var account = Account { operations.balance = 100; };
+        return account.operations.remaining(20);
       }
     """
 
@@ -52,15 +56,17 @@ suite "Class method emission":
     # Given
     let source = """
       class Marker {
-        Bool active;
-        function inspect() {
-          var current = self.active;
+        behavior operations {
+          Bool active;
+          function inspect() {
+            var current = self.operations.active;
+          }
         }
       }
 
       function main() {
-        var marker = Marker { active = true; };
-        marker.inspect();
+        var marker = Marker { operations.active = true; };
+        marker.operations.inspect();
       }
     """
 

@@ -1,18 +1,20 @@
 class TaskCancellationScope implements ScopeBody<Int> {
- ExecutionRuntime runtime; AtomicBool entered;
- function run(TaskScope scope) returns TaskResult<Int> {
-  var started = Tasks<Int>.start(scope, NestedTask { runtime = self.runtime; entered = self.entered; }, TaskOptions.defaults());
-  if started.task exists {
-   var count = 0;
-   while (not self.entered.load() and count < 5000) {
-    Execution.sleep(1); set count = count + 1;
+ behavior operations {
+  ExecutionRuntime runtime; AtomicBool entered;
+  function run(TaskScope scope) returns TaskResult<Int> {
+   var started = Tasks<Int>.operations.start(scope, NestedTask { operations.runtime = self.operations.runtime; operations.entered = self.operations.entered; }, TaskOptions.operations.defaults());
+   if started.operations.task exists {
+    var count = 0;
+    while (not self.operations.entered.load() and count < 5000) {
+     Execution.operations.sleep(1); set count = count + 1;
+    }
+    if (not self.operations.entered.load()) { return TaskResults<Int>.operations.failed(26); }
+    started.operations.task.cancel();
+    if (started.operations.task.waitFor(5000) == 0 and started.operations.task.result().operations.status == TaskStatus.operations.cancelled()) {
+     return TaskResults<Int>.operations.success(1);
+    }
    }
-   if (not self.entered.load()) { return TaskResults<Int>.failed(26); }
-   started.task.cancel();
-   if (started.task.waitFor(5000) == 0 and started.task.result().status == TaskStatus.cancelled()) {
-    return TaskResults<Int>.success(1);
-   }
+   return TaskResults<Int>.operations.failed(27);
   }
-  return TaskResults<Int>.failed(27);
  }
 }

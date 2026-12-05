@@ -12,26 +12,28 @@ suite "Storage<Class> inline payloads":
         name: "inline class payloads survive GC pressure independently of managed objects",
         source: """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
+        }
       }
 
       function fill(Storage<Account> slots) {
-        Storage<Account>.write(slots, 0, Account { balance = 42; });
-        Storage<Account>.write(slots, 1, Account { balance = 11; });
+        Storage<Account>.memory.write(slots, 0, Account { operations.balance = 42; });
+        Storage<Account>.memory.write(slots, 1, Account { operations.balance = 11; });
       }
 
       function main() returns Int {
-        var slots = Storage<Account>.allocate(2);
+        var slots = Storage<Account>.memory.allocate(2);
         fill(slots);
         var n = 0;
         while (n < 140) {
-          var temporary = Account { balance = n; };
+          var temporary = Account { operations.balance = n; };
           set n = n + 1;
         }
-        var first = ref Storage<Account>.read(slots, 0);
-        var second = ref Storage<Account>.read(slots, 1);
-        var value = first.balance + second.balance;
-        Storage<Account>.release(slots);
+        var first = ref Storage<Account>.memory.read(slots, 0);
+        var second = ref Storage<Account>.memory.read(slots, 1);
+        var value = first.operations.balance + second.operations.balance;
+        Storage<Account>.memory.release(slots);
         return value;
       }
     """,
@@ -40,15 +42,15 @@ suite "Storage<Class> inline payloads":
       NativeFeatureCase(
         name: "class Storage slices borrow the owner but retain access to elements",
         source: """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
 
       function main() returns Int {
-        var slots = Storage<Account>.allocate(3);
-        Storage<Account>.write(slots, 2, Account { balance = 39; });
-        var tail = Storage<Account>.slice(slots, 2, 1);
-        var item = ref Storage<Account>.read(tail, 0);
-        var resultValue = item.balance;
-        Storage<Account>.release(slots);
+        var slots = Storage<Account>.memory.allocate(3);
+        Storage<Account>.memory.write(slots, 2, Account { operations.balance = 39; });
+        var tail = Storage<Account>.memory.slice(slots, 2, 1);
+        var item = ref Storage<Account>.memory.read(tail, 0);
+        var resultValue = item.operations.balance;
+        Storage<Account>.memory.release(slots);
         return resultValue;
       }
     """,
@@ -57,14 +59,14 @@ suite "Storage<Class> inline payloads":
       NativeFeatureCase(
         name: "inline Storage frees its entire owned backing",
         source: """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
 
       function main() returns Int {
-        var slots = Storage<Account>.allocate(1);
-        Storage<Account>.write(slots, 0, Account { balance = 12; });
-        Storage<Account>.release(slots);
-        var temporary = Account { balance = 7; };
-        return temporary.balance;
+        var slots = Storage<Account>.memory.allocate(1);
+        Storage<Account>.memory.write(slots, 0, Account { operations.balance = 12; });
+        Storage<Account>.memory.release(slots);
+        var temporary = Account { operations.balance = 7; };
+        return temporary.operations.balance;
       }
     """,
         expected: "7"
@@ -73,15 +75,17 @@ suite "Storage<Class> inline payloads":
         name: "generic class payloads are stored directly",
         source: """
       class Box<T> {
-        T value;
+        behavior operations {
+          T value;
+        }
       }
 
       function main() returns Int {
-        var slots = Storage<Box<Int>>.allocate(1);
-        Storage<Box<Int>>.write(slots, 0, Box<Int> { value = 29; });
-        var box = ref Storage<Box<Int>>.read(slots, 0);
-        var resultValue = box.value;
-        Storage<Box<Int>>.release(slots);
+        var slots = Storage<Box<Int>>.memory.allocate(1);
+        Storage<Box<Int>>.memory.write(slots, 0, Box<Int> { operations.value = 29; });
+        var box = ref Storage<Box<Int>>.memory.read(slots, 0);
+        var resultValue = box.operations.value;
+        Storage<Box<Int>>.memory.release(slots);
         return resultValue;
       }
     """,
@@ -91,18 +95,20 @@ suite "Storage<Class> inline payloads":
         name: "inline class slots use payload size rather than reference size",
         source: """
       class Account {
-        Int balance;
-        Int number;
+        behavior operations {
+          Int balance;
+          Int number;
+        }
       }
       function main() returns Int {
-        var slots = Storage<Account>.allocate(2);
-        var correctSize = Storage<Account>.size() == Storage<Int>.size() * 2;
-        var endView = Storage<Account>.slice(slots, 1, 1);
+        var slots = Storage<Account>.memory.allocate(2);
+        var correctSize = Storage<Account>.memory.size() == Storage<Int>.memory.size() * 2;
+        var endView = Storage<Account>.memory.slice(slots, 1, 1);
         var contiguous = (
-          Storage<Account>.address(endView) -
-          Storage<Account>.address(slots)
-        ) == Storage<Account>.size();
-        Storage<Account>.release(slots);
+          Storage<Account>.memory.address(endView) -
+          Storage<Account>.memory.address(slots)
+        ) == Storage<Account>.memory.size();
+        Storage<Account>.memory.release(slots);
         if (correctSize and contiguous) { return 1; }
         return 0;
       }
@@ -113,16 +119,18 @@ suite "Storage<Class> inline payloads":
         name: "ref to inline class mutates the underlying slot",
         source: """
       class Account {
-        Int balance;
-        function update(Int value) { set self.balance = value; }
+        behavior operations {
+          Int balance;
+          function update(Int value) { set self.operations.balance = value; }
+        }
       }
       function main() returns Int {
-        var slots = Storage<Account>.allocate(1);
-        Storage<Account>.write(slots, 0, Account { balance = 12; });
-        var alias = ref Storage<Account>.read(slots, 0);
-        alias.update(34);
-        var value = Storage<Account>.read(slots, 0).balance;
-        Storage<Account>.release(slots);
+        var slots = Storage<Account>.memory.allocate(1);
+        Storage<Account>.memory.write(slots, 0, Account { operations.balance = 12; });
+        var alias = ref Storage<Account>.memory.read(slots, 0);
+        alias.operations.update(34);
+        var value = Storage<Account>.memory.read(slots, 0).operations.balance;
+        Storage<Account>.memory.release(slots);
         return value;
       }
     """,
@@ -132,17 +140,19 @@ suite "Storage<Class> inline payloads":
         name: "explicit copy writes independent inline payload",
         source: """
       class Account {
-        Int balance;
-        function update(Int value) { set self.balance = value; }
+        behavior operations {
+          Int balance;
+          function update(Int value) { set self.operations.balance = value; }
+        }
       }
       function main() returns Int {
-        var original = Account { balance = 21; };
-        var slots = Storage<Account>.allocate(1);
-        Storage<Account>.write(slots, 0, copy original);
-        original.update(88);
-        var saved = Storage<Account>.read(slots, 0).balance;
-        Storage<Account>.release(slots);
-        return saved + original.balance;
+        var original = Account { operations.balance = 21; };
+        var slots = Storage<Account>.memory.allocate(1);
+        Storage<Account>.memory.write(slots, 0, copy original);
+        original.operations.update(88);
+        var saved = Storage<Account>.memory.read(slots, 0).operations.balance;
+        Storage<Account>.memory.release(slots);
+        return saved + original.operations.balance;
       }
     """,
         expected: "109"
@@ -150,26 +160,28 @@ suite "Storage<Class> inline payloads":
       NativeFeatureCase(
         name: "class-owned inline Storage is initialized before application class state",
         source: """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
       class Cache {
-        Storage<Account> Cache.items = Storage<Account>.allocate(1);
-        function store() {
-          Storage<Account>.write(Cache.items, 0, Account { balance = 61; });
+        behavior operations {
+          Storage<Account> Cache.items = Storage<Account>.memory.allocate(1);
+          function store() {
+            Storage<Account>.memory.write(Cache.operations.items, 0, Account { operations.balance = 61; });
+          }
+          function read() returns Int {
+            return Storage<Account>.memory.read(Cache.operations.items, 0).operations.balance;
+          }
+          function close() { Storage<Account>.memory.release(Cache.operations.items); }
         }
-        function read() returns Int {
-          return Storage<Account>.read(Cache.items, 0).balance;
-        }
-        function close() { Storage<Account>.release(Cache.items); }
       }
       function main() returns Int {
-        Cache.store();
+        Cache.operations.store();
         var n = 0;
         while (n < 120) {
-          var unused = Account { balance = n; };
+          var unused = Account { operations.balance = n; };
           set n = n + 1;
         }
-        var value = Cache.read();
-        Cache.close();
+        var value = Cache.operations.read();
+        Cache.operations.close();
         return value;
       }
     """,
@@ -179,18 +191,20 @@ suite "Storage<Class> inline payloads":
         name: "copying a class read from Storage creates a detached identity",
         source: """
       class Account {
-        Int balance;
-        function change(Int value) { set self.balance = value; }
+        behavior operations {
+          Int balance;
+          function change(Int value) { set self.operations.balance = value; }
+        }
       }
 
       function main() returns Int {
-        var accounts = Storage<Account>.allocate(1);
-        Storage<Account>.write(accounts, 0, Account { balance = 23; });
-        var detached = copy Storage<Account>.read(accounts, 0);
-        detached.change(42);
-        var originalBalance = Storage<Account>.read(accounts, 0).balance;
-        Storage<Account>.release(accounts);
-        return originalBalance + detached.balance;
+        var accounts = Storage<Account>.memory.allocate(1);
+        Storage<Account>.memory.write(accounts, 0, Account { operations.balance = 23; });
+        var detached = copy Storage<Account>.memory.read(accounts, 0);
+        detached.operations.change(42);
+        var originalBalance = Storage<Account>.memory.read(accounts, 0).operations.balance;
+        Storage<Account>.memory.release(accounts);
+        return originalBalance + detached.operations.balance;
       }
     """,
         expected: "65"
@@ -198,12 +212,12 @@ suite "Storage<Class> inline payloads":
       NativeFeatureCase(
         name: "class Storage construction uses its own physical backing",
         source: """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
       function main() returns Int {
-        var accounts = Storage<Account>.allocate(1);
-        Storage<Account>.write(accounts, 0, Account { balance = 42; });
-        var value = Storage<Account>.read(accounts, 0).balance;
-        Storage<Account>.release(accounts);
+        var accounts = Storage<Account>.memory.allocate(1);
+        Storage<Account>.memory.write(accounts, 0, Account { operations.balance = 42; });
+        var value = Storage<Account>.memory.read(accounts, 0).operations.balance;
+        Storage<Account>.memory.release(accounts);
         return value;
       }
     """,
@@ -216,23 +230,23 @@ suite "Storage<Class> inline payloads":
 
   test "GC policy does not own manual inline Storage":
     let source = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
 
       function fill(Storage<Account> slots) {
-        Storage<Account>.write(slots, 0, Account { balance = 77; });
+        Storage<Account>.memory.write(slots, 0, Account { operations.balance = 77; });
       }
 
       function main() returns Int {
-        var slots = Storage<Account>.allocate(1);
+        var slots = Storage<Account>.memory.allocate(1);
         fill(slots);
         var index = 0;
         while (index < 16) {
-          var scratch = Account { balance = index; };
+          var scratch = Account { operations.balance = index; };
           set index = index + 1;
         }
-        var account = ref Storage<Account>.read(slots, 0);
-        var balance = account.balance;
-        Storage<Account>.release(slots);
+        var account = ref Storage<Account>.memory.read(slots, 0);
+        var balance = account.operations.balance;
+        Storage<Account>.memory.release(slots);
         return balance;
       }
     """

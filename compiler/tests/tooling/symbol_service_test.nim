@@ -8,18 +8,20 @@ suite "Semantic symbol tooling":
   test "indexes declarations and resolved references with definition locations":
     let classSource = """
 class Account {
-    Int balance;
+    behavior operations {
+        Int balance;
 
-    function read(Int bonus) returns Int {
-        var total = self.balance + bonus;
-        return total;
+        function read(Int bonus) returns Int {
+            var total = self.operations.balance + bonus;
+            return total;
+        }
     }
 }
 """
     let source = """
 function main() returns Int {
-    var account = Account { balance = 41; };
-    return account.read(1);
+    var account = Account { operations.balance = 41; };
+    return account.operations.read(1);
 }
 """
     let project = initProject(
@@ -78,24 +80,26 @@ function main() returns Int {
   test "marks static and instance method declarations distinctly":
     let classSource = """
 class Factory {
-    Int stored;
+    behavior operations {
+        Int stored;
 
-    function create() returns Int {
-        return 1;
-    }
+        function create() returns Int {
+            return 1;
+        }
 
-    function read() returns Int {
-        return self.value();
-    }
+        function read() returns Int {
+            return self.operations.value();
+        }
 
-    function value() returns Int {
-        return self.stored;
+        function value() returns Int {
+            return self.operations.stored;
+        }
     }
 }
 """
     let source = """
 function main() returns Int {
-    return Factory.create();
+    return Factory.operations.create();
 }
 """
     let project = initProject(
@@ -155,8 +159,10 @@ function main() returns Int {
     let factoryPath = root / "api" / "Factory.eido"
     let factorySource = """
 class Factory {
-    function value() returns Int {
-        return 42;
+    behavior operations {
+        function value() returns Int {
+            return 42;
+        }
     }
 }
 """
@@ -176,7 +182,7 @@ class Factory {
     let mainPath = root / "app" / "Main.eido"
     let mainSource = """
 function main() returns Int {
-    return Factory.value();
+    return Factory.operations.value();
 }
 """
     writeFile(mainPath, mainSource)
@@ -207,14 +213,16 @@ interface DetailedReadable extends Readable {
 """
     let valueSource = """
 class Value implements DetailedReadable {
-    Int stored;
+    behavior operations {
+        Int stored;
 
-    function read() returns Int {
-        return self.stored;
-    }
+        function read() returns Int {
+            return self.operations.stored;
+        }
 
-    function detail() returns Int {
-        return self.stored + 1;
+        function detail() returns Int {
+            return self.operations.stored + 1;
+        }
     }
 }
 """
@@ -225,7 +233,7 @@ function consume(DetailedReadable value) returns Int {
 """
     let mainSource = """
 function main() returns Int {
-    return consume(Value { stored = 41; });
+    return consume(Value { operations.stored = 41; });
 }
 """
     let project = initProject(

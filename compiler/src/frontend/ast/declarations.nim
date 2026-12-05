@@ -13,7 +13,13 @@ type
     name*: string
     typeRef*: TypeRef
 
+  BehaviorDecl* = object
+    span*: SourceSpan
+    name*: string
+    uses*: seq[string]
+
   FieldDecl* = object
+    behaviorName*: string
     span*: SourceSpan
     name*: string
     typeRef*: TypeRef
@@ -33,6 +39,7 @@ type
       typeRef*: TypeRef
 
   FunctionDecl* = object
+    behaviorName*: string
     span*: SourceSpan
     name*: string
     moduleName*: string
@@ -63,6 +70,7 @@ type
     bodySource*: string
 
   ClassDecl* = object
+    behaviors*: seq[BehaviorDecl]
     span*: SourceSpan
     name*: string
     moduleName*: string

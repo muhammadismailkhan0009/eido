@@ -45,24 +45,30 @@ suite "Generated API documentation":
     writeFile(root / "Factory.eido", """
       /// Creates public order values.
       class Factory {
-          /// Creates one order.
-          function create(Int id) returns Order {
-              return Order { id = id; };
+          behavior operations {
+              /// Creates one order.
+              function create(Int id) returns Order {
+                  return Order { operations.id = id; };
+              }
           }
       }
     """)
     writeFile(root / "Order.eido", """
       /// Order data exposed through Factory.
       class Order {
-          /// Stable order identifier.
-          Int id;
+          behavior operations {
+              /// Stable order identifier.
+              Int id;
+          }
       }
     """)
     writeFile(root / "Helper.eido", """
       // implementation detail
       class Helper {
-          function value() returns Int {
-              return 1;
+          behavior operations {
+              function value() returns Int {
+                  return 1;
+              }
           }
       }
     """)

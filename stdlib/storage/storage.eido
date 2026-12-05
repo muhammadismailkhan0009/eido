@@ -1,100 +1,102 @@
 // Typed Storage is ordinary Eido orchestration over the compiler-provided raw Storage<Byte> capability.
 class Storage<T> {
-    function allocate(Int allocations) returns Storage<T> {
-        // The compiler provides only raw native allocation. Typed placement,
-        // including over-alignment, is Eido library code.
-        require {
-            allocations >= 0;
-            Storage<T>.size() > 0;
-            Alignment.isPowerOfTwo(Storage<T>.alignment());
-            allocations <= (9223372036854775807 - Storage<T>.alignment() + 1) /
-                Storage<T>.size();
-        }
-        var stride = Storage<T>.size();
-        var alignment = Storage<T>.alignment();
-        if (allocations == 0) {
-            return Storage<T>.compilerFromRaw(
-                Storage<Byte>.allocateRaw(0, stride)
+    behavior memory {
+        function allocate(Int allocations) returns Storage<T> {
+            // The compiler provides only raw native allocation. Typed placement,
+            // including over-alignment, is Eido library code.
+            require {
+                allocations >= 0;
+                Storage<T>.memory.size() > 0;
+                Alignment.alignmentOps.isPowerOfTwo(Storage<T>.memory.alignment());
+                allocations <= (9223372036854775807 - Storage<T>.memory.alignment() + 1) /
+                    Storage<T>.memory.size();
+            }
+            var stride = Storage<T>.memory.size();
+            var alignment = Storage<T>.memory.alignment();
+            if (allocations == 0) {
+                return Storage<T>.memory.compilerFromRaw(
+                    Storage<Byte>.memory.allocateRaw(0, stride)
+                );
+            }
+            var raw = Storage<Byte>.memory.allocateRaw(
+                1, allocations * stride + alignment - 1
             );
+            var alignedAddress = Alignment.alignmentOps.alignUp(
+                Storage<Byte>.memory.address(raw), alignment
+            );
+            var aligned = Storage<Byte>.memory.compilerRebaseOwned(
+                raw, alignedAddress, allocations, stride
+            );
+            return Storage<T>.memory.compilerFromRaw(aligned);
         }
-        var raw = Storage<Byte>.allocateRaw(
-            1, allocations * stride + alignment - 1
-        );
-        var alignedAddress = Alignment.alignUp(
-            Storage<Byte>.address(raw), alignment
-        );
-        var aligned = Storage<Byte>.compilerRebaseOwned(
-            raw, alignedAddress, allocations, stride
-        );
-        return Storage<T>.compilerFromRaw(aligned);
-    }
 
-    // Explicit placement inside existing RAM. This claims a Storage handle,
-    // not backing ownership; release invalidates the handle without freeing RAM.
-    // Caller/region allocator coordinates overlap and lifetime.
-    function reserveAt(
-        Storage<Byte> region, Int address, Int count
-    ) returns Storage<T> {
-        require {
-            count >= 0;
-            Alignment.isAligned(address, Storage<T>.alignment());
+        // Explicit placement inside existing RAM. This claims a Storage handle,
+        // not backing ownership; release invalidates the handle without freeing RAM.
+        // Caller/region allocator coordinates overlap and lifetime.
+        function reserveAt(
+            Storage<Byte> region, Int address, Int count
+        ) returns Storage<T> {
+            require {
+                count >= 0;
+                Alignment.alignmentOps.isAligned(address, Storage<T>.memory.alignment());
+            }
+            var raw = Storage<Byte>.memory.compilerReserveAt(
+                region, address, count, Storage<T>.memory.size()
+            );
+            return Storage<T>.memory.compilerFromRaw(raw);
         }
-        var raw = Storage<Byte>.compilerReserveAt(
-            region, address, count, Storage<T>.size()
-        );
-        return Storage<T>.compilerFromRaw(raw);
-    }
 
-    function view(Storage<Byte> raw, Int start) returns Storage<T> {
-        var borrowed = Storage<Byte>.view(raw, start);
-        return Storage<T>.compilerFromRaw(borrowed);
-    }
+        function view(Storage<Byte> raw, Int start) returns Storage<T> {
+            var borrowed = Storage<Byte>.memory.view(raw, start);
+            return Storage<T>.memory.compilerFromRaw(borrowed);
+        }
 
-    function viewAt(Storage<Byte> raw, Int byteOffset) returns Storage<T> {
-        var borrowed = Storage<Byte>.viewAt(raw, byteOffset);
-        return Storage<T>.compilerFromRaw(borrowed);
-    }
+        function viewAt(Storage<Byte> raw, Int byteOffset) returns Storage<T> {
+            var borrowed = Storage<Byte>.memory.viewAt(raw, byteOffset);
+            return Storage<T>.memory.compilerFromRaw(borrowed);
+        }
 
-    function slice(Storage<T> storage, Int start, Int count) returns Storage<T> {
-        var raw = Storage<T>.compilerRaw(storage);
-        var borrowed = Storage<Byte>.slice(raw, start, count);
-        return Storage<T>.compilerFromRaw(borrowed);
-    }
+        function slice(Storage<T> storage, Int start, Int count) returns Storage<T> {
+            var raw = Storage<T>.memory.compilerRaw(storage);
+            var borrowed = Storage<Byte>.memory.slice(raw, start, count);
+            return Storage<T>.memory.compilerFromRaw(borrowed);
+        }
 
-    function capacity(Storage<T> storage) returns Int {
-        return Storage<Byte>.capacity(Storage<T>.compilerRaw(storage));
-    }
+        function capacity(Storage<T> storage) returns Int {
+            return Storage<Byte>.memory.capacity(Storage<T>.memory.compilerRaw(storage));
+        }
 
-    /// Distance in bytes between consecutive slots in a live Storage view.
-    function strideBytes(Storage<T> storage) returns Int {
-        return Storage<Byte>.strideBytes(Storage<T>.compilerRaw(storage));
-    }
+        /// Distance in bytes between consecutive slots in a live Storage view.
+        function strideBytes(Storage<T> storage) returns Int {
+            return Storage<Byte>.memory.strideBytes(Storage<T>.memory.compilerRaw(storage));
+        }
 
-    function capacityBits(Storage<T> storage) returns Int {
-        return Storage<Byte>.capacityBits(Storage<T>.compilerRaw(storage));
-    }
+        function capacityBits(Storage<T> storage) returns Int {
+            return Storage<Byte>.memory.capacityBits(Storage<T>.memory.compilerRaw(storage));
+        }
 
-    function strideBits(Storage<T> storage) returns Int {
-        return Storage<Byte>.strideBits(Storage<T>.compilerRaw(storage));
-    }
+        function strideBits(Storage<T> storage) returns Int {
+            return Storage<Byte>.memory.strideBits(Storage<T>.memory.compilerRaw(storage));
+        }
 
-    function address(Storage<T> storage) returns Int {
-        return Storage<Byte>.address(Storage<T>.compilerRaw(storage));
-    }
+        function address(Storage<T> storage) returns Int {
+            return Storage<Byte>.memory.address(Storage<T>.memory.compilerRaw(storage));
+        }
 
-    function read(Storage<T> storage, Int index) returns T {
-        return Storage<T>.compilerRead(storage, index);
-    }
+        function read(Storage<T> storage, Int index) returns T {
+            return Storage<T>.memory.compilerRead(storage, index);
+        }
 
-    function write(Storage<T> storage, Int index, T value) {
-        Storage<T>.compilerWrite(storage, index, value);
-    }
+        function write(Storage<T> storage, Int index, T value) {
+            Storage<T>.memory.compilerWrite(storage, index, value);
+        }
 
-    function release(Storage<T> storage) {
-        var raw = Storage<T>.compilerRaw(storage);
-        Storage<Byte>.release(raw);
-    }
+        function release(Storage<T> storage) {
+            var raw = Storage<T>.memory.compilerRaw(storage);
+            Storage<Byte>.memory.release(raw);
+        }
 
-    native function size() returns Int;
-    native function alignment() returns Int;
+        native function size() returns Int;
+        native function alignment() returns Int;
+    }
 }

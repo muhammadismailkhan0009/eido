@@ -1,1 +1,1 @@
-class RuntimeResult { Int status; ExecutionRuntime? runtime; }
+class RuntimeResult { behavior operations { Int status; ExecutionRuntime? runtime; } }

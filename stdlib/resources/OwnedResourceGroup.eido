@@ -1,54 +1,56 @@
 class OwnedResourceGroup implements ResourceGroup {
-    ResourceEntry? head;
-    Bool closing;
-    Bool draining;
-    Int failure;
+    behavior operations {
+        ResourceEntry? head;
+        Bool closing;
+        Bool draining;
+        Int failure;
 
-    function register(Resource resource) returns Int {
-        NativeResources.acquire();
-        if (self.closing) {
-            NativeResources.release();
-            return -3;
-        }
-        var entry = ResourceEntry { resource = resource; next = ref self.head; };
-        set self.head = ref entry;
-        NativeResources.release();
-        return 0;
-    }
-
-    /// Never invoke resource implementations while the state lock is held.
-    function close() returns Int {
-        NativeResources.acquire();
-        set self.closing = true;
-        if (self.draining) {
-            NativeResources.release();
-            return -18;
-        }
-        set self.draining = true;
-        NativeResources.release();
-        while (true) {
-            NativeResources.acquire();
-            var entry = ref self.head;
-            NativeResources.release();
-            if entry exists {
-                var status = entry.resource.close();
-                NativeResources.acquire();
-                if (status == -18) {
-                    set self.draining = false;
-                    NativeResources.release();
-                    return status;
-                }
-                if (status != 0 and self.failure == 0) { set self.failure = status; }
-                set self.head = ref entry.next;
-                NativeResources.release();
-                continue;
+        function register(Resource resource) returns Int {
+            NativeResources.operations.acquire();
+            if (self.operations.closing) {
+                NativeResources.operations.release();
+                return -3;
             }
-            NativeResources.acquire();
-            var outcome = self.failure + 0;
-            set self.draining = false;
-            NativeResources.release();
-            return outcome;
+            var entry = ResourceEntry { operations.resource = resource; operations.next = ref self.operations.head; };
+            set self.operations.head = ref entry;
+            NativeResources.operations.release();
+            return 0;
         }
-        return -16;
+
+        /// Never invoke resource implementations while the state lock is held.
+        function close() returns Int {
+            NativeResources.operations.acquire();
+            set self.operations.closing = true;
+            if (self.operations.draining) {
+                NativeResources.operations.release();
+                return -18;
+            }
+            set self.operations.draining = true;
+            NativeResources.operations.release();
+            while (true) {
+                NativeResources.operations.acquire();
+                var entry = ref self.operations.head;
+                NativeResources.operations.release();
+                if entry exists {
+                    var status = entry.operations.resource.close();
+                    NativeResources.operations.acquire();
+                    if (status == -18) {
+                        set self.operations.draining = false;
+                        NativeResources.operations.release();
+                        return status;
+                    }
+                    if (status != 0 and self.operations.failure == 0) { set self.operations.failure = status; }
+                    set self.operations.head = ref entry.operations.next;
+                    NativeResources.operations.release();
+                    continue;
+                }
+                NativeResources.operations.acquire();
+                var outcome = self.operations.failure + 0;
+                set self.operations.draining = false;
+                NativeResources.operations.release();
+                return outcome;
+            }
+            return -16;
+        }
     }
 }

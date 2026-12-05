@@ -1,12 +1,12 @@
 function main() returns Int {
- var options = RuntimeOptions.defaults();
- options.setComputeWorkers(1); options.setIoWorkers(1); options.setBlockingWorkers(1); options.setMaxDedicatedThreads(1);
- var opened = Runtimes.create(options);
- if opened.runtime exists {
-  var runtime = opened.runtime;
+ var options = RuntimeOptions.operations.defaults();
+ options.operations.setComputeWorkers(1); options.operations.setIoWorkers(1); options.operations.setBlockingWorkers(1); options.operations.setMaxDedicatedThreads(1);
+ var opened = Runtimes.operations.create(options);
+ if opened.operations.runtime exists {
+  var runtime = opened.operations.runtime;
   var outcome = exercise(runtime);
-  var count = AtomicInts.create(0);
-  var writer = Writer { count = count; };
+  var count = AtomicInts.operations.create(0);
+  var writer = Writer { operations.count = count; };
   var result = hierarchy(runtime, writer);
   var recorded = count.load();
   count.close();

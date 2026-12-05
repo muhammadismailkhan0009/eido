@@ -1,9 +1,9 @@
 layout Wide for Row {
-    var shape = Layout.create();
-    shape.field("value");
-    shape.field("other");
-    shape.field("flag");
-    shape.field("category");
-    shape.align(64);
+    var shape = Layout.operations.create();
+    shape.operations.field("value");
+    shape.operations.field("other");
+    shape.operations.field("flag");
+    shape.operations.field("category");
+    shape.operations.align(64);
     return shape;
 }

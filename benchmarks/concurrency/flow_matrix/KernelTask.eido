@@ -1,6 +1,8 @@
 class KernelTask implements TaskBody<Int> {
- Int n; Int kind;
- function run() returns TaskResult<Int> {
-  return TaskResults<Int>.success(work(self.n, self.kind));
+ behavior operations {
+  Int n; Int kind;
+  function run() returns TaskResult<Int> {
+   return TaskResults<Int>.operations.success(work(self.operations.n, self.operations.kind));
+  }
  }
 }

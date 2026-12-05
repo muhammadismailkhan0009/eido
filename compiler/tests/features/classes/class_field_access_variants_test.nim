@@ -5,11 +5,11 @@ suite "Class field access execution":
   test "reads a primitive field from a class local":
     # Given
     let source = """
-      class Point { Int x; }
+      class Point { behavior operations { Int x; } }
 
       function main() returns Int {
-        var point = Point { x = 10; };
-        return point.x;
+        var point = Point { operations.x = 10; };
+        return point.operations.x;
       }
     """
 
@@ -22,14 +22,14 @@ suite "Class field access execution":
   test "reads through a nested class field chain":
     # Given
     let source = """
-      class Address { Int zip; }
-      class Employee { Address address; }
+      class Address { behavior operations { Int zip; } }
+      class Employee { behavior operations { Address address; } }
 
       function main() returns Int {
         var employee = Employee {
-          address = Address { zip = 54000; };
+          operations.address = Address { operations.zip = 54000; };
         };
-        return employee.address.zip;
+        return employee.operations.address.operations.zip;
       }
     """
 
@@ -42,11 +42,11 @@ suite "Class field access execution":
   test "field access participates in ordinary expressions":
     # Given
     let source = """
-      class Point { Int x; }
+      class Point { behavior operations { Int x; } }
 
       function main() returns Int {
-        var point = Point { x = 10; };
-        return point.x + 2;
+        var point = Point { operations.x = 10; };
+        return point.operations.x + 2;
       }
     """
 
@@ -59,10 +59,10 @@ suite "Class field access execution":
   test "reads directly from a fresh construction":
     # Given
     let source = """
-      class Point { Int x; }
+      class Point { behavior operations { Int x; } }
 
       function main() returns Int {
-        return Point { x = 10; }.x;
+        return Point { operations.x = 10; }.operations.x;
       }
     """
 
@@ -76,21 +76,23 @@ suite "Class field access execution":
   test "class-owned state is shared while instance state stays per object":
     let source = """
       class Counter {
-        Int value;
-        Int Counter.count = 0;
+        behavior operations {
+          Int value;
+          Int Counter.count = 0;
 
-        function increment() {
-          set self.value = self.value + 1;
-          set Counter.count = Counter.count + 1;
+          function increment() {
+            set self.operations.value = self.operations.value + 1;
+            set Counter.operations.count = Counter.operations.count + 1;
+          }
         }
       }
 
       function main() returns Int {
-        var first = Counter { value = 0; };
-        var second = Counter { value = 0; };
-        first.increment();
-        second.increment();
-        return first.value + second.value + Counter.count;
+        var first = Counter { operations.value = 0; };
+        var second = Counter { operations.value = 0; };
+        first.operations.increment();
+        second.operations.increment();
+        return first.operations.value + second.operations.value + Counter.operations.count;
       }
     """
 
@@ -98,23 +100,25 @@ suite "Class field access execution":
 
   test "class-owned managed state remains a permanent GC root":
     let source = """
-      class Box { Int value; }
+      class Box { behavior operations { Int value; } }
       class Registry {
-        Box Registry.current = Box { value = 41; };
+        behavior operations {
+          Box Registry.current = Box { operations.value = 41; };
 
-        function replace() {
-          set Registry.current = Box {
-            value = Registry.current.value + 1;
-          };
+          function replace() {
+            set Registry.operations.current = Box {
+              operations.value = Registry.operations.current.operations.value + 1;
+            };
+          }
         }
       }
 
       function main() returns Int {
-        Registry.replace();
+        Registry.operations.replace();
         for (var i = 0; i < 160; set i = i + 1) {
-          var temporary = Box { value = i; };
+          var temporary = Box { operations.value = i; };
         }
-        return Registry.current.value;
+        return Registry.operations.current.operations.value;
       }
     """
 
@@ -126,18 +130,22 @@ suite "Class field access execution":
         function value() returns Int;
       }
       class NumberSource implements ValueSource {
-        Int amount;
-        function value() returns Int { return self.amount; }
+        behavior operations {
+          Int amount;
+          function value() returns Int { return self.operations.amount; }
+        }
       }
       class Registry {
-        ValueSource Registry.source = NumberSource { amount = 73; };
+        behavior operations {
+          ValueSource Registry.source = NumberSource { operations.amount = 73; };
+        }
       }
 
       function main() returns Int {
         for (var i = 0; i < 160; set i = i + 1) {
-          var temporary = NumberSource { amount = i; };
+          var temporary = NumberSource { operations.amount = i; };
         }
-        return Registry.source.value();
+        return Registry.operations.source.value();
       }
     """
 
@@ -145,25 +153,27 @@ suite "Class field access execution":
 
   test "explicit ref into class-owned state remains rooted after the caller exits":
     let source = """
-      class Box { Int value; }
+      class Box { behavior operations { Int value; } }
       class Registry {
-        Box Registry.current = Box { value = 0; };
-        function remember(Box value) {
-          set Registry.current = ref value;
+        behavior operations {
+          Box Registry.current = Box { operations.value = 0; };
+          function remember(Box value) {
+            set Registry.operations.current = ref value;
+          }
         }
       }
 
       function install() {
-        var value = Box { value = 42; };
-        Registry.remember(value);
+        var value = Box { operations.value = 42; };
+        Registry.operations.remember(value);
       }
 
       function main() returns Int {
         install();
         for (var i = 0; i < 160; set i = i + 1) {
-          var temporary = Box { value = i; };
+          var temporary = Box { operations.value = i; };
         }
-        return Registry.current.value;
+        return Registry.operations.current.operations.value;
       }
     """
 
@@ -173,9 +183,9 @@ suite "Class field access validation":
   test "rejects unknown fields and primitive receivers":
     # Given
     let unknown = """
-      class Point { Int x; }
+      class Point { behavior operations { Int x; } }
       function main() {
-        var point = Point { x = 10; };
+        var point = Point { operations.x = 10; };
         var value = point.y;
       }
     """
@@ -196,18 +206,20 @@ suite "Class field access validation":
   test "keeps class-owned and instance field access explicit":
     let classThroughSelf = """
       class Counter {
-        Int value;
-        Int Counter.count = 0;
-        function invalid() returns Int {
-          return self.count;
+        behavior operations {
+          Int value;
+          Int Counter.count = 0;
+          function invalid() returns Int {
+            return self.operations.count;
+          }
         }
       }
       function main() {}
     """
     let instanceThroughClass = """
-      class Counter { Int value; }
+      class Counter { behavior operations { Int value; } }
       function main() returns Int {
-        return Counter.value;
+        return Counter.operations.value;
       }
     """
 
@@ -220,14 +232,14 @@ suite "Class field access representation boundaries":
   test "class-valued field access cannot create an implicit alias or copy":
     # Given
     let source = """
-      class Address { Int zip; }
-      class Employee { Address address; }
+      class Address { behavior operations { Int zip; } }
+      class Employee { behavior operations { Address address; } }
 
       function main() {
         var employee = Employee {
-          address = Address { zip = 54000; };
+          operations.address = Address { operations.zip = 54000; };
         };
-        var address = employee.address;
+        var address = employee.operations.address;
       }
     """
 
@@ -239,12 +251,12 @@ suite "Class field access representation boundaries":
     # Given
     let source = """
       class Marker {}
-      class Box { Marker marker; }
+      class Box { behavior operations { Marker marker; } }
 
       function main() {
-        var first = Box { marker = Marker {}; };
+        var first = Box { operations.marker = Marker {}; };
         var second = Marker {};
-        set second = first.marker;
+        set second = first.operations.marker;
       }
     """
 
@@ -254,11 +266,13 @@ suite "Class field access representation boundaries":
 
   test "class-owned class relationships require explicit copy or ref":
     let source = """
-      class Box { Int value; }
+      class Box { behavior operations { Int value; } }
       class Registry {
-        Box Registry.current = Box { value = 0; };
-        function remember(Box value) {
-          set Registry.current = value;
+        behavior operations {
+          Box Registry.current = Box { operations.value = 0; };
+          function remember(Box value) {
+            set Registry.operations.current = value;
+          }
         }
       }
       function main() {}

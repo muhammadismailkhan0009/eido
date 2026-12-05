@@ -1,4 +1,6 @@
 class ResourceEntry {
-    Resource resource;
-    ResourceEntry? next;
+    behavior operations {
+        Resource resource;
+        ResourceEntry? next;
+    }
 }

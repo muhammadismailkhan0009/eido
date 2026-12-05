@@ -6,11 +6,13 @@ suite "Native class method emission":
     # Given
     let source = """
       class Console {
-        native function writeLine(String value);
+        behavior operations {
+          native function writeLine(String value);
+        }
       }
 
       function main() {
-        Console.writeLine("hello");
+        Console.operations.writeLine("hello");
       }
     """
 

@@ -1,16 +1,18 @@
 class TrackedResource implements Resource {
-    AtomicInt sequence;
-    Int digit;
-    Bool busyOnce;
-    Bool closed;
-    Int terminal;
+    behavior operations {
+        AtomicInt sequence;
+        Int digit;
+        Bool busyOnce;
+        Bool closed;
+        Int terminal;
 
-    function close() returns Int {
-        if (self.closed) { return self.terminal; }
-        if (self.busyOnce) { set self.busyOnce = false; return -18; }
-        var previous = self.sequence.load();
-        self.sequence.store(previous * 10 + self.digit);
-        set self.closed = true;
-        return self.terminal;
+        function close() returns Int {
+            if (self.operations.closed) { return self.operations.terminal; }
+            if (self.operations.busyOnce) { set self.operations.busyOnce = false; return -18; }
+            var previous = self.operations.sequence.load();
+            self.operations.sequence.store(previous * 10 + self.operations.digit);
+            set self.operations.closed = true;
+            return self.operations.terminal;
+        }
     }
 }

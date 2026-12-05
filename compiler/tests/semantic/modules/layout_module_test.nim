@@ -26,17 +26,17 @@ suite "Layout declarations in modules":
     """)
     writeFile(root / "Main.eido", """
       function main() returns Int {
-        var family = Family { father = 15; marker = 3; };
-        return family.father;
+        var family = Family { operations.father = 15; operations.marker = 3; };
+        return family.operations.father;
       }
     """)
-    writeFile(root / "Family.eido", "class Family { Int father; Byte marker; }")
+    writeFile(root / "Family.eido", "class Family { behavior operations { Int father; Byte marker; } }")
     writeFile(root / "Layouts.eido", """
       layout Compact for Family {
-        var shape = Layout.create();
-        shape.field("marker");
-        shape.field("father");
-        shape.align(32);
+        var shape = Layout.operations.create();
+        shape.operations.field("marker");
+        shape.operations.field("father");
+        shape.operations.align(32);
         return shape;
       }
     """)

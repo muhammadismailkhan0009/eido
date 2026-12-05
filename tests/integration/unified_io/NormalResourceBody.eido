@@ -1,8 +1,10 @@
 class NormalResourceBody implements ResourceBody<Int> {
-    AtomicInt sequence;
-    function run(ResourceGroup group) returns Int {
-        group.register(TrackedResource { sequence = self.sequence; digit = 1; busyOnce = true; closed = false; terminal = 0; });
-        group.register(TrackedResource { sequence = self.sequence; digit = 2; busyOnce = false; closed = false; terminal = -16; });
-        return 42;
+    behavior operations {
+        AtomicInt sequence;
+        function run(ResourceGroup group) returns Int {
+            group.register(TrackedResource { operations.sequence = self.operations.sequence; operations.digit = 1; operations.busyOnce = true; operations.closed = false; operations.terminal = 0; });
+            group.register(TrackedResource { operations.sequence = self.operations.sequence; operations.digit = 2; operations.busyOnce = false; operations.closed = false; operations.terminal = -16; });
+            return 42;
+        }
     }
 }

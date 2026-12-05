@@ -1,7 +1,7 @@
 import eido.stdlib.process.Process;
 
 function main() {
-    var mode = Process.argument(0);
+    var mode = Process.operations.argument(0);
     if (mode == "server") {
         serve();
     } else if (mode == "errors") {
@@ -9,8 +9,8 @@ function main() {
     } else if (mode == "connect-timeout") {
         connectTimeout();
     } else if (mode == "timeouts") {
-        timeoutClient(Process.argument(1));
+        timeoutClient(Process.operations.argument(1));
     } else {
-        client(Process.argument(1));
+        client(Process.operations.argument(1));
     }
 }

@@ -1,13 +1,15 @@
 class TcpCloseScope implements ScopeBody<Int> {
- TcpListener listener;
- function run(TaskScope scope) returns TaskResult<Int> {
-  var a = Tasks<Int>.start(scope, TcpAcceptClosed { listener = self.listener; }, TaskOptions.defaults());
-  var b = Tasks<Int>.start(scope, TcpCloser { listener = self.listener; }, TaskOptions.defaults());
-  if a.task exists { if b.task exists {
-   if (a.task.waitFor(6000) == 0 and b.task.waitFor(6000) == 0) {
-    if (a.task.result().status == 0 and b.task.result().status == 0) { return TaskResults<Int>.success(1); }
-   }
-  } }
-  return TaskResults<Int>.failed(28);
+ behavior operations {
+  TcpListener listener;
+  function run(TaskScope scope) returns TaskResult<Int> {
+   var a = Tasks<Int>.operations.start(scope, TcpAcceptClosed { operations.listener = self.operations.listener; }, TaskOptions.operations.defaults());
+   var b = Tasks<Int>.operations.start(scope, TcpCloser { operations.listener = self.operations.listener; }, TaskOptions.operations.defaults());
+   if a.operations.task exists { if b.operations.task exists {
+    if (a.operations.task.waitFor(6000) == 0 and b.operations.task.waitFor(6000) == 0) {
+     if (a.operations.task.result().operations.status == 0 and b.operations.task.result().operations.status == 0) { return TaskResults<Int>.operations.success(1); }
+    }
+   } }
+   return TaskResults<Int>.operations.failed(28);
+  }
  }
 }

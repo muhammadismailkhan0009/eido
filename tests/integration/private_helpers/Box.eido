@@ -1,6 +1,8 @@
 class Box<T> {
-    T value;
-    function same() returns T {
-        return sameValue [self.value];
+    behavior operations {
+        T value;
+        function same() returns T {
+            return sameValue [self.operations.value];
+        }
     }
 }

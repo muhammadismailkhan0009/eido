@@ -1,11 +1,13 @@
 class Source implements Reader {
- Int value;
- function read(Int offset) returns Int {
-  flow {
-   var a = io delayed(offset);
-   var b = cpu calculate(self.value);
-   var c = cpu sum3(a, b, 1);
-   return c;
+ behavior operations {
+  Int value;
+  function read(Int offset) returns Int {
+   flow {
+    var a = io delayed(offset);
+    var b = cpu calculate(self.operations.value);
+    var c = cpu sum3(a, b, 1);
+    return c;
+   }
   }
  }
 }

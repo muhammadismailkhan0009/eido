@@ -1,6 +1,8 @@
 class NestedTask implements TaskBody<Int> {
- ExecutionRuntime runtime; AtomicBool entered;
- function run() returns TaskResult<Int> {
-  return Scopes<Int>.run(self.runtime, WaitForCancellation { entered = self.entered; }, ScopeOptions.defaults());
+ behavior operations {
+  ExecutionRuntime runtime; AtomicBool entered;
+  function run() returns TaskResult<Int> {
+   return Scopes<Int>.operations.run(self.operations.runtime, WaitForCancellation { operations.entered = self.operations.entered; }, ScopeOptions.operations.defaults());
+  }
  }
 }

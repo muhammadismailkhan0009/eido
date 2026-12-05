@@ -1,7 +1,9 @@
 class OptionalProducer implements TaskBody<FlowValue<Int?>> {
- Int input;
- function run() returns TaskResult<FlowValue<Int?>> {
-  var missing = optionalValue(self.input);
-  return FlowOps<Int?>.complete(missing);
+ behavior operations {
+  Int input;
+  function run() returns TaskResult<FlowValue<Int?>> {
+   var missing = optionalValue(self.operations.input);
+   return FlowOps<Int?>.operations.complete(missing);
+  }
  }
 }

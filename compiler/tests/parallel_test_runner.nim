@@ -100,6 +100,8 @@ proc runTests() =
       prefix & cliPath & " " & quoteShell(integrationRoot / "eido_cli_dogfood_test.nim")
     integrationCommands["Integration::LSP server"] =
       prefix & compilerPath & lspPath & " " & quoteShell(integrationRoot / "lsp_server_test.nim")
+    integrationCommands["Integration::Maps"] =
+      prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "maps_test.nim")
     integrationCommands["Integration::Value representations"] =
       prefix & compilerPath & cliPath & " " & quoteShell(integrationRoot / "value_representations_test.nim")
     integrationCommands["Integration::Unified I/O"] =

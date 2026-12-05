@@ -12,10 +12,10 @@ suite "Class copy emission":
 
   test "emits a generated copier and copy call":
     let source = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
 
       function main() {
-        var account = Account { balance = 100; };
+        var account = Account { operations.balance = 100; };
         var detached = copy account;
       }
     """
@@ -33,12 +33,12 @@ suite "Class copy emission":
 
   test "recursively copies class-valued fields":
     let source = """
-      class Account { Int balance; }
-      class Order { Account account; }
+      class Account { behavior operations { Int balance; } }
+      class Order { behavior operations { Account account; } }
 
       function main() {
-        var account = Account { balance = 100; };
-        var order = Order { account = ref account; };
+        var account = Account { operations.balance = 100; };
+        var order = Order { operations.account = ref account; };
         var detached = copy order;
       }
     """

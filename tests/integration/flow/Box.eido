@@ -1,4 +1,6 @@
 class Box<T> {
- T value;
- function get() returns T { return self.value; }
+ behavior operations {
+  T value;
+  function get() returns T { return self.operations.value; }
+ }
 }

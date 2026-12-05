@@ -1,6 +1,8 @@
 // Public type-handle inspection API available to memory-policy modules.
 class TypeInfo {
-    native function isIdentity(Int type) returns Bool;
-    native function fieldCount(Int type) returns Int;
-    native function fieldAt(Int type, Int index) returns Int;
+    behavior operations {
+        native function isIdentity(Int type) returns Bool;
+        native function fieldCount(Int type) returns Int;
+        native function fieldAt(Int type, Int index) returns Int;
+    }
 }

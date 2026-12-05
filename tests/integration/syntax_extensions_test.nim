@@ -52,9 +52,9 @@ suite "Library-defined syntax":
       if module.canonicalName == "syntax_example.arithmetic":
         module.syntaxSources[0].text = """
 function main() {
-    while (MacroHost.next()) {
-        Grammar.infix("conflicting", "|>", "additive", Grammar.left());
-        MacroHost.finishRegistration();
+    while (MacroHost.operations.next()) {
+        Grammar.operations.infix("conflicting", "|>", "additive", Grammar.operations.left());
+        MacroHost.operations.finishRegistration();
     }
 }
 """
@@ -67,12 +67,12 @@ function main() {
       if module.canonicalName == "syntax_example.pipeline":
         module.syntaxSources[0].text = """
 function main() {
-    while (MacroHost.next()) {
-        if (MacroHost.registration()) {
-            Grammar.infix("pipe", "|>", "additive", Grammar.left());
-            MacroHost.finishRegistration();
+    while (MacroHost.operations.next()) {
+        if (MacroHost.operations.registration()) {
+            Grammar.operations.infix("pipe", "|>", "additive", Grammar.operations.left());
+            MacroHost.operations.finishRegistration();
         } else {
-            MacroHost.finishExpansion(999999);
+            MacroHost.operations.finishExpansion(999999);
         }
     }
 }
@@ -91,16 +91,16 @@ function main() {
         module.syntaxSources[0].text = """
 function main() {
     var saved = 0;
-    while (MacroHost.next()) {
-        if (MacroHost.registration()) {
-            Grammar.infix("pipe", "|>", "additive", Grammar.left());
-            MacroHost.finishRegistration();
+    while (MacroHost.operations.next()) {
+        if (MacroHost.operations.registration()) {
+            Grammar.operations.infix("pipe", "|>", "additive", Grammar.operations.left());
+            MacroHost.operations.finishRegistration();
         } else {
             if (saved == 0) {
-                set saved = Syntax.operand(0);
-                MacroHost.finishExpansion(saved);
+                set saved = Syntax.operations.operand(0);
+                MacroHost.operations.finishExpansion(saved);
             } else {
-                MacroHost.finishExpansion(saved);
+                MacroHost.operations.finishExpansion(saved);
             }
         }
     }
@@ -129,12 +129,12 @@ function main() {
       if module.canonicalName == "syntax_example.pipeline":
         module.syntaxSources[0].text = """
 function main() {
-    while (MacroHost.next()) {
-        if (MacroHost.registration()) {
-            Grammar.infix("pipe", "|>", "additive", Grammar.left());
-            MacroHost.finishRegistration();
+    while (MacroHost.operations.next()) {
+        if (MacroHost.operations.registration()) {
+            Grammar.operations.infix("pipe", "|>", "additive", Grammar.operations.left());
+            MacroHost.operations.finishRegistration();
         } else {
-            MacroHost.reject("pipeline operand rejected by provider");
+            MacroHost.operations.reject("pipeline operand rejected by provider");
         }
     }
 }

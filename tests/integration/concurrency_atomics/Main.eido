@@ -1,5 +1,5 @@
 function main() returns Int {
-    var cell = AtomicInts.create(10);
+    var cell = AtomicInts.operations.create(10);
     if (cell.load() != 10) { return 1; }
     if (cell.fetchAdd(5) != 10) { return 2; }
     if (cell.fetchSubtract(3) != 15) { return 3; }
@@ -11,7 +11,7 @@ function main() returns Int {
     cell.close();
     cell.close();
 
-    var flag = AtomicBools.create(false);
+    var flag = AtomicBools.operations.create(false);
     if (flag.load()) { return 8; }
     if (not flag.compareExchange(false, true)) { return 9; }
     if (flag.compareExchange(false, true)) { return 10; }
@@ -20,5 +20,5 @@ function main() returns Int {
     if (not flag.load()) { return 12; }
     flag.close();
     flag.close();
-    return TaskStatus.success();
+    return TaskStatus.operations.success();
 }

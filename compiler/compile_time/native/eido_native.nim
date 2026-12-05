@@ -295,3 +295,9 @@ proc eido_native_method_MemoryPolicy_collectionRequested*(handler: string) =
   emitPolicyBinding("collectionRequested", handler)
 proc eido_native_method_MemoryPolicy_bindingAddressEnter*(handler: string) =
   emitPolicyBinding("bindingAddressEnter", handler)
+
+proc eido_native_method_FieldInfo_behaviorName*(fieldHandle: int64): string =
+  fieldNode(fieldHandle)["behaviorName"].getStr()
+
+proc eido_native_method_CallableInfo_behaviorName*(callableHandle: int64): string =
+  callableNode(callableHandle)["behaviorName"].getStr()

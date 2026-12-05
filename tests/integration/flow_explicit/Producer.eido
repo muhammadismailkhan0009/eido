@@ -1,8 +1,10 @@
 class Producer implements TaskBody<FlowValue<Int>> {
- Int input;
- Bool waiting;
- function run() returns TaskResult<FlowValue<Int>> {
-  if (self.waiting) { Execution.sleep(5); }
-  return FlowOps<Int>.complete(self.input * 2);
+ behavior operations {
+  Int input;
+  Bool waiting;
+  function run() returns TaskResult<FlowValue<Int>> {
+   if (self.operations.waiting) { Execution.operations.sleep(5); }
+   return FlowOps<Int>.operations.complete(self.operations.input * 2);
+  }
  }
 }

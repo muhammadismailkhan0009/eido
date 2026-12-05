@@ -79,7 +79,7 @@ suite "Definition-site binding and quotation":
     var project = withMain("function main() returns Int { return quoted [1]; }")
     for source in project.sources.mitems:
       if source.path.endsWith("/quotes/transform.eido"):
-        source.text = "function transform(Int x) returns PrivateValue { return PrivateValue { value = x; }; } function slowTransform(Int x) returns Int { return x; }"
+        source.text = "function transform(Int x) returns PrivateValue { return PrivateValue { operations.value = x; }; } function slowTransform(Int x) returns Int { return x; }"
     let checked = checkProject(project, trust)
     check not checked.success
     checkpoint(checked.diagnostics[0].message)

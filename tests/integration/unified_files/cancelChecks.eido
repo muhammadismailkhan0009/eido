@@ -1,30 +1,30 @@
 function cancelChecks(String path) returns Int {
-    var options = RuntimeOptions.defaults();
-    options.setComputeWorkers(1);
-    options.setIoWorkers(1);
-    options.setBlockingWorkers(1);
-    var runtimeResult = Runtimes.create(options);
-    if runtimeResult.runtime exists {
-        var runtime = runtimeResult.runtime;
-        var held = AtomicBools.create(false);
-        var proceed = AtomicBools.create(false);
-        var entered = AtomicBools.create(false);
-        var group = ResourceGroups.create();
-        var absent = Paths.join(Paths.parent(path), "cancelled-open.bin");
-        var blocker = Tasks<Int>.blocking(runtime, HoldWorker { entered = held; proceed = proceed; });
+    var options = RuntimeOptions.operations.defaults();
+    options.operations.setComputeWorkers(1);
+    options.operations.setIoWorkers(1);
+    options.operations.setBlockingWorkers(1);
+    var runtimeResult = Runtimes.operations.create(options);
+    if runtimeResult.operations.runtime exists {
+        var runtime = runtimeResult.operations.runtime;
+        var held = AtomicBools.operations.create(false);
+        var proceed = AtomicBools.operations.create(false);
+        var entered = AtomicBools.operations.create(false);
+        var group = ResourceGroups.operations.create();
+        var absent = Paths.operations.join(Paths.operations.parent(path), "cancelled-open.bin");
+        var blocker = Tasks<Int>.operations.blocking(runtime, HoldWorker { operations.entered = held; operations.proceed = proceed; });
         var attempts = 0;
-        while (not held.load() and attempts < 5000) { Execution.sleep(1); set attempts = attempts + 1; }
+        while (not held.load() and attempts < 5000) { Execution.operations.sleep(1); set attempts = attempts + 1; }
         var result = 0;
         if (not held.load()) { set result = 76; }
-        var task = Tasks<Int>.io(runtime, CancelledOpen { path = absent; group = group; entered = entered; });
+        var task = Tasks<Int>.operations.io(runtime, CancelledOpen { operations.path = absent; operations.group = group; operations.entered = entered; });
         set attempts = 0;
-        while (not entered.load() and attempts < 5000) { Execution.sleep(1); set attempts = attempts + 1; }
+        while (not entered.load() and attempts < 5000) { Execution.operations.sleep(1); set attempts = attempts + 1; }
         if (not entered.load()) { set result = 77; }
         task.cancel();
         proceed.store(true);
         var blocked = blocker.joinFor(5000);
         var cancelled = task.joinFor(5000);
-        if (blocked.status != 0 or cancelled.status != TaskStatus.cancelled() or Files.isPresent(absent)) { set result = 78; }
+        if (blocked.operations.status != 0 or cancelled.operations.status != TaskStatus.operations.cancelled() or Files.operations.isPresent(absent)) { set result = 78; }
         if (group.close() != 0 or runtime.shutdown() != 0) { set result = 79; }
         held.close(); proceed.close(); entered.close();
         return result;

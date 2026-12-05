@@ -10,23 +10,25 @@ suite "Eido compile-time layout builder":
   test "evaluates multiple layouts independently of active default":
     let program = analyzeSource("""
       class Family {
-        Byte code;
-        Int children;
-        String father;
+        behavior operations {
+          Byte code;
+          Int children;
+          String father;
+        }
       }
       layout Reverse for Family {
-        var shape = Layout.create();
-        shape.field("father");
-        shape.field("children");
-        shape.field("code");
+        var shape = Layout.operations.create();
+        shape.operations.field("father");
+        shape.operations.field("children");
+        shape.operations.field("code");
         return shape;
       }
       layout Aligned for Family {
-        var shape = Layout.create();
-        shape.field("code");
-        shape.field("father");
-        shape.field("children");
-        shape.align(32);
+        var shape = Layout.operations.create();
+        shape.operations.field("code");
+        shape.operations.field("father");
+        shape.operations.field("children");
+        shape.operations.align(32);
         return shape;
       }
       function main() {}
@@ -50,13 +52,13 @@ suite "Eido compile-time layout builder":
 
   test "uses Eido expressions, offset queries and explicit placement":
     let program = analyzeSource("""
-      class Packed { Byte marker; Int number; }
+      class Packed { behavior operations { Byte marker; Int number; } }
       layout Gap for Packed {
-        var shape = Layout.create();
-        shape.field("marker");
-        var offset = Layout.alignUp(shape.offsetOf("marker") + 17, 8);
-        shape.fieldAt("number", offset);
-        shape.align(32);
+        var shape = Layout.operations.create();
+        shape.operations.field("marker");
+        var offset = Layout.operations.alignUp(shape.operations.offsetOf("marker") + 17, 8);
+        shape.operations.fieldAt("number", offset);
+        shape.operations.align(32);
         return shape;
       }
       function main() {}
@@ -69,11 +71,11 @@ suite "Eido compile-time layout builder":
 
   test "rejects overlapping explicit offsets":
     let program = analyzeSource("""
-      class Data { Int a; Int b; }
+      class Data { behavior operations { Int a; Int b; } }
       layout Overlap for Data {
-        var shape = Layout.create();
-        shape.field("a");
-        shape.fieldAt("b", 0);
+        var shape = Layout.operations.create();
+        shape.operations.field("a");
+        shape.operations.fieldAt("b", 0);
         return shape;
       }
       function main() {}
@@ -83,11 +85,11 @@ suite "Eido compile-time layout builder":
 
   test "rejects misaligned explicit offsets":
     let program = analyzeSource("""
-      class Data { Byte a; Int b; }
+      class Data { behavior operations { Byte a; Int b; } }
       layout Misaligned for Data {
-        var shape = Layout.create();
-        shape.field("a");
-        shape.fieldAt("b", 1);
+        var shape = Layout.operations.create();
+        shape.operations.field("a");
+        shape.operations.fieldAt("b", 1);
         return shape;
       }
       function main() {}
@@ -97,10 +99,10 @@ suite "Eido compile-time layout builder":
 
   test "rejects unknown fields":
     let program = analyzeSource("""
-      class Data { Int a; }
+      class Data { behavior operations { Int a; } }
       layout Wrong for Data {
-        var shape = Layout.create();
-        shape.field("nonexistent");
+        var shape = Layout.operations.create();
+        shape.operations.field("nonexistent");
         return shape;
       }
       function main() {}
@@ -110,10 +112,10 @@ suite "Eido compile-time layout builder":
 
   test "rejects layouts that omit fields":
     let program = analyzeSource("""
-      class Family { Int a; Int b; }
+      class Family { behavior operations { Int a; Int b; } }
       layout Missing for Family {
-        var shape = Layout.create();
-        shape.field("a");
+        var shape = Layout.operations.create();
+        shape.operations.field("a");
         return shape;
       }
       function main() {}
@@ -124,13 +126,13 @@ suite "Eido compile-time layout builder":
 
   test "specializes and executes named generic layouts":
     let program = analyzeSource("""
-      class Box<T> { T value; }
+      class Box<T> { behavior operations { T value; } }
       layout Custom<U> for Box<U> {
-        var shape = Layout.create();
-        shape.field("value");
+        var shape = Layout.operations.create();
+        shape.operations.field("value");
         return shape;
       }
-      function main() { var box = Box<Int> { value = 42; }; }
+      function main() { var box = Box<Int> { operations.value = 42; }; }
     """)
     let metadata = runMemoryMetadataPhase(program)
     check metadata.namedLayouts.len == 1
@@ -141,16 +143,16 @@ suite "Eido compile-time layout builder":
 
   test "backend emits opaque class bytes and direct Eido offsets":
     let output = compileProjectToNim(fixtureProject("""
-      class Data { Byte marker; Int number; }
+      class Data { behavior operations { Byte marker; Int number; } }
       layout Reversed for Data {
-        var shape = Layout.create();
-        shape.field("number");
-        shape.field("marker");
+        var shape = Layout.operations.create();
+        shape.operations.field("number");
+        shape.operations.field("marker");
         return shape;
       }
       function main() returns Int {
-        var item = Data { marker = 1; number = 42; };
-        return item.number;
+        var item = Data { operations.marker = 1; operations.number = 42; };
+        return item.operations.number;
       }
     """))
     check "bytes {.align: 8.}: array[16, byte]" in output
@@ -161,7 +163,7 @@ suite "Eido compile-time layout builder":
     let plain = compileProjectToNim(fixtureProject("""
       class Marker {}
       layout Empty for Marker {
-        var shape = Layout.create();
+        var shape = Layout.operations.create();
         return shape;
       }
       function main() {}
@@ -172,8 +174,8 @@ suite "Eido compile-time layout builder":
       discard compileProjectToNim(fixtureProject("""
         class Marker {}
         layout Wrong for Marker {
-          var shape = Layout.create();
-          shape.field("ghost");
+          var shape = Layout.operations.create();
+          shape.operations.field("ghost");
           return shape;
         }
         function main() {}

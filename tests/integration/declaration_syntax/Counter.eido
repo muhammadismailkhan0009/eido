@@ -1,4 +1,4 @@
 record Counter implements Reader [Int value]
 method get(Int offset) returns Int {
-    return self.value + offset;
+    return self.operations.value + offset;
 }

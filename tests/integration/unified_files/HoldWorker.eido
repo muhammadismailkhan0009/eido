@@ -1,9 +1,11 @@
 class HoldWorker implements TaskBody<Int> {
-    AtomicBool entered;
-    AtomicBool proceed;
-    function run() returns TaskResult<Int> {
-        self.entered.store(true);
-        while (not self.proceed.load()) {}
-        return TaskResults<Int>.success(1);
+    behavior operations {
+        AtomicBool entered;
+        AtomicBool proceed;
+        function run() returns TaskResult<Int> {
+            self.operations.entered.store(true);
+            while (not self.operations.proceed.load()) {}
+            return TaskResults<Int>.operations.success(1);
+        }
     }
 }

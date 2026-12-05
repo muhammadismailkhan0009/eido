@@ -1,5 +1,7 @@
 class FileOpenResult {
-    Int status;
-    FileHandle? handle;
-    invariant { self.status <= 0; }
+    invariant { self.operations.status <= 0; }
+    behavior operations {
+        Int status;
+        FileHandle? handle;
+    }
 }

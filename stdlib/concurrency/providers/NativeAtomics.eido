@@ -1,17 +1,19 @@
 /// Internal native operations on aligned, live atomic locations.
 class NativeAtomics {
-    native function intSize() returns Int;
-    native function intAlignment() returns Int;
-    native function intLoad(Int address) returns Int;
-    native function intStore(Int address, Int value);
-    native function intExchange(Int address, Int value) returns Int;
-    native function intCompareExchange(Int address, Int expected, Int desired) returns Bool;
-    native function intFetchAdd(Int address, Int amount) returns Int;
-    native function intFetchSubtract(Int address, Int amount) returns Int;
-    native function boolSize() returns Int;
-    native function boolAlignment() returns Int;
-    native function boolLoad(Int address) returns Bool;
-    native function boolStore(Int address, Bool value);
-    native function boolExchange(Int address, Bool value) returns Bool;
-    native function boolCompareExchange(Int address, Bool expected, Bool desired) returns Bool;
+    behavior operations {
+        native function intSize() returns Int;
+        native function intAlignment() returns Int;
+        native function intLoad(Int address) returns Int;
+        native function intStore(Int address, Int value);
+        native function intExchange(Int address, Int value) returns Int;
+        native function intCompareExchange(Int address, Int expected, Int desired) returns Bool;
+        native function intFetchAdd(Int address, Int amount) returns Int;
+        native function intFetchSubtract(Int address, Int amount) returns Int;
+        native function boolSize() returns Int;
+        native function boolAlignment() returns Int;
+        native function boolLoad(Int address) returns Bool;
+        native function boolStore(Int address, Bool value);
+        native function boolExchange(Int address, Bool value) returns Bool;
+        native function boolCompareExchange(Int address, Bool expected, Bool desired) returns Bool;
+    }
 }

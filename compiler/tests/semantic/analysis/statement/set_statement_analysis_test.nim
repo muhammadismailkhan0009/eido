@@ -24,13 +24,15 @@ suite "Set statement semantics":
     # Given
     let source = """
       class Marker {
-        Int value;
+        behavior operations {
+          Int value;
+        }
       }
 
       function main() returns Int {
-        var marker = Marker { value = 1; };
-        set marker = Marker { value = 2; };
-        return marker.value;
+        var marker = Marker { operations.value = 1; };
+        set marker = Marker { operations.value = 2; };
+        return marker.operations.value;
       }
     """
 
@@ -44,12 +46,12 @@ suite "Set statement semantics":
   test "allows class-valued var mutation with explicit ref":
     # Given
     let source = """
-      class Marker { Int value; }
+      class Marker { behavior operations { Int value; } }
       function main() returns Int {
-        var first = Marker { value = 1; };
-        var second = Marker { value = 2; };
+        var first = Marker { operations.value = 1; };
+        var second = Marker { operations.value = 2; };
         set second = ref first;
-        return second.value;
+        return second.operations.value;
       }
     """
 
@@ -63,10 +65,10 @@ suite "Set statement semantics":
 
   test "allows class-valued var mutation with explicit copy":
     let source = """
-      class Marker { Int value; }
+      class Marker { behavior operations { Int value; } }
       function main() returns Marker {
-        var first = Marker { value = 1; };
-        var second = Marker { value = 2; };
+        var first = Marker { operations.value = 1; };
+        var second = Marker { operations.value = 2; };
         set second = copy first;
         return second;
       }
@@ -78,9 +80,9 @@ suite "Set statement semantics":
 
   test "set ref updates local provenance to existing identity":
     let source = """
-      class Marker { Int value; }
+      class Marker { behavior operations { Int value; } }
       function choose(Marker source) returns Marker {
-        var current = Marker { value = 0; };
+        var current = Marker { operations.value = 0; };
         set current = ref source;
         return current;
       }
@@ -92,11 +94,11 @@ suite "Set statement semantics":
 
   test "rejects copy/ref mutation when the related class type mismatches":
     let source = """
-      class First { Int value; }
-      class Second { Int value; }
+      class First { behavior operations { Int value; } }
+      class Second { behavior operations { Int value; } }
       function main() returns Int {
-        var first = First { value = 1; };
-        var second = Second { value = 2; };
+        var first = First { operations.value = 1; };
+        var second = Second { operations.value = 2; };
         set second = ref first;
         return second.value;
       }
@@ -109,12 +111,14 @@ suite "Set statement semantics":
     # Given
     let source = """
       class Marker {
-        Int value;
+        behavior operations {
+          Int value;
+        }
       }
 
       function main() returns Int {
-        var first = Marker { value = 1; };
-        var second = Marker { value = 2; };
+        var first = Marker { operations.value = 1; };
+        var second = Marker { operations.value = 2; };
         set second = first;
         return second.value;
       }
@@ -158,11 +162,13 @@ suite "Set statement semantics":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function withdraw(Int amount) returns Int {
-          set self.balance = self.balance - amount;
-          return self.balance;
+          function withdraw(Int amount) returns Int {
+            set self.operations.balance = self.operations.balance - amount;
+            return self.operations.balance;
+          }
         }
       }
 
@@ -178,11 +184,13 @@ suite "Set statement semantics":
 
   test "allows fresh replacement of an own class-valued field":
     let source = """
-      class Address { Int zip; }
+      class Address { behavior operations { Int zip; } }
       class Employee {
-        Address address;
-        function replace() {
-          set self.address = Address { zip = 33100; };
+        behavior operations {
+          Address address;
+          function replace() {
+            set self.operations.address = Address { operations.zip = 33100; };
+          }
         }
       }
       function main() {}
@@ -194,18 +202,22 @@ suite "Set statement semantics":
 
   test "allows ref and copy replacement of an own class-valued field":
     let refSource = """
-      class Address { Int zip; }
+      class Address { behavior operations { Int zip; } }
       class Employee {
-        Address address;
-        function replace(Address other) { set self.address = ref other; }
+        behavior operations {
+          Address address;
+          function replace(Address other) { set self.operations.address = ref other; }
+        }
       }
       function main() {}
     """
     let copySource = """
-      class Address { Int zip; }
+      class Address { behavior operations { Int zip; } }
       class Employee {
-        Address address;
-        function replace(Address other) { set self.address = copy other; }
+        behavior operations {
+          Address address;
+          function replace(Address other) { set self.operations.address = copy other; }
+        }
       }
       function main() {}
     """
@@ -221,14 +233,18 @@ suite "Set statement semantics":
     # Given
     let source = """
       class Address {
-        Int zip;
+        behavior operations {
+          Int zip;
+        }
       }
 
       class Employee {
-        Address address;
+        behavior operations {
+          Address address;
 
-        function replace(Address other) {
-          set self.address = other;
+          function replace(Address other) {
+            set self.operations.address = other;
+          }
         }
       }
 

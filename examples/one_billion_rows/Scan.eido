@@ -2,21 +2,21 @@
 // first byte. Skip a partial initial row and finish the final owned row.
 function scan(String path, Int start, Int endOffset, Stations table) returns Int {
     if (start >= endOffset) { return 0; }
-    var group = ResourceGroups.create();
-    var opened = Files.open(path, FileOptions.readOnly(), group);
-    var status = opened.status + 0;
-    if opened.handle exists {
-        var file = opened.handle;
+    var group = ResourceGroups.operations.create();
+    var opened = Files.operations.open(path, FileOptions.operations.readOnly(), group);
+    var status = opened.operations.status + 0;
+    if opened.operations.handle exists {
+        var file = opened.operations.handle;
         var offset = start + 0;
         if (start > 0) { set offset = start - 1; }
-        var seeked = file.seek(offset, SeekOrigin.start());
-        set status = seeked.status + 0;
+        var seeked = file.seek(offset, SeekOrigin.operations.start());
+        set status = seeked.operations.status + 0;
         if (status == 0) {
-            var buffer = Storage<Byte>.allocate(65536);
-            var name = Storage<Byte>.allocate(100);
+            var buffer = Storage<Byte>.memory.allocate(65536);
+            var name = Storage<Byte>.memory.allocate(100);
             set status = scanRows(file.reader(), offset, start, endOffset, table, buffer, name);
-            Storage<Byte>.release(name);
-            Storage<Byte>.release(buffer);
+            Storage<Byte>.memory.release(name);
+            Storage<Byte>.memory.release(buffer);
         }
     }
     var closed = group.close();
@@ -37,10 +37,10 @@ function scanRows(Reader reader, Int offset, Int start, Int endOffset,
     var fractionDigits = 0;
     while (true) {
         var read = reader.read(buffer);
-        if (read.status != 0 and read.status != IoStatus.endOfStream()) { return read.status; }
+        if (read.operations.status != 0 and read.operations.status != IoStatus.operations.endOfStream()) { return read.operations.status; }
         var i = 0;
-        while (i < read.bytesTransferred) {
-            var value = Storage<Byte>.read(buffer, i);
+        while (i < read.operations.bytesTransferred) {
+            var value = Storage<Byte>.memory.read(buffer, i);
             if (skipping) {
                 if (value == 10) { set skipping = false; }
             } else {
@@ -48,7 +48,7 @@ function scanRows(Reader reader, Int offset, Int start, Int endOffset,
                 if (value == 10) {
                     if (not inNumber or not dot or fractionDigits != 1 or wholeDigits == 0) { return -101; }
                     if (negative) { set temperature = -temperature; }
-                    if (not table.add(name, length, temperature)) { return -102; }
+                    if (not table.operations.add(name, length, temperature)) { return -102; }
                     set length = 0;
                     set temperature = 0;
                     set negative = false;
@@ -63,7 +63,7 @@ function scanRows(Reader reader, Int offset, Int start, Int endOffset,
                             set inNumber = true;
                         } else {
                             if (length == 100) { return -101; }
-                            Storage<Byte>.write(name, length, value);
+                            Storage<Byte>.memory.write(name, length, value);
                             set length = length + 1;
                         }
                     } else {
@@ -90,13 +90,13 @@ function scanRows(Reader reader, Int offset, Int start, Int endOffset,
             set position = position + 1;
             set i = i + 1;
         }
-        if (read.status == IoStatus.endOfStream() or read.bytesTransferred == 0) {
-            if (read.status == 0 and read.bytesTransferred == 0) { return IoStatus.noProgress(); }
+        if (read.operations.status == IoStatus.operations.endOfStream() or read.operations.bytesTransferred == 0) {
+            if (read.operations.status == 0 and read.operations.bytesTransferred == 0) { return IoStatus.operations.noProgress(); }
             if (position < endOffset) { return -103; }
             if (skipping or (length == 0 and not inNumber)) { return 0; }
             if (not inNumber or not dot or fractionDigits != 1 or wholeDigits == 0) { return -101; }
             if (negative) { set temperature = -temperature; }
-            if (not table.add(name, length, temperature)) { return -102; }
+            if (not table.operations.add(name, length, temperature)) { return -102; }
             return 0;
         }
         if (not skipping and length == 0 and not inNumber and position >= endOffset) { return 0; }

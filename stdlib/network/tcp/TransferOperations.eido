@@ -1,30 +1,32 @@
 import eido.stdlib.storage.Storage;
 /// Shared complete-transfer loop; no intermediate backing allocation.
 class TransferOperations {
-    function complete(TcpConnection connection, Storage<Byte> buffer, Bool sending) returns TransferResult {
-        var size = Storage<Byte>.capacity(buffer);
-        var done = 0;
-        while (done < size) {
-            var remaining = Storage<Byte>.slice(buffer, done, size - done);
-            var count = 0;
-            if (sending) {
-                set count = connection.write(remaining);
-            } else {
-                set count = connection.read(remaining);
+    behavior operations {
+        function complete(TcpConnection connection, Storage<Byte> buffer, Bool sending) returns TransferResult {
+            var size = Storage<Byte>.memory.capacity(buffer);
+            var done = 0;
+            while (done < size) {
+                var remaining = Storage<Byte>.memory.slice(buffer, done, size - done);
+                var count = 0;
+                if (sending) {
+                    set count = connection.write(remaining);
+                } else {
+                    set count = connection.read(remaining);
+                }
+                if (count < 0) {
+                    return TransferResult { operations.status = count; operations.bytesTransferred = done; };
+                }
+                if (count == 0) {
+                    var code = NetworkStatus.operations.endOfStream();
+                    if (sending) { set code = NetworkStatus.operations.ioError(); }
+                    return TransferResult { operations.status = code; operations.bytesTransferred = done; };
+                }
+                if (count > size - done) {
+                    return TransferResult { operations.status = NetworkStatus.operations.ioError(); operations.bytesTransferred = done; };
+                }
+                set done = done + count;
             }
-            if (count < 0) {
-                return TransferResult { status = count; bytesTransferred = done; };
-            }
-            if (count == 0) {
-                var code = NetworkStatus.endOfStream();
-                if (sending) { set code = NetworkStatus.ioError(); }
-                return TransferResult { status = code; bytesTransferred = done; };
-            }
-            if (count > size - done) {
-                return TransferResult { status = NetworkStatus.ioError(); bytesTransferred = done; };
-            }
-            set done = done + count;
+            return TransferResult { operations.status = NetworkStatus.operations.success(); operations.bytesTransferred = done; };
         }
-        return TransferResult { status = NetworkStatus.success(); bytesTransferred = done; };
     }
 }

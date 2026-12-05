@@ -1,20 +1,22 @@
 // Completed replacement for a mutable deferred local; no worker or ID.
 class FlowCompleted<T> implements Task<FlowValue<T>> {
- TaskResult<FlowValue<T>> outcome;
- function id() returns Int { return self.outcome.status; }
- function isDone() returns Bool { return self.outcome.status == 0; }
- function join() returns TaskResult<FlowValue<T>> { return self.result(); }
- function joinFor(Int timeoutMs) returns TaskResult<FlowValue<T>> {
-  if (timeoutMs < -1) { return TaskResult<FlowValue<T>> { status = TaskStatus.invalid(); errorCode = 0; value = none; }; }
-  return self.result();
+ behavior operations {
+  TaskResult<FlowValue<T>> outcome;
+  function id() returns Int { return self.operations.outcome.operations.status; }
+  function isDone() returns Bool { return self.operations.outcome.operations.status == 0; }
+  function join() returns TaskResult<FlowValue<T>> { return self.operations.result(); }
+  function joinFor(Int timeoutMs) returns TaskResult<FlowValue<T>> {
+   if (timeoutMs < -1) { return TaskResult<FlowValue<T>> { operations.status = TaskStatus.operations.invalid(); operations.errorCode = 0; operations.value = none; }; }
+   return self.operations.result();
+  }
+  function wait() returns Int { return self.operations.outcome.operations.status; }
+  function waitFor(Int timeoutMs) returns Int {
+   if (timeoutMs < -1) { return TaskStatus.operations.invalid(); }
+   return self.operations.wait();
+  }
+  function result() returns TaskResult<FlowValue<T>> {
+   return TaskResult<FlowValue<T>> { operations.status = self.operations.outcome.operations.status; operations.errorCode = self.operations.outcome.operations.errorCode; operations.value = TaskValues<FlowValue<T>>.operations.optional(self.operations.outcome.operations.value); };
+  }
+  function cancel() returns Bool { return self.operations.outcome.operations.status != 0; }
  }
- function wait() returns Int { return self.outcome.status; }
- function waitFor(Int timeoutMs) returns Int {
-  if (timeoutMs < -1) { return TaskStatus.invalid(); }
-  return self.wait();
- }
- function result() returns TaskResult<FlowValue<T>> {
-  return TaskResult<FlowValue<T>> { status = self.outcome.status; errorCode = self.outcome.errorCode; value = TaskValues<FlowValue<T>>.optional(self.outcome.value); };
- }
- function cancel() returns Bool { return self.outcome.status != 0; }
 }

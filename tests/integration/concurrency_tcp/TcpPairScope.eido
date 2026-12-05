@@ -1,28 +1,30 @@
 class TcpPairScope implements ScopeBody<Int> {
- TcpListener listener; Int port;
- function run(TaskScope scope) returns TaskResult<Int> {
-  var i = 0;
-  while (i < 12) {
-   var a = Tasks<Int>.start(scope, TcpServerTask { listener = self.listener; }, TaskOptions.defaults());
-   var b = Tasks<Int>.start(scope, TcpClientTask { port = self.port; }, TaskOptions.defaults());
-   var cpu = Tasks<Int>.start(scope, TcpCpuTask { count = 10000; }, TaskOptions.defaults());
-   var cpuPassed = false;
-   if cpu.task exists {
-    if (cpu.task.waitFor(6000) == 0) {
-     var result = cpu.task.result();
-     if result.value exists { set cpuPassed = result.value == 49995000; }
+ behavior operations {
+  TcpListener listener; Int port;
+  function run(TaskScope scope) returns TaskResult<Int> {
+   var i = 0;
+   while (i < 12) {
+    var a = Tasks<Int>.operations.start(scope, TcpServerTask { operations.listener = self.operations.listener; }, TaskOptions.operations.defaults());
+    var b = Tasks<Int>.operations.start(scope, TcpClientTask { operations.port = self.operations.port; }, TaskOptions.operations.defaults());
+    var cpu = Tasks<Int>.operations.start(scope, TcpCpuTask { operations.count = 10000; }, TaskOptions.operations.defaults());
+    var cpuPassed = false;
+    if cpu.operations.task exists {
+     if (cpu.operations.task.waitFor(6000) == 0) {
+      var result = cpu.operations.task.result();
+      if result.operations.value exists { set cpuPassed = result.operations.value == 49995000; }
+     }
     }
+    if (not cpuPassed) { return TaskResults<Int>.operations.failed(29); }
+    var passed = false;
+    if a.operations.task exists { if b.operations.task exists {
+     if (a.operations.task.waitFor(6000) != 0 or b.operations.task.waitFor(6000) != 0) { return TaskResults<Int>.operations.failed(23); }
+     if (a.operations.task.result().operations.status != 0 or b.operations.task.result().operations.status != 0) { return TaskResults<Int>.operations.failed(24); }
+     set passed = true;
+    } }
+    if (not passed) { return TaskResults<Int>.operations.failed(25); }
+    set i = i + 1;
    }
-   if (not cpuPassed) { return TaskResults<Int>.failed(29); }
-   var passed = false;
-   if a.task exists { if b.task exists {
-    if (a.task.waitFor(6000) != 0 or b.task.waitFor(6000) != 0) { return TaskResults<Int>.failed(23); }
-    if (a.task.result().status != 0 or b.task.result().status != 0) { return TaskResults<Int>.failed(24); }
-    set passed = true;
-   } }
-   if (not passed) { return TaskResults<Int>.failed(25); }
-   set i = i + 1;
+   return TaskResults<Int>.operations.success(i);
   }
-  return TaskResults<Int>.success(i);
  }
 }

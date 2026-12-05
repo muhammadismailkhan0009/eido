@@ -6,16 +6,18 @@ suite "Generic class emission":
     # Given
     let source = """
       class Box<T> {
-        T value;
+        behavior operations {
+          T value;
 
-        function add(Int amount) returns Int {
-          return self.value + amount;
+          function add(Int amount) returns Int {
+            return self.operations.value + amount;
+          }
         }
       }
 
       function main() returns Int {
-        var box = Box<Int> { value = 40; };
-        return box.add(2);
+        var box = Box<Int> { operations.value = 40; };
+        return box.operations.add(2);
       }
     """
 
@@ -30,11 +32,11 @@ suite "Generic class emission":
   test "emits different concrete layouts for different specializations":
     # Given
     let source = """
-      class Box<T> { T value; }
+      class Box<T> { behavior operations { T value; } }
 
       function main() {
-        var number = Box<Int> { value = 1; };
-        var text = Box<String> { value = "one"; };
+        var number = Box<Int> { operations.value = 1; };
+        var text = Box<String> { operations.value = "one"; };
       }
     """
 

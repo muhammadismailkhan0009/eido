@@ -1,6 +1,8 @@
 class QuoteTask implements TaskBody<Int> {
-    Int value;
-    function run() returns TaskResult<Int> {
-        return TaskResults<Int>.success(slowQuote [self.value]);
+    behavior operations {
+        Int value;
+        function run() returns TaskResult<Int> {
+            return TaskResults<Int>.operations.success(slowQuote [self.operations.value]);
+        }
     }
 }

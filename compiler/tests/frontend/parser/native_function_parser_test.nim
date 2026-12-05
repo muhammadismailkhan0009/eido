@@ -27,7 +27,9 @@ suite "Native function parser":
     # Given
     let source = """
       class Console {
-        native function writeLine(String value);
+        behavior operations {
+          native function writeLine(String value);
+        }
       }
       function main() {}
     """

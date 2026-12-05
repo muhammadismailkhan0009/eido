@@ -1,47 +1,49 @@
 class BenchScope implements ScopeBody<Int> {
- String mode; AtomicInt total; Mutex mutex; Channel<Int> channel;
- function startBench(TaskScope scope, Int iterations) returns TaskStartResult<Int> {
-  if (self.mode == "alloc1" or self.mode == "alloc2" or self.mode == "alloc4") {
-   return Tasks<Int>.start(scope, BenchAllocTask { total = self.total; iterations = iterations; }, TaskOptions.defaults());
+ behavior operations {
+  String mode; AtomicInt total; Mutex mutex; Channel<Int> channel;
+  function startBench(TaskScope scope, Int iterations) returns TaskStartResult<Int> {
+   if (self.operations.mode == "alloc1" or self.operations.mode == "alloc2" or self.operations.mode == "alloc4") {
+    return Tasks<Int>.operations.start(scope, BenchAllocTask { operations.total = self.operations.total; operations.iterations = iterations; }, TaskOptions.operations.defaults());
+   }
+   return Tasks<Int>.operations.start(scope, BenchPureTask { operations.total = self.operations.total; operations.iterations = iterations; }, TaskOptions.operations.defaults());
   }
-  return Tasks<Int>.start(scope, BenchPureTask { total = self.total; iterations = iterations; }, TaskOptions.defaults());
- }
- function run(TaskScope scope) returns TaskResult<Int> {
-  if (self.mode == "channel") {
-   var producer = Tasks<Int>.start(scope, BenchProducer { channel = self.channel; }, TaskOptions.defaults());
-   var consumer = Tasks<Int>.start(scope, BenchConsumer { channel = self.channel; total = self.total; }, TaskOptions.defaults());
-   if (producer.status != 0 or consumer.status != 0) { return TaskResults<Int>.failed(1); }
-   return TaskResults<Int>.success(1);
-  }
-  if (self.mode == "pure1" or self.mode == "pure2" or self.mode == "pure4" or self.mode == "alloc1" or self.mode == "alloc2" or self.mode == "alloc4" or self.mode == "spawn-direct") {
-   var count = 16;
-   var iterations = 1000000;
-   if (self.mode == "alloc1" or self.mode == "alloc2" or self.mode == "alloc4") { set iterations = 2000; }
-   if (self.mode == "spawn-direct") { set count = 128; set iterations = 1; }
+  function run(TaskScope scope) returns TaskResult<Int> {
+   if (self.operations.mode == "channel") {
+    var producer = Tasks<Int>.operations.start(scope, BenchProducer { operations.channel = self.operations.channel; }, TaskOptions.operations.defaults());
+    var consumer = Tasks<Int>.operations.start(scope, BenchConsumer { operations.channel = self.operations.channel; operations.total = self.operations.total; }, TaskOptions.operations.defaults());
+    if (producer.operations.status != 0 or consumer.operations.status != 0) { return TaskResults<Int>.operations.failed(1); }
+    return TaskResults<Int>.operations.success(1);
+   }
+   if (self.operations.mode == "pure1" or self.operations.mode == "pure2" or self.operations.mode == "pure4" or self.operations.mode == "alloc1" or self.operations.mode == "alloc2" or self.operations.mode == "alloc4" or self.operations.mode == "spawn-direct") {
+    var count = 16;
+    var iterations = 1000000;
+    if (self.operations.mode == "alloc1" or self.operations.mode == "alloc2" or self.operations.mode == "alloc4") { set iterations = 2000; }
+    if (self.operations.mode == "spawn-direct") { set count = 128; set iterations = 1; }
+    var i = 0;
+    while (i < count) {
+     var started = self.operations.startBench(scope, iterations);
+     if (started.operations.status != 0) { return TaskResults<Int>.operations.failed(2); }
+     if (self.operations.mode == "spawn-direct") {
+      if started.operations.task exists { if (started.operations.task.wait() != 0) { return TaskResults<Int>.operations.failed(3); } }
+     }
+     set i = i + 1;
+    }
+    return TaskResults<Int>.operations.success(count);
+   }
+   var count = 128; var iterations = 1;
+   if (self.operations.mode == "yield") { set iterations = 8; }
+   if (self.operations.mode == "cpu1" or self.operations.mode == "cpu4") { set count = 16; set iterations = 12500; }
+   if (self.operations.mode == "contention1" or self.operations.mode == "contention4") { set count = 16; set iterations = 32; }
    var i = 0;
    while (i < count) {
-    var started = self.startBench(scope, iterations);
-    if (started.status != 0) { return TaskResults<Int>.failed(2); }
-    if (self.mode == "spawn-direct") {
-     if started.task exists { if (started.task.wait() != 0) { return TaskResults<Int>.failed(3); } }
+    var started = Tasks<Int>.operations.start(scope, BenchTask { operations.mode = self.operations.mode; operations.total = self.operations.total; operations.mutex = self.operations.mutex; operations.iterations = iterations; }, TaskOptions.operations.defaults());
+    if (started.operations.status != 0) { return TaskResults<Int>.operations.failed(2); }
+    if (self.operations.mode == "spawn") {
+     if started.operations.task exists { if (started.operations.task.wait() != 0) { return TaskResults<Int>.operations.failed(3); } }
     }
     set i = i + 1;
    }
-   return TaskResults<Int>.success(count);
+   return TaskResults<Int>.operations.success(count);
   }
-  var count = 128; var iterations = 1;
-  if (self.mode == "yield") { set iterations = 8; }
-  if (self.mode == "cpu1" or self.mode == "cpu4") { set count = 16; set iterations = 12500; }
-  if (self.mode == "contention1" or self.mode == "contention4") { set count = 16; set iterations = 32; }
-  var i = 0;
-  while (i < count) {
-   var started = Tasks<Int>.start(scope, BenchTask { mode = self.mode; total = self.total; mutex = self.mutex; iterations = iterations; }, TaskOptions.defaults());
-   if (started.status != 0) { return TaskResults<Int>.failed(2); }
-   if (self.mode == "spawn") {
-    if started.task exists { if (started.task.wait() != 0) { return TaskResults<Int>.failed(3); } }
-   }
-   set i = i + 1;
-  }
-  return TaskResults<Int>.success(count);
  }
 }

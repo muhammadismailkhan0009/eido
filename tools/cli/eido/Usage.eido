@@ -1,4 +1,4 @@
 function printUsage() {
-    Console.writeLine("Usage: eido <command>");
-    Console.writeLine("Commands: help, version");
+    Console.operations.writeLine("Usage: eido <command>");
+    Console.operations.writeLine("Commands: help, version");
 }

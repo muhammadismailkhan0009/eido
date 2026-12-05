@@ -6,13 +6,15 @@ suite "Inferred static method emission":
     # Given
     let source = """
       class Calculator {
-        function add(Int left, Int right) returns Int {
-          return left + right;
+        behavior operations {
+          function add(Int left, Int right) returns Int {
+            return left + right;
+          }
         }
       }
 
       function main() returns Int {
-        return Calculator.add(20, 22);
+        return Calculator.operations.add(20, 22);
       }
     """
 
@@ -28,14 +30,16 @@ suite "Inferred static method emission":
   test "keeps class-owned slots inline without compiler-initiated allocation":
     let source = """
       class Counter {
-        Int Counter.count = 1;
-        function increment() {
-          set Counter.count = Counter.count + 1;
+        behavior operations {
+          Int Counter.count = 1;
+          function increment() {
+            set Counter.operations.count = Counter.operations.count + 1;
+          }
         }
       }
       function main() returns Int {
-        Counter.increment();
-        return Counter.count;
+        Counter.operations.increment();
+        return Counter.operations.count;
       }
     """
 

@@ -1,22 +1,24 @@
 class DedicatedScope implements ScopeBody<Int> {
- AtomicInt arrived; AtomicBool released;
- function run(TaskScope scope) returns TaskResult<Int> {
-  var options = TaskOptions.defaults();
-  options.setPolicy(ExecutionPolicy.dedicated());
-  var unsupported = Tasks<Int>.start(scope, CpsSleeping { value = 0; }, options);
-  if (unsupported.status != TaskStatus.unsupported()) { return TaskResults<Int>.failed(30); }
-  var body = DedicatedCompute { arrived = self.arrived; released = self.released; };
-  var started = Tasks<Int>.start(scope, body, options);
-  var rejected = Tasks<Int>.start(scope, body, options);
-  self.released.store(true);
-  if (rejected.status != TaskStatus.rejected()) { return TaskResults<Int>.failed(14); }
-  if started.task exists {
-   if (started.task.waitFor(5000) != 0) { return TaskResults<Int>.failed(15); }
-   var next = Tasks<Int>.start(scope, ConstantTask { value = 7; }, options);
-   if next.task exists {
-    if (next.task.waitFor(5000) == 0) { return next.task.result(); }
+ behavior operations {
+  AtomicInt arrived; AtomicBool released;
+  function run(TaskScope scope) returns TaskResult<Int> {
+   var options = TaskOptions.operations.defaults();
+   options.operations.setPolicy(ExecutionPolicy.operations.dedicated());
+   var unsupported = Tasks<Int>.operations.start(scope, CpsSleeping { operations.value = 0; }, options);
+   if (unsupported.operations.status != TaskStatus.operations.unsupported()) { return TaskResults<Int>.operations.failed(30); }
+   var body = DedicatedCompute { operations.arrived = self.operations.arrived; operations.released = self.operations.released; };
+   var started = Tasks<Int>.operations.start(scope, body, options);
+   var rejected = Tasks<Int>.operations.start(scope, body, options);
+   self.operations.released.store(true);
+   if (rejected.operations.status != TaskStatus.operations.rejected()) { return TaskResults<Int>.operations.failed(14); }
+   if started.operations.task exists {
+    if (started.operations.task.waitFor(5000) != 0) { return TaskResults<Int>.operations.failed(15); }
+    var next = Tasks<Int>.operations.start(scope, ConstantTask { operations.value = 7; }, options);
+    if next.operations.task exists {
+     if (next.operations.task.waitFor(5000) == 0) { return next.operations.task.result(); }
+    }
    }
+   return TaskResults<Int>.operations.failed(16);
   }
-  return TaskResults<Int>.failed(16);
  }
 }

@@ -409,7 +409,7 @@ proc applyRecipe(response: JsonNode, captures: seq[GrammarCapture], invocationSp
         "helperParameter", "privateFunction", "helperCall", "adapterArgument", "privateAdapter", "adapterResult", "withResultField", "scopedAdapter"]:
       raise newException(ValueError, "typed expansion cannot introduce new names, calls or declarations: " & kind)
     if not declaration and kind in ["functionDeclaration", "withParameter", "withRequire",
-        "withEnsure", "classDeclaration", "withField", "withMethod", "withInterface", "withInvariant"]:
+        "withEnsure", "classDeclaration", "withBehavior", "withBehaviorUse", "withField", "withMethod", "withInterface", "withInvariant"]:
       raise newException(ValueError, "declaration builders require declaration expansion")
     if not typed and kind in ["helperParameter", "privateFunction", "helperCall", "adapterArgument", "privateAdapter", "adapterResult", "withResultField", "scopedAdapter"]:
       raise newException(ValueError, "private function generation requires typed expansion")
@@ -465,8 +465,8 @@ proc applyRecipe(response: JsonNode, captures: seq[GrammarCapture], invocationSp
         raise newException(ValueError, "expected adapter result construction")
       let name = item.stringField("name")
       let tokens = lexAll(name)
-      if tokens.len != 2 or tokens[0].kind != tkIdentifier or tokens[0].lexeme != name:
-        raise newException(ValueError, "invalid adapter result field name")
+      if tokens.len != 4 or tokens[0].kind != tkIdentifier or tokens[1].kind != tkDot or tokens[2].kind != tkIdentifier or tokens[0].lexeme & "." & tokens[2].lexeme != name:
+        raise newException(ValueError, "expected behavior-qualified adapter result field name")
       let field = ConstructionField(span: span, name: name, value: expr("value"))
       privateOnly = true
       value = RecipeNode(kind: rnExpression, expression: Expr(kind: ekConstruct,
@@ -613,15 +613,33 @@ proc applyRecipe(response: JsonNode, captures: seq[GrammarCapture], invocationSp
       value = RecipeNode(kind: rnFunction, fn: fn)
     of "classDeclaration":
       value = RecipeNode(kind: rnClass, cls: ClassDecl(span: span, name: capturedName(item.intField("name"), cost)))
+    of "withBehavior", "withBehaviorUse":
+      var cls = get(item.intField("declaration"), rnClass, cost).cls
+      let name = item.stringField("name")
+      let tokens = lexAll(name)
+      if tokens.len != 2 or tokens[0].kind != tkIdentifier or tokens[0].lexeme != name:
+        raise newException(ValueError, "expected behavior identifier")
+      if kind == "withBehavior":
+        cls.behaviors = cls.behaviors & @[BehaviorDecl(span: span, name: name)]
+      else:
+        var found = false
+        for i in 0 ..< cls.behaviors.len:
+          if cls.behaviors[i].name == name:
+            cls.behaviors[i].uses = cls.behaviors[i].uses & @[item.stringField("dependency")]
+            found = true
+        if not found: raise newException(ValueError, "unknown behavior '" & name & "'")
+      value = RecipeNode(kind: rnClass, cls: cls)
     of "withField":
       var cls = get(item.intField("declaration"), rnClass, cost).cls
       let name = capturedName(item.intField("name"), cost)
       let typ = get(item.intField("type"), rnType, cost).typeRef
-      cls.fields = cls.fields & @[FieldDecl(span: span, name: name, typeRef: typ)]
+      cls.fields = cls.fields & @[FieldDecl(span: span, name: name, typeRef: typ, behaviorName: item.stringField("behaviorName"))]
       value = RecipeNode(kind: rnClass, cls: cls)
     of "withMethod":
       var cls = get(item.intField("declaration"), rnClass, cost).cls
-      cls.methods = cls.methods & @[get(item.intField("method"), rnFunction, cost).fn]
+      var meth = get(item.intField("method"), rnFunction, cost).fn
+      meth.behaviorName = item.stringField("behaviorName")
+      cls.methods = cls.methods & @[meth]
       value = RecipeNode(kind: rnClass, cls: cls)
     of "withInterface":
       var cls = get(item.intField("declaration"), rnClass, cost).cls

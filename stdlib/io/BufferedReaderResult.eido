@@ -1,4 +1,6 @@
 class BufferedReaderResult {
-    Int status;
-    Reader? reader;
+    behavior operations {
+        Int status;
+        Reader? reader;
+    }
 }

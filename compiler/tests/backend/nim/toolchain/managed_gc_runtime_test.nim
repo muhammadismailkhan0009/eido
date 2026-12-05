@@ -15,19 +15,19 @@ proc generatedMethodName(generated, sourceName: string): string =
 
 suite "Managed GC runtime":
   test "generic memory metadata and GC policy are Storage-backed Eido code":
-    check "AlignedHeapBacking.allocate(" in BuiltinManagedHeapAllocatorSource
-    check "AlignedHeapBacking.releaseAddress(" in BuiltinManagedHeapAllocatorSource
-    check "Storage<Byte>.allocateRaw(" in BuiltinAlignedHeapBackingSource
-    check "Storage<Byte>.compilerReleaseNativeAddress(" in BuiltinAlignedHeapBackingSource
+    check "AlignedHeapBacking.memory.allocate(" in BuiltinManagedHeapAllocatorSource
+    check "AlignedHeapBacking.memory.releaseAddress(" in BuiltinManagedHeapAllocatorSource
+    check "Storage<Byte>.memory.allocateRaw(" in BuiltinAlignedHeapBackingSource
+    check "Storage<Byte>.memory.compilerReleaseNativeAddress(" in BuiltinAlignedHeapBackingSource
 
-    check "AlignedHeapBacking.allocate(" in BuiltinMemoryValueRegistrySource
-    check "NativeMemoryLocal.slot(" in BuiltinMemoryValueRegistrySource
+    check "AlignedHeapBacking.memory.allocate(" in BuiltinMemoryValueRegistrySource
+    check "NativeMemoryLocal.operations.slot(" in BuiltinMemoryValueRegistrySource
     check "function enterAddress(" in BuiltinMemoryValueRegistrySource
     check "function enter(" in BuiltinMemoryValueRegistrySource
     check "function update(" in BuiltinMemoryValueRegistrySource
     check "function leave(" in BuiltinMemoryValueRegistrySource
 
-    check "Storage<Int>.allocate(" in BuiltinMemoryTypeRegistrySource
+    check "Storage<Int>.memory.allocate(" in BuiltinMemoryTypeRegistrySource
     check "function registerType(" in BuiltinMemoryTypeRegistrySource
     check "function setField(" in BuiltinMemoryTypeRegistrySource
     check "fieldContainsIdentity" in BuiltinMemoryTypeRegistrySource
@@ -37,12 +37,12 @@ suite "Managed GC runtime":
     check "function memoryObjectAllocate(" in BuiltinMemoryRuntimeSource
     check "function memoryExecutionBoundary(" in BuiltinMemoryRuntimeSource
 
-    check "MemoryValueRegistry.firstChunk()" in BuiltinManagedGcRuntimeSource
-    check "ManagedHeapAllocator.firstRegion()" in BuiltinManagedGcRuntimeSource
-    check "MemoryTypeRegistry.fieldContainsIdentity(" in BuiltinManagedGcRuntimeSource
-    check "MemoryTypeRegistry.fieldOffset(" in BuiltinManagedGcRuntimeSource
-    check "ManagedHeapAllocator.allocate(" in BuiltinManagedGcRuntimeSource
-    check "ManagedHeapAllocator.release(" in BuiltinManagedGcRuntimeSource
+    check "MemoryValueRegistry.operations.firstChunk()" in BuiltinManagedGcRuntimeSource
+    check "ManagedHeapAllocator.operations.firstRegion()" in BuiltinManagedGcRuntimeSource
+    check "MemoryTypeRegistry.operations.fieldContainsIdentity(" in BuiltinManagedGcRuntimeSource
+    check "MemoryTypeRegistry.operations.fieldOffset(" in BuiltinManagedGcRuntimeSource
+    check "ManagedHeapAllocator.operations.allocate(" in BuiltinManagedGcRuntimeSource
+    check "ManagedHeapAllocator.operations.release(" in BuiltinManagedGcRuntimeSource
     check "function mark(" in BuiltinManagedGcRuntimeSource
     check "function sweep()" in BuiltinManagedGcRuntimeSource
     check "function collect()" in BuiltinManagedGcRuntimeSource
@@ -52,11 +52,13 @@ suite "Managed GC runtime":
 
   test "class-owned identity slots report generic lifetime before initialization":
     let source = """
-      class Box { Int value; }
+      class Box { behavior operations { Int value; } }
       class Registry {
-        Box Registry.current = Box { value = 42; };
+        behavior operations {
+          Box Registry.current = Box { operations.value = 42; };
+        }
       }
-      function main() returns Int { return Registry.current.value; }
+      function main() returns Int { return Registry.operations.current.operations.value; }
     """
 
     let generated = compileProjectToNim(
@@ -88,20 +90,22 @@ suite "Managed GC runtime":
   test "generated generic boundary executes Eido mark sweep and reclaims unreachable cycles":
     let source = """
       class Node {
-        Node? next;
-        Int value;
+        behavior operations {
+          Node? next;
+          Int value;
 
-        function link(Node other) {
-          set self.next = ref other;
+          function link(Node other) {
+            set self.operations.next = ref other;
+          }
         }
       }
 
       function main() returns Int {
-        var left = Node { next = none; value = 20; };
-        var right = Node { next = none; value = 22; };
-        left.link(right);
-        right.link(left);
-        return left.value + right.value;
+        var left = Node { operations.next = none; operations.value = 20; };
+        var right = Node { operations.next = none; operations.value = 22; };
+        left.operations.link(right);
+        right.operations.link(left);
+        return left.operations.value + right.operations.value;
       }
     """
 

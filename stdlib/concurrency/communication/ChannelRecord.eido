@@ -1,35 +1,37 @@
 class ChannelRecord<T> implements ChannelEntry<T> {
-    Int ticketNumber;
-    Int statusCode;
-    TaskResult<T>? payload;
-    ChannelEntry<T>? following;
+    behavior operations {
+        Int ticketNumber;
+        Int statusCode;
+        TaskResult<T>? payload;
+        ChannelEntry<T>? following;
 
-    function ticket() returns Int { return self.ticketNumber; }
-    function outcome() returns Int { return self.statusCode; }
-    function next() returns ChannelEntry<T>? { return self.following; }
-    function link(ChannelEntry<T>? successor) { set self.following = successor; }
-    function deliver(TaskResult<T> result) {
-        set self.payload = ref result;
-        set self.statusCode = 0;
-    }
-    function finish(Int status) {
-        set self.statusCode = status;
-        if (status != 0) { set self.payload = none; }
-    }
-    function message() returns TaskResult<T> {
-        if self.payload exists {
-            if self.payload.value exists {
-                return TaskResults<T>.success(self.payload.value);
-            }
+        function ticket() returns Int { return self.operations.ticketNumber; }
+        function outcome() returns Int { return self.operations.statusCode; }
+        function next() returns ChannelEntry<T>? { return self.operations.following; }
+        function link(ChannelEntry<T>? successor) { set self.operations.following = successor; }
+        function deliver(TaskResult<T> result) {
+            set self.operations.payload = ref result;
+            set self.operations.statusCode = 0;
         }
-        return TaskResults<T>.failed(self.statusCode);
-    }
-    function snapshot() returns ReceiveResult<T> {
-        if self.payload exists {
-            if self.payload.value exists {
-                return ReceiveResult<T> { status = self.statusCode; value = TaskValues<T>.present(self.payload.value); };
-            }
+        function finish(Int status) {
+            set self.operations.statusCode = status;
+            if (status != 0) { set self.operations.payload = none; }
         }
-        return ReceiveResult<T> { status = self.statusCode; value = none; };
+        function message() returns TaskResult<T> {
+            if self.operations.payload exists {
+                if self.operations.payload.operations.value exists {
+                    return TaskResults<T>.operations.success(self.operations.payload.operations.value);
+                }
+            }
+            return TaskResults<T>.operations.failed(self.operations.statusCode);
+        }
+        function snapshot() returns ReceiveResult<T> {
+            if self.operations.payload exists {
+                if self.operations.payload.operations.value exists {
+                    return ReceiveResult<T> { operations.status = self.operations.statusCode; operations.value = TaskValues<T>.operations.present(self.operations.payload.operations.value); };
+                }
+            }
+            return ReceiveResult<T> { operations.status = self.operations.statusCode; operations.value = none; };
+        }
     }
 }

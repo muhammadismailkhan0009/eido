@@ -9,14 +9,16 @@ suite "Generic interface runtime dispatch":
       }
 
       class Box<T> implements Value<T> {
-        T stored;
+        behavior operations {
+          T stored;
 
-        function get() returns T {
-          return self.stored;
-        }
+          function get() returns T {
+            return self.operations.stored;
+          }
 
-        function create(T value) returns Value<T> {
-          return Box<T> { stored = value; };
+          function create(T value) returns Value<T> {
+            return Box<T> { operations.stored = value; };
+          }
         }
       }
 
@@ -25,7 +27,7 @@ suite "Generic interface runtime dispatch":
       }
 
       function main() returns Int {
-        return read(Box<Int>.create(42));
+        return read(Box<Int>.operations.create(42));
       }
     """, "generic_interface_dispatch")
 
@@ -39,17 +41,19 @@ suite "Generic interface runtime dispatch":
       }
 
       class PairBox<A, B> implements Pair<A, B> {
-        A leftValue;
-        B rightValue;
+        behavior operations {
+          A leftValue;
+          B rightValue;
 
-        function left() returns A { return self.leftValue; }
-        function right() returns B { return self.rightValue; }
+          function left() returns A { return self.operations.leftValue; }
+          function right() returns B { return self.operations.rightValue; }
 
-        function make(A first, B second) returns Pair<A, B> {
-          return PairBox<A, B> {
-            leftValue = first;
-            rightValue = second;
-          };
+          function make(A first, B second) returns Pair<A, B> {
+            return PairBox<A, B> {
+              operations.leftValue = first;
+              operations.rightValue = second;
+            };
+          }
         }
       }
 
@@ -59,7 +63,7 @@ suite "Generic interface runtime dispatch":
       }
 
       function main() returns Int {
-        return read(PairBox<Int, Bool>.make(42, true));
+        return read(PairBox<Int, Bool>.operations.make(42, true));
       }
     """, "generic_interface_pair_dispatch")
 
@@ -72,15 +76,17 @@ suite "Generic interface runtime dispatch":
       }
 
       class Calculator implements Transform<Int, Bool, Int> {
-        Int offset;
+        behavior operations {
+          Int offset;
 
-        function apply(Int value, Bool context) returns Int {
-          if (context) { return value + self.offset; }
-          return value;
-        }
+          function apply(Int value, Bool context) returns Int {
+            if (context) { return value + self.operations.offset; }
+            return value;
+          }
 
-        function create() returns Transform<Int, Bool, Int> {
-          return Calculator { offset = 2; };
+          function create() returns Transform<Int, Bool, Int> {
+            return Calculator { operations.offset = 2; };
+          }
         }
       }
 
@@ -88,7 +94,7 @@ suite "Generic interface runtime dispatch":
         return converter.apply(40, true);
       }
 
-      function main() returns Int { return use(Calculator.create()); }
+      function main() returns Int { return use(Calculator.operations.create()); }
     """, "generic_interface_three_parameters")
 
     check output == "42"
@@ -99,22 +105,26 @@ suite "Generic interface runtime dispatch":
         function read() returns T;
       }
       class Number implements Readable<Int> {
-        Int value;
-        function read() returns Int { return self.value; }
-        function create() returns Readable<Int> {
-          return Number { value = 42; };
+        behavior operations {
+          Int value;
+          function read() returns Int { return self.operations.value; }
+          function create() returns Readable<Int> {
+            return Number { operations.value = 42; };
+          }
         }
       }
       class Switch implements Readable<Bool> {
-        Bool value;
-        function read() returns Bool { return self.value; }
-        function create() returns Readable<Bool> {
-          return Switch { value = true; };
+        behavior operations {
+          Bool value;
+          function read() returns Bool { return self.operations.value; }
+          function create() returns Readable<Bool> {
+            return Switch { operations.value = true; };
+          }
         }
       }
       function main() returns Int {
-        var number = Number.create();
-        var switch = Switch.create();
+        var number = Number.operations.create();
+        var switch = Switch.operations.create();
         if (switch.read()) { return number.read(); }
         return 0;
       }
@@ -131,16 +141,18 @@ suite "Generic interface runtime dispatch":
         }
       }
       class Counter implements Increasing<Int> {
-        Int amount;
-        function increase(Int value) returns Int {
-          return value + self.amount;
-        }
-        function create() returns Increasing<Int> {
-          return Counter { amount = 2; };
+        behavior operations {
+          Int amount;
+          function increase(Int value) returns Int {
+            return value + self.operations.amount;
+          }
+          function create() returns Increasing<Int> {
+            return Counter { operations.amount = 2; };
+          }
         }
       }
       function main() returns Int {
-        var counter = Counter.create();
+        var counter = Counter.operations.create();
         return counter.increase(40);
       }
     """, "generic_interface_contracts")
@@ -156,16 +168,18 @@ suite "Generic interface runtime dispatch":
           }
         }
         class Counter implements Increasing<Int> {
-          Int amount;
-          function increase(Int value) returns Int {
-            return value + self.amount;
-          }
-          function create() returns Increasing<Int> {
-            return Counter { amount = 2; };
+          behavior operations {
+            Int amount;
+            function increase(Int value) returns Int {
+              return value + self.operations.amount;
+            }
+            function create() returns Increasing<Int> {
+              return Counter { operations.amount = 2; };
+            }
           }
         }
         function main() returns Int {
-          var counter = Counter.create();
+          var counter = Counter.operations.create();
           return counter.increase(0);
         }
       """, "generic_interface_failing_precondition")

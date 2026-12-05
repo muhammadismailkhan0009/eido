@@ -1,5 +1,5 @@
 function main() returns Int {
- var mode = Process.argument(0);
+ var mode = Process.operations.argument(0);
  if (mode == "direct") {
   var i = 0; var total = 0;
   while (i < 200000) { set total = total + benchDirect(i); set i = i + 1; }
@@ -10,21 +10,21 @@ function main() returns Int {
   while (i < 16) { set sum = sum + benchKernel(1000000); set i = i + 1; }
   return sum;
  }
- var options = RuntimeOptions.defaults();
- options.setComputeWorkers(1); options.setIoWorkers(0); options.setBlockingWorkers(0); options.setMaxDedicatedThreads(0);
- if (mode == "pure2" or mode == "alloc2") { options.setComputeWorkers(2); }
- if (mode == "cpu4" or mode == "contention4" or mode == "pure4" or mode == "alloc4") { options.setComputeWorkers(4); }
- var opened = Runtimes.create(options);
- if opened.runtime exists {
-  var runtime = opened.runtime;
-  var total = AtomicInts.create(0);
-  var guard = Mutexes.create();
-  var channel = Channels<Int>.create(0);
-  var result = Scopes<Int>.run(runtime, BenchScope { mode = mode; total = total; mutex = guard; channel = channel; }, ScopeOptions.defaults());
+ var options = RuntimeOptions.operations.defaults();
+ options.operations.setComputeWorkers(1); options.operations.setIoWorkers(0); options.operations.setBlockingWorkers(0); options.operations.setMaxDedicatedThreads(0);
+ if (mode == "pure2" or mode == "alloc2") { options.operations.setComputeWorkers(2); }
+ if (mode == "cpu4" or mode == "contention4" or mode == "pure4" or mode == "alloc4") { options.operations.setComputeWorkers(4); }
+ var opened = Runtimes.operations.create(options);
+ if opened.operations.runtime exists {
+  var runtime = opened.operations.runtime;
+  var total = AtomicInts.operations.create(0);
+  var guard = Mutexes.operations.create();
+  var channel = Channels<Int>.operations.create(0);
+  var result = Scopes<Int>.operations.run(runtime, BenchScope { operations.mode = mode; operations.total = total; operations.mutex = guard; operations.channel = channel; }, ScopeOptions.operations.defaults());
   var stopped = runtime.shutdown();
   var count = total.load();
   total.close(); guard.close(); channel.close();
-  if (stopped != 0 or result.status != 0) { return -1; }
+  if (stopped != 0 or result.operations.status != 0) { return -1; }
   return count;
  }
  return -2;

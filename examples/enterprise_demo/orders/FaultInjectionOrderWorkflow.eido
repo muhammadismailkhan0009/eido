@@ -1,13 +1,15 @@
 class FaultInjectionOrderWorkflow {
-    function violateSideEffectPostcondition(Order order) {
-        require {
-            order.isPending();
-        }
+    behavior operations {
+        function violateSideEffectPostcondition(Order order) {
+            require {
+                order.workflow.isPending();
+            }
 
-        order.reject();
+            order.workflow.reject();
 
-        ensure {
-            order.status == "APPROVED";
+            ensure {
+                order.workflow.status == "APPROVED";
+            }
         }
     }
 }

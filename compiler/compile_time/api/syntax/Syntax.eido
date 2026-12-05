@@ -1,73 +1,77 @@
 // Request-scoped expression handles. Existing operands retain their source
 // identities; the first slice cannot introduce arbitrary new identifiers.
 class Syntax {
-    native function captureCount(String name) returns Int;
-    native function captureAt(String name, Int index) returns Int;
-    native function operandCount() returns Int;
-    native function operand(Int index) returns Int;
-    native function isIdentifier(Int expression) returns Bool;
-    native function isInteger(Int expression) returns Bool;
-    native function integerValue(Int expression) returns Int;
-    native function integer(Int value) returns Int;
-    native function boolean(Bool value) returns Int;
-    native function floating(Float value) returns Int;
-    native function stringLiteral(String value) returns Int;
-    native function binary(String operation, Int left, Int right) returns Int;
-    native function unary(String operation, Int value) returns Int;
-    native function call(Int callee) returns Int;
-    // A name in the registered syntax provider, never the caller namespace.
-    native function definitionCall(String name) returns Int;
-    // Core expression template; splice(name) marks a named AST insertion.
-    native function quoteExpression(String templateText) returns Int;
-    native function withSplice(Int quotation, String name, Int expression) returns Int;
-    native function instantiateQuote(Int quotation) returns Int;
-    native function argument(Int call, Int expression);
-    // Introduced bindings are opaque compiler-owned identities, not names.
-    native function freshSymbol(String hint) returns Int;
-    native function reference(Int symbol) returns Int;
-    native function variable(Int symbol, Int initializer) returns Int;
-    native function assignment(Int target, Int value) returns Int;
-    native function callStatement(Int expression) returns Int;
-    // Typed scalar helper: convert a checked capture into a private parameter.
-    // Repeated references reuse that parameter; caller values evaluate once.
-    native function helperParameter(Int capture) returns Int;
-    native function privateFunction(Int expression) returns Int;
-    // Construct a private implementation of the expected single-method interface.
-    // helperParameter captures become fields; adapterArgument denotes a method parameter.
-    native function adapterArgument(Int index) returns Int;
-    native function privateAdapter(Int expression) returns Int;
-    // Elaborate the lexical body and explicit bindings of a scoped production.
-    native function scopedAdapter() returns Int;
-    // Construct the concrete result class declared by the adapter interface.
-    // Field names and values are checked by ordinary class construction.
-    native function adapterResult() returns Int;
-    native function withResultField(Int construction, String name, Int value) returns Int;
-    // Re-invoke an already resolved top-level scalar callable in a helper.
-    // Use argument() to attach checked/generated arguments.
-    native function capturedCall(Int capture) returns Int;
-    native function helperCall(Int capture) returns Int;
-    native function optionalType(Int type) returns Int;
-    native function typeArgument(Int base, Int argumentType) returns Int;
-    native function functionType() returns Int;
-    native function functionParameter(Int signature, Int parameterType) returns Int;
-    native function functionResult(Int signature, Int resultType) returns Int;
-    native function returnValue(Int expression) returns Int;
-    native function returnVoid() returns Int;
-    // Names of visible declarations and parameters must be explicit identifier
-    // captures. Types are captured TypeRef handles; zero result means void.
-    native function functionDeclaration(Int name, Int resultType, Int body) returns Int;
-    native function withParameter(Int declaration, Int name, Int type) returns Int;
-    native function withRequire(Int declaration, Int condition) returns Int;
-    native function withEnsure(Int declaration, Int condition) returns Int;
-    native function classDeclaration(Int name) returns Int;
-    native function withField(Int declaration, Int name, Int type) returns Int;
-    native function withMethod(Int declaration, Int methodDeclaration) returns Int;
-    native function withInterface(Int declaration, Int type) returns Int;
-    native function withInvariant(Int declaration, Int condition) returns Int;
-    native function emptyBlock() returns Int;
-    native function blockOf(Int statement) returns Int;
-    native function concatBlocks(Int first, Int second) returns Int;
-    native function whileLoop(Int condition, Int body) returns Int;
-    native function forLoop(Int initializer, Int condition, Int update, Int body) returns Int;
-    native function ifElse(Int condition, Int thenBody, Int elseBody) returns Int;
+    behavior operations {
+        native function captureCount(String name) returns Int;
+        native function captureAt(String name, Int index) returns Int;
+        native function operandCount() returns Int;
+        native function operand(Int index) returns Int;
+        native function isIdentifier(Int expression) returns Bool;
+        native function isInteger(Int expression) returns Bool;
+        native function integerValue(Int expression) returns Int;
+        native function integer(Int value) returns Int;
+        native function boolean(Bool value) returns Int;
+        native function floating(Float value) returns Int;
+        native function stringLiteral(String value) returns Int;
+        native function binary(String operation, Int left, Int right) returns Int;
+        native function unary(String operation, Int value) returns Int;
+        native function call(Int callee) returns Int;
+        // A name in the registered syntax provider, never the caller namespace.
+        native function definitionCall(String name) returns Int;
+        // Core expression template; splice(name) marks a named AST insertion.
+        native function quoteExpression(String templateText) returns Int;
+        native function withSplice(Int quotation, String name, Int expression) returns Int;
+        native function instantiateQuote(Int quotation) returns Int;
+        native function argument(Int call, Int expression);
+        // Introduced bindings are opaque compiler-owned identities, not names.
+        native function freshSymbol(String hint) returns Int;
+        native function reference(Int symbol) returns Int;
+        native function variable(Int symbol, Int initializer) returns Int;
+        native function assignment(Int target, Int value) returns Int;
+        native function callStatement(Int expression) returns Int;
+        // Typed scalar helper: convert a checked capture into a private parameter.
+        // Repeated references reuse that parameter; caller values evaluate once.
+        native function helperParameter(Int capture) returns Int;
+        native function privateFunction(Int expression) returns Int;
+        // Construct a private implementation of the expected single-method interface.
+        // helperParameter captures become fields; adapterArgument denotes a method parameter.
+        native function adapterArgument(Int index) returns Int;
+        native function privateAdapter(Int expression) returns Int;
+        // Elaborate the lexical body and explicit bindings of a scoped production.
+        native function scopedAdapter() returns Int;
+        // Construct the concrete result class declared by the adapter interface.
+        // Field names and values are checked by ordinary class construction.
+        native function adapterResult() returns Int;
+        native function withResultField(Int construction, String name, Int value) returns Int;
+        // Re-invoke an already resolved top-level scalar callable in a helper.
+        // Use argument() to attach checked/generated arguments.
+        native function capturedCall(Int capture) returns Int;
+        native function helperCall(Int capture) returns Int;
+        native function optionalType(Int type) returns Int;
+        native function typeArgument(Int base, Int argumentType) returns Int;
+        native function functionType() returns Int;
+        native function functionParameter(Int signature, Int parameterType) returns Int;
+        native function functionResult(Int signature, Int resultType) returns Int;
+        native function returnValue(Int expression) returns Int;
+        native function returnVoid() returns Int;
+        // Names of visible declarations and parameters must be explicit identifier
+        // captures. Types are captured TypeRef handles; zero result means void.
+        native function functionDeclaration(Int name, Int resultType, Int body) returns Int;
+        native function withParameter(Int declaration, Int name, Int type) returns Int;
+        native function withRequire(Int declaration, Int condition) returns Int;
+        native function withEnsure(Int declaration, Int condition) returns Int;
+        native function classDeclaration(Int name) returns Int;
+        native function withBehavior(Int declaration, String name) returns Int;
+        native function withBehaviorUse(Int declaration, String name, String dependency) returns Int;
+        native function withField(Int declaration, String behaviorName, Int name, Int type) returns Int;
+        native function withMethod(Int declaration, String behaviorName, Int methodDeclaration) returns Int;
+        native function withInterface(Int declaration, Int type) returns Int;
+        native function withInvariant(Int declaration, Int condition) returns Int;
+        native function emptyBlock() returns Int;
+        native function blockOf(Int statement) returns Int;
+        native function concatBlocks(Int first, Int second) returns Int;
+        native function whileLoop(Int condition, Int body) returns Int;
+        native function forLoop(Int initializer, Int condition, Int update, Int body) returns Int;
+        native function ifElse(Int condition, Int thenBody, Int elseBody) returns Int;
+    }
 }

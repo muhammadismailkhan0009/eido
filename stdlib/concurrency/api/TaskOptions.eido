@@ -1,5 +1,7 @@
 class TaskOptions {
- Int policy;
- function defaults() returns TaskOptions { return TaskOptions { policy = ExecutionPolicy.compute(); }; }
- function setPolicy(Int value) { set self.policy = value; }
+ behavior operations {
+  Int policy;
+  function defaults() returns TaskOptions { return TaskOptions { operations.policy = ExecutionPolicy.operations.compute(); }; }
+  function setPolicy(Int value) { set self.operations.policy = value; }
+ }
 }

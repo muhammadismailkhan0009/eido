@@ -1,1 +1,1 @@
-class TaskResult<T> { Int status; Int errorCode; T? value; }
+class TaskResult<T> { behavior operations { Int status; Int errorCode; T? value; } }

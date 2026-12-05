@@ -25,7 +25,7 @@ suite "Native function semantics":
   test "rejects class values across the native boundary":
     # Given
     let source = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
       native function platformSave(Account account);
       function main() {}
     """
@@ -76,10 +76,12 @@ suite "Native function semantics":
     # Given
     let source = """
       class Process {
-        native function argumentCount() returns Int;
+        behavior operations {
+          native function argumentCount() returns Int;
+        }
       }
       function main() returns Int {
-        return Process.argumentCount();
+        return Process.operations.argumentCount();
       }
     """
 
@@ -95,9 +97,11 @@ suite "Native function semantics":
   test "class-owned native function rejects class values at ABI boundary":
     # Given
     let source = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
       class NativeStore {
-        native function save(Account account);
+        behavior operations {
+          native function save(Account account);
+        }
       }
       function main() {}
     """

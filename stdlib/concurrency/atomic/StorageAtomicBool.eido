@@ -2,48 +2,50 @@ import eido.stdlib.storage.Storage;
 import eido.stdlib.storage.Alignment;
 
 class StorageAtomicBool implements AtomicBool {
-    Storage<Byte> backing;
-    Int address;
+    behavior operations {
+        Storage<Byte> backing;
+        Int address;
 
-    function create(Bool initial) returns AtomicBool {
-        var cell = StorageAtomicBool {
-            backing = Storage<Byte>.allocateRaw(1, NativeAtomics.boolSize() + NativeAtomics.boolAlignment() - 1);
-            address = 0;
-        };
-        cell.initialize(initial);
-        return cell;
-    }
+        function create(Bool initial) returns AtomicBool {
+            var cell = StorageAtomicBool {
+                operations.backing = Storage<Byte>.memory.allocateRaw(1, NativeAtomics.operations.boolSize() + NativeAtomics.operations.boolAlignment() - 1);
+                operations.address = 0;
+            };
+            cell.operations.initialize(initial);
+            return cell;
+        }
 
-    function initialize(Bool initial) {
-        require { self.address == 0; }
-        set self.address = Alignment.alignUp(Storage<Byte>.address(self.backing), NativeAtomics.boolAlignment());
-        NativeAtomics.boolStore(self.address, initial);
-    }
+        function initialize(Bool initial) {
+            require { self.operations.address == 0; }
+            set self.operations.address = Alignment.alignmentOps.alignUp(Storage<Byte>.memory.address(self.operations.backing), NativeAtomics.operations.boolAlignment());
+            NativeAtomics.operations.boolStore(self.operations.address, initial);
+        }
 
-    function load() returns Bool {
-        require { self.address != 0; }
-        return NativeAtomics.boolLoad(self.address);
-    }
+        function load() returns Bool {
+            require { self.operations.address != 0; }
+            return NativeAtomics.operations.boolLoad(self.operations.address);
+        }
 
-    function store(Bool value) {
-        require { self.address != 0; }
-        NativeAtomics.boolStore(self.address, value);
-    }
+        function store(Bool value) {
+            require { self.operations.address != 0; }
+            NativeAtomics.operations.boolStore(self.operations.address, value);
+        }
 
-    function exchange(Bool value) returns Bool {
-        require { self.address != 0; }
-        return NativeAtomics.boolExchange(self.address, value);
-    }
+        function exchange(Bool value) returns Bool {
+            require { self.operations.address != 0; }
+            return NativeAtomics.operations.boolExchange(self.operations.address, value);
+        }
 
-    function compareExchange(Bool expected, Bool desired) returns Bool {
-        require { self.address != 0; }
-        return NativeAtomics.boolCompareExchange(self.address, expected, desired);
-    }
+        function compareExchange(Bool expected, Bool desired) returns Bool {
+            require { self.operations.address != 0; }
+            return NativeAtomics.operations.boolCompareExchange(self.operations.address, expected, desired);
+        }
 
-    function close() {
-        if (self.address != 0) {
-            set self.address = 0;
-            Storage<Byte>.release(self.backing);
+        function close() {
+            if (self.operations.address != 0) {
+                set self.operations.address = 0;
+                Storage<Byte>.memory.release(self.operations.backing);
+            }
         }
     }
 }

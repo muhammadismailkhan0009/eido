@@ -3,14 +3,16 @@ import eido.stdlib.io.Writer;
 import eido.stdlib.io.IoResult;
 import eido.stdlib.io.IoStatus;
 class TextDecoder implements Writer {
-    String value;
-    function write(Storage<Byte> source) returns IoResult {
-        var count = Storage<Byte>.capacity(source);
-        var address = Storage<Byte>.address(source);
-        if (Storage<Byte>.strideBytes(source) != 1 or not NativeFiles.validText(address, count)) {
-            return IoResult { status = IoStatus.invalidText(); bytesTransferred = 0; };
+    behavior operations {
+        String value;
+        function write(Storage<Byte> source) returns IoResult {
+            var count = Storage<Byte>.memory.capacity(source);
+            var address = Storage<Byte>.memory.address(source);
+            if (Storage<Byte>.memory.strideBytes(source) != 1 or not NativeFiles.operations.validText(address, count)) {
+                return IoResult { operations.status = IoStatus.operations.invalidText(); operations.bytesTransferred = 0; };
+            }
+            set self.operations.value = NativeFiles.operations.decodeText(address, count);
+            return IoResult { operations.status = 0; operations.bytesTransferred = count; };
         }
-        set self.value = NativeFiles.decodeText(address, count);
-        return IoResult { status = 0; bytesTransferred = count; };
     }
 }

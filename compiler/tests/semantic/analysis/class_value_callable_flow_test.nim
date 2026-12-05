@@ -4,14 +4,14 @@ import support/compiler_test_support
 suite "Class-valued callable flow":
   test "accepts class parameters and fresh class returns":
     let source = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
 
       function create() returns Account {
-        return Account { balance = 100; };
+        return Account { operations.balance = 100; };
       }
 
       function inspect(Account account) returns Int {
-        return account.balance;
+        return account.operations.balance;
       }
 
       function main() returns Int {
@@ -24,7 +24,7 @@ suite "Class-valued callable flow":
 
   test "rejects returning a class parameter by identity":
     let source = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
 
       function modify(Account account) returns Account {
         return account;
@@ -38,7 +38,7 @@ suite "Class-valued callable flow":
 
   test "allows returning a detached copied local":
     let source = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
 
       function snapshot(Account account) returns Account {
         var detached = copy account;
@@ -52,14 +52,14 @@ suite "Class-valued callable flow":
 
   test "rejects copy and ref syntax directly in return":
     let copied = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
       function snapshot(Account account) returns Account {
         return copy account;
       }
       function main() {}
     """
     let aliased = """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
       function leak(Account account) returns Account {
         return ref account;
       }
@@ -74,10 +74,12 @@ suite "Class-valued callable flow":
   test "rejects returning self by identity from a method":
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function same() returns Account {
-          return self;
+          function same() returns Account {
+            return self;
+          }
         }
       }
 
@@ -90,11 +92,13 @@ suite "Class-valued callable flow":
   test "allows a detached local to be returned from a method":
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function snapshot() returns Account {
-          var detached = copy self;
-          return detached;
+          function snapshot() returns Account {
+            var detached = copy self;
+            return detached;
+          }
         }
       }
 

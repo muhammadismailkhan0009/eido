@@ -1,13 +1,13 @@
 // All operations now use the ordinary numeric API. The parser guarantees
 // ASCII digits before conversion; hashing uses the full unsigned byte pattern.
 function hashByte(Byte value) returns Int {
-    return Bits<Byte>.toBits(value);
+    return Bits<Byte>.operations.toBits(value);
 }
 
 function digitValue(Byte value) returns Int {
-    return Convert<Byte, Int>.exact(value) - 48;
+    return Convert<Byte, Int>.operations.exact(value) - 48;
 }
 
 function digitByte(Int digit) returns Byte {
-    return Convert<Int, Byte>.exact(digit + 48);
+    return Convert<Int, Byte>.operations.exact(digit + 48);
 }

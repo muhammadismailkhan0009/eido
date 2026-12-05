@@ -1,10 +1,12 @@
 import eido.stdlib.storage.Storage;
 class MemoryStreamWriter implements Writer {
-    ByteBuffer buffer;
-    Int cursor;
-    function write(Storage<Byte> source) returns IoResult {
-        var result = self.buffer.writeAt(self.cursor, source);
-        set self.cursor = self.cursor + result.bytesTransferred;
-        return result;
+    behavior operations {
+        ByteBuffer buffer;
+        Int cursor;
+        function write(Storage<Byte> source) returns IoResult {
+            var result = self.operations.buffer.writeAt(self.operations.cursor, source);
+            set self.operations.cursor = self.operations.cursor + result.operations.bytesTransferred;
+            return result;
+        }
     }
 }

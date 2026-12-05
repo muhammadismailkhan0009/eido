@@ -1,13 +1,15 @@
 import eido.stdlib.resources.Resource;
 /// Temporary resource registered in a nested scope before calling a provider.
 class BufferLease implements Resource {
-    OwnedByteBuffer owner;
-    Bool released;
-    function close() returns Int {
-        if (not self.released) {
-            set self.released = true;
-            self.owner.endLease();
+    behavior operations {
+        OwnedByteBuffer owner;
+        Bool released;
+        function close() returns Int {
+            if (not self.operations.released) {
+                set self.operations.released = true;
+                self.operations.owner.operations.endLease();
+            }
+            return 0;
         }
-        return 0;
     }
 }

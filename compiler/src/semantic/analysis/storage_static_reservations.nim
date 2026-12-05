@@ -36,8 +36,7 @@ proc checkStraightLineReservations(body: seq[Stmt]) =
       continue
 
     if expr.isNil or expr.kind != ekMethodCall or
-        expr.receiver.kind != ekIdentifier or
-        not isRawStorageTypeName(expr.receiver.name):
+        not isRawStorageTypeName(staticReceiverCandidate(expr.receiver)):
       continue
 
     if expr.methodName == "release" and expr.methodArguments.len == 1:

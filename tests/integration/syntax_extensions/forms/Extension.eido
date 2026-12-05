@@ -1,47 +1,47 @@
 function main() {
-    while (MacroHost.next()) {
-        if (MacroHost.registration()) {
-            var items = Grammar.separated(Grammar.expression("item"), Grammar.literal(","));
-            Grammar.defineCategory("Items", items);
-            var body = Grammar.sequence(Grammar.literal("["), Grammar.category("Items"));
-            var end = Grammar.literal("]");
-            var list = Grammar.sequence(Grammar.literal("sum"), Grammar.sequence(body, end));
+    while (MacroHost.operations.next()) {
+        if (MacroHost.operations.registration()) {
+            var items = Grammar.operations.separated(Grammar.operations.expression("item"), Grammar.operations.literal(","));
+            Grammar.operations.defineCategory("Items", items);
+            var body = Grammar.operations.sequence(Grammar.operations.literal("["), Grammar.operations.category("Items"));
+            var end = Grammar.operations.literal("]");
+            var list = Grammar.operations.sequence(Grammar.operations.literal("sum"), Grammar.operations.sequence(body, end));
             // The optional trailing clause captures an extra input only when present.
-            var extra = Grammar.optional(Grammar.sequence(Grammar.literal("plus"),
-                Grammar.expression("item")));
-            Grammar.production("sum", Grammar.sequence(list, extra));
+            var extra = Grammar.operations.optional(Grammar.operations.sequence(Grammar.operations.literal("plus"),
+                Grammar.operations.expression("item")));
+            Grammar.operations.production("sum", Grammar.operations.sequence(list, extra));
 
             // Shares the initial "(" token with core grouped expressions.
-            var name = Grammar.sequence(Grammar.literal("("), Grammar.identifier("callee"));
-            var arrow = Grammar.sequence(Grammar.literal(")"), Grammar.literal("=>"));
-            Grammar.production("apply", Grammar.sequence(Grammar.sequence(name, arrow),
-                Grammar.expression("argument")));
-            Grammar.statementProduction("twice", Grammar.sequence(Grammar.literal("twice"),
-                Grammar.block("body")));
-            MacroHost.finishRegistration();
+            var name = Grammar.operations.sequence(Grammar.operations.literal("("), Grammar.operations.identifier("callee"));
+            var arrow = Grammar.operations.sequence(Grammar.operations.literal(")"), Grammar.operations.literal("=>"));
+            Grammar.operations.production("apply", Grammar.operations.sequence(Grammar.operations.sequence(name, arrow),
+                Grammar.operations.expression("argument")));
+            Grammar.operations.statementProduction("twice", Grammar.operations.sequence(Grammar.operations.literal("twice"),
+                Grammar.operations.block("body")));
+            MacroHost.operations.finishRegistration();
         } else {
-            if (MacroHost.expanding("sum")) {
-                var value = Syntax.integer(0);
-                for (var i = 0; i < Syntax.captureCount("item"); set i = i + 1) {
-                    set value = Syntax.binary("+", value, Syntax.captureAt("item", i));
+            if (MacroHost.operations.expanding("sum")) {
+                var value = Syntax.operations.integer(0);
+                for (var i = 0; i < Syntax.operations.captureCount("item"); set i = i + 1) {
+                    set value = Syntax.operations.binary("+", value, Syntax.operations.captureAt("item", i));
                 }
-                MacroHost.finishExpansion(value);
+                MacroHost.operations.finishExpansion(value);
             } else {
-              if (MacroHost.expanding("twice")) {
-                var counter = Syntax.freshSymbol("index");
-                var reference = Syntax.reference(counter);
-                var zero = Syntax.integer(0);
-                var one = Syntax.integer(1);
-                var two = Syntax.integer(2);
-                var initializer = Syntax.variable(counter, zero);
-                var condition = Syntax.binary("<", reference, two);
-                var update = Syntax.assignment(reference, Syntax.binary("+", reference, one));
-                var body = Syntax.captureAt("body", 0);
-                MacroHost.finishStatementExpansion(Syntax.forLoop(initializer, condition, update, body));
+              if (MacroHost.operations.expanding("twice")) {
+                var counter = Syntax.operations.freshSymbol("index");
+                var reference = Syntax.operations.reference(counter);
+                var zero = Syntax.operations.integer(0);
+                var one = Syntax.operations.integer(1);
+                var two = Syntax.operations.integer(2);
+                var initializer = Syntax.operations.variable(counter, zero);
+                var condition = Syntax.operations.binary("<", reference, two);
+                var update = Syntax.operations.assignment(reference, Syntax.operations.binary("+", reference, one));
+                var body = Syntax.operations.captureAt("body", 0);
+                MacroHost.operations.finishStatementExpansion(Syntax.operations.forLoop(initializer, condition, update, body));
             } else {
-                var call = Syntax.call(Syntax.captureAt("callee", 0));
-                Syntax.argument(call, Syntax.captureAt("argument", 0));
-                MacroHost.finishExpansion(call);
+                var call = Syntax.operations.call(Syntax.operations.captureAt("callee", 0));
+                Syntax.operations.argument(call, Syntax.operations.captureAt("argument", 0));
+                MacroHost.operations.finishExpansion(call);
               }
             }
         }

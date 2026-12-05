@@ -1,5 +1,7 @@
 import eido.stdlib.resources.Resource;
 class DirectoryResource implements Resource {
-    DirectoryHandle directory;
-    function close() returns Int { return self.directory.close(); }
+    behavior operations {
+        DirectoryHandle directory;
+        function close() returns Int { return self.operations.directory.close(); }
+    }
 }

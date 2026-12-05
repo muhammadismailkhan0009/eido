@@ -1,52 +1,53 @@
 // The library describes its grammar and builds structured core declarations.
 function main() {
-    while (MacroHost.next()) {
-        if (MacroHost.registration()) {
-            var parameter = Grammar.sequence(Grammar.typeReference("parameterType"),
-                Grammar.identifier("parameterName"));
-            var parameters = Grammar.optional(Grammar.separated(parameter, Grammar.literal(",")));
-            var signature = Grammar.sequence(Grammar.identifier("functionName"),
-                Grammar.sequence(Grammar.literal("("), Grammar.sequence(parameters, Grammar.literal(")"))));
-            var resultType = Grammar.sequence(Grammar.literal("returns"), Grammar.typeReference("resultType"));
-            var requireClause = Grammar.optional(Grammar.sequence(Grammar.literal("require"),
-                Grammar.sequence(Grammar.literal("["), Grammar.sequence(Grammar.expression("require"),
-                    Grammar.literal("]")))));
-            var functionForm = Grammar.sequence(signature, Grammar.sequence(resultType,
-                Grammar.sequence(requireClause, Grammar.block("body"))));
-            Grammar.defineCategory("Function", functionForm);
-            Grammar.declarationProduction("define", Grammar.sequence(Grammar.literal("define"),
-                Grammar.category("Function")));
+    while (MacroHost.operations.next()) {
+        if (MacroHost.operations.registration()) {
+            var parameter = Grammar.operations.sequence(Grammar.operations.typeReference("parameterType"),
+                Grammar.operations.identifier("parameterName"));
+            var parameters = Grammar.operations.optional(Grammar.operations.separated(parameter, Grammar.operations.literal(",")));
+            var signature = Grammar.operations.sequence(Grammar.operations.identifier("functionName"),
+                Grammar.operations.sequence(Grammar.operations.literal("("), Grammar.operations.sequence(parameters, Grammar.operations.literal(")"))));
+            var resultType = Grammar.operations.sequence(Grammar.operations.literal("returns"), Grammar.operations.typeReference("resultType"));
+            var requireClause = Grammar.operations.optional(Grammar.operations.sequence(Grammar.operations.literal("require"),
+                Grammar.operations.sequence(Grammar.operations.literal("["), Grammar.operations.sequence(Grammar.operations.expression("require"),
+                    Grammar.operations.literal("]")))));
+            var functionForm = Grammar.operations.sequence(signature, Grammar.operations.sequence(resultType,
+                Grammar.operations.sequence(requireClause, Grammar.operations.block("body"))));
+            Grammar.operations.defineCategory("Function", functionForm);
+            Grammar.operations.declarationProduction("define", Grammar.operations.sequence(Grammar.operations.literal("define"),
+                Grammar.operations.category("Function")));
 
-            var field = Grammar.sequence(Grammar.typeReference("fieldType"), Grammar.identifier("fieldName"));
-            var fields = Grammar.sequence(Grammar.literal("["),
-                Grammar.sequence(Grammar.separated(field, Grammar.literal(",")), Grammar.literal("]")));
-            var conformance = Grammar.sequence(Grammar.literal("implements"), Grammar.typeReference("interfaceType"));
-            var classHead = Grammar.sequence(Grammar.literal("record"), Grammar.identifier("className"));
-            var methodPart = Grammar.sequence(Grammar.literal("method"), Grammar.category("Function"));
-            Grammar.declarationProduction("record", Grammar.sequence(classHead,
-                Grammar.sequence(conformance, Grammar.sequence(fields, methodPart))));
-            MacroHost.finishRegistration();
+            var field = Grammar.operations.sequence(Grammar.operations.typeReference("fieldType"), Grammar.operations.identifier("fieldName"));
+            var fields = Grammar.operations.sequence(Grammar.operations.literal("["),
+                Grammar.operations.sequence(Grammar.operations.separated(field, Grammar.operations.literal(",")), Grammar.operations.literal("]")));
+            var conformance = Grammar.operations.sequence(Grammar.operations.literal("implements"), Grammar.operations.typeReference("interfaceType"));
+            var classHead = Grammar.operations.sequence(Grammar.operations.literal("record"), Grammar.operations.identifier("className"));
+            var methodPart = Grammar.operations.sequence(Grammar.operations.literal("method"), Grammar.operations.category("Function"));
+            Grammar.operations.declarationProduction("record", Grammar.operations.sequence(classHead,
+                Grammar.operations.sequence(conformance, Grammar.operations.sequence(fields, methodPart))));
+            MacroHost.operations.finishRegistration();
         } else {
-            var declaration = Syntax.functionDeclaration(Syntax.captureAt("functionName", 0),
-                Syntax.captureAt("resultType", 0), Syntax.captureAt("body", 0));
-            for (var i = 0; i < Syntax.captureCount("parameterName"); set i = i + 1) {
-                set declaration = Syntax.withParameter(declaration, Syntax.captureAt("parameterName", i),
-                    Syntax.captureAt("parameterType", i));
+            var declaration = Syntax.operations.functionDeclaration(Syntax.operations.captureAt("functionName", 0),
+                Syntax.operations.captureAt("resultType", 0), Syntax.operations.captureAt("body", 0));
+            for (var i = 0; i < Syntax.operations.captureCount("parameterName"); set i = i + 1) {
+                set declaration = Syntax.operations.withParameter(declaration, Syntax.operations.captureAt("parameterName", i),
+                    Syntax.operations.captureAt("parameterType", i));
             }
-            if (Syntax.captureCount("require") == 1) {
-                set declaration = Syntax.withRequire(declaration, Syntax.captureAt("require", 0));
+            if (Syntax.operations.captureCount("require") == 1) {
+                set declaration = Syntax.operations.withRequire(declaration, Syntax.operations.captureAt("require", 0));
             }
-            if (MacroHost.expanding("record")) {
-                var cls = Syntax.classDeclaration(Syntax.captureAt("className", 0));
-                for (var i = 0; i < Syntax.captureCount("fieldName"); set i = i + 1) {
-                    set cls = Syntax.withField(cls, Syntax.captureAt("fieldName", i),
-                        Syntax.captureAt("fieldType", i));
+            if (MacroHost.operations.expanding("record")) {
+                var cls = Syntax.operations.classDeclaration(Syntax.operations.captureAt("className", 0));
+                set cls = Syntax.operations.withBehavior(cls, "operations");
+                for (var i = 0; i < Syntax.operations.captureCount("fieldName"); set i = i + 1) {
+                    set cls = Syntax.operations.withField(cls, "operations", Syntax.operations.captureAt("fieldName", i),
+                        Syntax.operations.captureAt("fieldType", i));
                 }
-                set cls = Syntax.withInterface(cls, Syntax.captureAt("interfaceType", 0));
-                set cls = Syntax.withMethod(cls, declaration);
-                MacroHost.finishDeclarationExpansion(cls);
+                set cls = Syntax.operations.withInterface(cls, Syntax.operations.captureAt("interfaceType", 0));
+                set cls = Syntax.operations.withMethod(cls, "operations", declaration);
+                MacroHost.operations.finishDeclarationExpansion(cls);
             } else {
-                MacroHost.finishDeclarationExpansion(declaration);
+                MacroHost.operations.finishDeclarationExpansion(declaration);
             }
         }
     }

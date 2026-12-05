@@ -5,16 +5,18 @@ suite "Generic class execution":
   test "specializes an instance method for a primitive type":
     let source = """
       class Box<T> {
-        T value;
+        behavior operations {
+          T value;
 
-        function plus(Int amount) returns Int {
-          return self.value + amount;
+          function plus(Int amount) returns Int {
+            return self.operations.value + amount;
+          }
         }
       }
 
       function main() returns Int {
-        var box = Box<Int> { value = 40; };
-        return box.plus(2);
+        var box = Box<Int> { operations.value = 40; };
+        return box.operations.plus(2);
       }
     """
 
@@ -23,22 +25,26 @@ suite "Generic class execution":
   test "supports multiple and nested generic applications":
     let source = """
       class Pair<A, B> {
-        A first;
-        B second;
+        behavior operations {
+          A first;
+          B second;
+        }
       }
 
       class Box<T> {
-        T value;
+        behavior operations {
+          T value;
+        }
       }
 
       function main() returns Int {
         var box = Box<Pair<String, Int>> {
-          value = Pair<String, Int> {
-            first = "age";
-            second = 42;
+          operations.value = Pair<String, Int> {
+            operations.first = "age";
+            operations.second = 42;
           };
         };
-        return box.value.second;
+        return box.operations.value.operations.second;
       }
     """
 
@@ -47,18 +53,22 @@ suite "Generic class execution":
   test "specializes generic dependencies transitively":
     let source = """
       class Box<T> {
-        T value;
+        behavior operations {
+          T value;
+        }
       }
 
       class Holder<T> {
-        Box<T> box;
+        behavior operations {
+          Box<T> box;
+        }
       }
 
       function main() returns Int {
         var holder = Holder<Int> {
-          box = Box<Int> { value = 42; };
+          operations.box = Box<Int> { operations.value = 42; };
         };
-        return holder.box.value;
+        return holder.operations.box.operations.value;
       }
     """
 
@@ -67,18 +77,20 @@ suite "Generic class execution":
   test "supports more than two generic parameters":
     let source = """
       class Triple<A, B, C> {
-        A first;
-        B second;
-        C third;
+        behavior operations {
+          A first;
+          B second;
+          C third;
+        }
       }
 
       function main() returns Int {
         var triple = Triple<String, Bool, Int> {
-          first = "value";
-          second = true;
-          third = 42;
+          operations.first = "value";
+          operations.second = true;
+          operations.third = 42;
         };
-        return triple.third;
+        return triple.operations.third;
       }
     """
 
@@ -87,16 +99,18 @@ suite "Generic class execution":
   test "supports class-qualified static methods on a specialization":
     let source = """
       class Box<T> {
-        T value;
+        behavior operations {
+          T value;
 
-        function create(T item) returns Box<T> {
-          return Box<T> { value = item; };
+          function create(T item) returns Box<T> {
+            return Box<T> { operations.value = item; };
+          }
         }
       }
 
       function main() returns Int {
-        var box = Box<Int>.create(42);
-        return box.value;
+        var box = Box<Int>.operations.create(42);
+        return box.operations.value;
       }
     """
 
@@ -105,25 +119,29 @@ suite "Generic class execution":
   test "specialized class fields preserve copy and ref semantics":
     let source = """
       class Account {
-        Int balance;
-        function withdraw(Int amount) {
-          set self.balance = self.balance - amount;
-        }
-        function value() returns Int {
-          return self.balance;
+        behavior operations {
+          Int balance;
+          function withdraw(Int amount) {
+            set self.operations.balance = self.operations.balance - amount;
+          }
+          function value() returns Int {
+            return self.operations.balance;
+          }
         }
       }
 
       class Box<T> {
-        T value;
+        behavior operations {
+          T value;
+        }
       }
 
       function main() returns Int {
-        var account = Account { balance = 100; };
-        var box = Box<Account> { value = ref account; };
+        var account = Account { operations.balance = 100; };
+        var box = Box<Account> { operations.value = ref account; };
         var detached = copy box;
-        detached.value.withdraw(30);
-        return account.value() * 1000 + detached.value.value();
+        detached.operations.value.operations.withdraw(30);
+        return account.operations.value() * 1000 + detached.operations.value.operations.value();
       }
     """
 
@@ -132,14 +150,14 @@ suite "Generic class execution":
 suite "Generic class validation":
   test "different specializations are distinct nominal types":
     let source = """
-      class Box<T> { T value; }
+      class Box<T> { behavior operations { T value; } }
 
       function consume(Box<Int> box) returns Int {
-        return box.value;
+        return box.operations.value;
       }
 
       function main() returns Int {
-        var text = Box<String> { value = "hello"; };
+        var text = Box<String> { operations.value = "hello"; };
         return consume(text);
       }
     """

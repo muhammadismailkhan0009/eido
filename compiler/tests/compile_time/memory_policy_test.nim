@@ -8,31 +8,33 @@ suite "Compiler-standard Eido memory metadata":
     expect ValueError:
       discard analyzeSource("""
         function main() returns Int {
-          return Compiler.typeCount();
+          return Compiler.operations.typeCount();
         }
       """)
 
     expect ValueError:
       discard analyzeSource("""
         function main() returns Int {
-          return StorageInfo.sizeOf(0);
+          return StorageInfo.operations.sizeOf(0);
         }
       """)
 
     expect ValueError:
       discard analyzeSource("""
         function main() {
-          MemoryPolicy.objectAcquire("Runtime.acquire");
+          MemoryPolicy.operations.objectAcquire("Runtime.acquire");
         }
       """)
 
   test "builds policy-neutral object layout and identity-field metadata":
     let source = """
-      class Child { Int value; }
+      class Child { behavior operations { Int value; } }
       class Parent {
-        Byte tag;
-        Int number;
-        Child child;
+        behavior operations {
+          Byte tag;
+          Int number;
+          Child child;
+        }
       }
       function main() {}
     """
@@ -80,20 +82,22 @@ suite "Compiler-standard Eido memory metadata":
   test "describes identity-valued parameters locals and receivers without selecting roots":
     let source = """
       class Box {
-        Int value;
-        function keep(Box other) returns Int {
-          var local = Box { value = other.value; };
-          return local.value + self.value;
+        behavior operations {
+          Int value;
+          function keep(Box other) returns Int {
+            var local = Box { operations.value = other.operations.value; };
+            return local.operations.value + self.operations.value;
+          }
         }
       }
 
       function consume(Box input) returns Int {
-        var localBox = Box { value = input.value; };
-        return localBox.value;
+        var localBox = Box { operations.value = input.operations.value; };
+        return localBox.operations.value;
       }
 
       function main() returns Int {
-        var box = Box { value = 1; };
+        var box = Box { operations.value = 1; };
         return consume(box);
       }
     """
@@ -121,20 +125,22 @@ suite "Compiler-standard Eido memory metadata":
 
   test "generic metadata becomes policy-neutral generated runtime facts":
     let source = """
-      class Child { Int value; }
+      class Child { behavior operations { Int value; } }
       class Parent {
-        Byte tag;
-        Int number;
-        Child child;
+        behavior operations {
+          Byte tag;
+          Int number;
+          Child child;
+        }
       }
       function main() returns Int {
-        var child = Child { value = 7; };
+        var child = Child { operations.value = 7; };
         var parent = Parent {
-          tag = 1;
-          number = 2;
-          child = ref child;
+          operations.tag = 1;
+          operations.number = 2;
+          operations.child = ref child;
         };
-        return parent.child.value;
+        return parent.operations.child.operations.value;
       }
     """
 
@@ -197,10 +203,10 @@ suite "Compiler-standard Eido memory metadata":
   test "no automatic policy accepts primitive and Storage-only programs":
     let source = """
       function main() returns Int {
-        var storage = Storage<Int>.allocate(2);
-        Storage<Int>.write(storage, 0, 42);
-        var value = Storage<Int>.read(storage, 0);
-        Storage<Int>.release(storage);
+        var storage = Storage<Int>.memory.allocate(2);
+        Storage<Int>.memory.write(storage, 0, 42);
+        var value = Storage<Int>.memory.read(storage, 0);
+        Storage<Int>.memory.release(storage);
         return value;
       }
     """
@@ -228,8 +234,8 @@ suite "Compiler-standard Eido memory metadata":
 
   test "no automatic policy rejects identity-bearing class declarations":
     let source = """
-      class Account { Int balance; }
-      function main() { var account = Account { balance = 1; }; }
+      class Account { behavior operations { Int balance; } }
+      function main() { var account = Account { operations.balance = 1; }; }
     """
 
     expect ValueError:
@@ -240,8 +246,8 @@ suite "Compiler-standard Eido memory metadata":
 
   test "compile-time metadata contracts do not leak into target code":
     let source = """
-      class Account { Int balance; }
-      function main() { var account = Account { balance = 1; }; }
+      class Account { behavior operations { Int balance; } }
+      function main() { var account = Account { operations.balance = 1; }; }
     """
 
     let generated = compileProjectToNim(

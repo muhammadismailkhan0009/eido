@@ -18,11 +18,11 @@ suite "Feature batch runner":
         name: "byte storage allocation",
         source: """
           function main() returns Int {
-            var raw = Storage<Byte>.allocateRaw(1, 8);
-            var typed = Storage<Int>.view(raw, 0);
-            Storage<Int>.write(typed, 0, 81);
-            var value = Storage<Int>.read(typed, 0);
-            Storage<Byte>.release(raw);
+            var raw = Storage<Byte>.memory.allocateRaw(1, 8);
+            var typed = Storage<Int>.memory.view(raw, 0);
+            Storage<Int>.memory.write(typed, 0, 81);
+            var value = Storage<Int>.memory.read(typed, 0);
+            Storage<Byte>.memory.release(raw);
             return value;
           }
         """,

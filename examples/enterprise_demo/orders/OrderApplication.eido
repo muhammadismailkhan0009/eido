@@ -1,65 +1,67 @@
 class OrderApplication {
-    function order(
-        String reference,
-        String customer,
-        Int amountCents
-    ) returns Order {
-        require {
-            reference != "";
-            customer != "";
-            amountCents > 0;
+    behavior operations {
+        function order(
+            String reference,
+            String customer,
+            Int amountCents
+        ) returns Order {
+            require {
+                reference != "";
+                customer != "";
+                amountCents > 0;
+            }
+
+            return Order {
+                details.reference = reference;
+                details.customer = customer;
+                details.amountCents = amountCents;
+                workflow.status = "PENDING";
+            };
+
+            ensure {
+                result.workflow.isPending();
+                result.details.reference == reference;
+                result.details.customer == customer;
+                result.details.amountCents == amountCents;
+            }
         }
 
-        return Order {
-            reference = reference;
-            customer = customer;
-            amountCents = amountCents;
-            status = "PENDING";
-        };
+        function processor(String channel) returns OrderProcessor {
+            require {
+                channel != "";
+            }
 
-        ensure {
-            result.isPending();
-            result.reference == reference;
-            result.customer == customer;
-            result.amountCents == amountCents;
-        }
-    }
-
-    function processor(String channel) returns OrderProcessor {
-        require {
-            channel != "";
+            return StandardOrderProcessor {
+                operations.channel = channel;
+            };
         }
 
-        return StandardOrderProcessor {
-            channel = channel;
-        };
-    }
 
+        function faultyProcessor(String channel) returns OrderProcessor {
+            require {
+                channel != "";
+            }
 
-    function faultyProcessor(String channel) returns OrderProcessor {
-        require {
-            channel != "";
+            return FaultInjectionOrderProcessor {
+                operations.channel = channel;
+            };
         }
 
-        return FaultInjectionOrderProcessor {
-            channel = channel;
-        };
-    }
+        function demonstrateSideEffectEnsure(Order order) {
+            FaultInjectionOrderWorkflow.operations.violateSideEffectPostcondition(order);
+        }
 
-    function demonstrateSideEffectEnsure(Order order) {
-        FaultInjectionOrderWorkflow.violateSideEffectPostcondition(order);
-    }
+        function run(
+            OrderProcessor processor,
+            Order order,
+            String action
+        ) returns ProcessingResult {
+            return processor.process(order, action);
 
-    function run(
-        OrderProcessor processor,
-        Order order,
-        String action
-    ) returns ProcessingResult {
-        return processor.process(order, action);
-
-        ensure {
-            result.orderReference == order.reference;
-            result.message != "";
+            ensure {
+                result.operations.orderReference == order.details.reference;
+                result.operations.message != "";
+            }
         }
     }
 }

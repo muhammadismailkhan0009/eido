@@ -1,4 +1,6 @@
 class BufferedWriterResult {
-    Int status;
-    BufferedWriter? writer;
+    behavior operations {
+        Int status;
+        BufferedWriter? writer;
+    }
 }

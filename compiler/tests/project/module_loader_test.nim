@@ -46,7 +46,9 @@ suite "Module project loading":
     """)
     writeFile(root / "payments" / "Payments.eido", """
       class Payments {
-        function version() returns Int { return 1; }
+        behavior operations {
+          function version() returns Int { return 1; }
+        }
       }
     """)
 
@@ -117,8 +119,15 @@ suite "Module project loading":
       "numeric.UInt32",
       "numeric.UInt64",
       "numeric.Float32",
+      "numeric.Hash",
+      "numeric.Equality",
+      "numeric.FlatValues",
       "collections.Array",
       "collections.Arrays",
+      "collections.Map",
+      "collections.MapCursor",
+      "collections.Maps",
+      "collections.HashMaps",
       "network.NetworkStatus",
       "network.Tcp",
       "network.TcpConnection",
@@ -211,9 +220,16 @@ suite "Module project loading":
     check project.modules[6].sourcePaths == @[
       BuiltinArraySourcePath,
       BuiltinStorageArraySourcePath,
-      BuiltinArraysSourcePath
+      BuiltinArraysSourcePath,
+      "eido://stdlib/collections/Map.eido",
+      "eido://stdlib/collections/MapCursor.eido",
+      "eido://stdlib/collections/Maps.eido",
+      "eido://stdlib/collections/HashMaps.eido",
+      "eido://stdlib/collections/HashMapState.eido",
+      "eido://stdlib/collections/HashMapBacking.eido",
+      "eido://stdlib/collections/HashMapCursorState.eido"
     ]
-    check project.modules[6].exports == @["Array", "Arrays"]
+    check project.modules[6].exports == @["Array", "Arrays", "Map", "MapCursor", "Maps", "HashMaps"]
     check project.modules[7].canonicalName == BuiltinMemoryModuleName
     check project.modules[7].sourcePaths.len == 0
     check project.modules[7].children == @[
@@ -409,7 +425,7 @@ suite "Module project loading":
       "eido://stdlib/filesystem/TextResult.eido",
       "eido://stdlib/filesystem/WriteBytesBody.eido",
       "eido://stdlib/filesystem/WriteTextBody.eido"]
-    check project.sources.len == 213
+    check project.sources.len == 224
     check project.sources[0].moduleName == "shop"
     check project.sources[1].moduleName == "shop.payments"
     var sourceIndex = 2
@@ -493,14 +509,14 @@ suite "Module project loading":
       createDir(root / dir)
     writeFile(root / "module.yaml", "module: app\nsources: [.]\nchildren:\n  child: { path: child }\npolicySources: [policy.eido]\n")
     writeFile(root / "Main.eido", "function main() {}")
-    writeFile(root / "a/nested/First.eido", "class First { Int value; }")
-    writeFile(root / "b/Second.eido", "class Second { Int value; }")
+    writeFile(root / "a/nested/First.eido", "class First { behavior operations { Int value; } }")
+    writeFile(root / "b/Second.eido", "class Second { behavior operations { Int value; } }")
     writeFile(root / "policy.eido", "function main() {}")
     writeFile(root / "b/ignore.txt", "not source")
     writeFile(root / "child/module.yaml", "module: child\nsources: [.]\n")
-    writeFile(root / "child/Child.eido", "class Child { Int value; }")
+    writeFile(root / "child/Child.eido", "class Child { behavior operations { Int value; } }")
     writeFile(root / "other/module.yaml", "module: other\nsources: [.]\n")
-    writeFile(root / "other/Unregistered.eido", "class Unregistered { Int value; }")
+    writeFile(root / "other/Unregistered.eido", "class Unregistered { behavior operations { Int value; } }")
     let project = loadModuleProject(root / "module.yaml", ptLibrary)
     check project.modules[0].sourcePaths == @[root / "Main.eido", root / "a/nested/First.eido", root / "b/Second.eido"]
     check project.modules[0].policySources.len == 1
@@ -512,7 +528,7 @@ suite "Module project loading":
     defer: removeDir(root)
     createDir(root / "logic")
     writeFile(root / "Main.eido", "function main() {}")
-    writeFile(root / "logic/Helper.eido", "class Helper { Int value; }")
+    writeFile(root / "logic/Helper.eido", "class Helper { behavior operations { Int value; } }")
     writeFile(root / "module.yaml", "module: app\nsources: [., logic]\n")
     expect ValueError:
       discard loadModuleProject(root / "module.yaml", ptExecutable)
@@ -526,7 +542,7 @@ suite "Module project loading":
     defer: removeDir(root)
     createDir(root / "tests")
     writeFile(root / "module.yaml", "module: package\nsources: [.]\n")
-    writeFile(root / "Package.eido", "class Package { Int value; }")
+    writeFile(root / "Package.eido", "class Package { behavior operations { Int value; } }")
     writeFile(root / "tests/Main.eido", "function main() {}")
     let testsManifest = root / "tests/module.yaml"
 

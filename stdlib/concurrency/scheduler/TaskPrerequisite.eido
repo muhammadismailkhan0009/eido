@@ -1,5 +1,7 @@
 // Immutable readiness snapshot. Does not retain the task's result payload.
 class TaskPrerequisite {
- TaskDependency record;
- TaskPrerequisite? next;
+ behavior operations {
+  TaskDependency record;
+  TaskPrerequisite? next;
+ }
 }

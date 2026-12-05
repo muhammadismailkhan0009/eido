@@ -1,23 +1,25 @@
 /// Shared I/O status values; common network status numbers remain compatible.
 class IoStatus {
-    function success() returns Int { return 0; }
-    function wouldBlock() returns Int { return -1; }
-    function cancelled() returns Int { return -2; }
-    function closed() returns Int { return -3; }
-    function invalidBuffer() returns Int { return -5; }
-    function invalidOptions() returns Int { return -7; }
-    function timedOut() returns Int { return -11; }
-    function permissionDenied() returns Int { return -13; }
-    function endOfStream() returns Int { return -15; }
-    function ioError() returns Int { return -16; }
-    function unsupported() returns Int { return -17; }
-    function busy() returns Int { return -18; }
-    function noProgress() returns Int { return -19; }
-    function limitExceeded() returns Int { return -20; }
-    function notFound() returns Int { return -21; }
-    function alreadyExists() returns Int { return -22; }
-    function invalidPath() returns Int { return -23; }
-    function invalidText() returns Int { return -24; }
-    function wrongKind() returns Int { return -25; }
-    function crossDevice() returns Int { return -26; }
+    behavior operations {
+        function success() returns Int { return 0; }
+        function wouldBlock() returns Int { return -1; }
+        function cancelled() returns Int { return -2; }
+        function closed() returns Int { return -3; }
+        function invalidBuffer() returns Int { return -5; }
+        function invalidOptions() returns Int { return -7; }
+        function timedOut() returns Int { return -11; }
+        function permissionDenied() returns Int { return -13; }
+        function endOfStream() returns Int { return -15; }
+        function ioError() returns Int { return -16; }
+        function unsupported() returns Int { return -17; }
+        function busy() returns Int { return -18; }
+        function noProgress() returns Int { return -19; }
+        function limitExceeded() returns Int { return -20; }
+        function notFound() returns Int { return -21; }
+        function alreadyExists() returns Int { return -22; }
+        function invalidPath() returns Int { return -23; }
+        function invalidText() returns Int { return -24; }
+        function wrongKind() returns Int { return -25; }
+        function crossDevice() returns Int { return -26; }
+    }
 }

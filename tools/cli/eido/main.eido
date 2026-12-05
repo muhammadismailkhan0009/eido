@@ -1,12 +1,12 @@
 function main() {
-    var count = Process.argumentCount();
+    var count = Process.operations.argumentCount();
 
     if (count == 0) {
         printUsage();
         return;
     }
 
-    var command = Process.argument(0);
+    var command = Process.operations.argument(0);
 
     if (command == "help") {
         printUsage();
@@ -14,10 +14,10 @@ function main() {
     }
 
     if (command == "version") {
-        Console.writeLine("Eido 0.0.1");
+        Console.operations.writeLine("Eido 0.0.1");
         return;
     }
 
-    Console.errorLine("error: unknown command '" + command + "'");
-    Process.exit(1);
+    Console.operations.errorLine("error: unknown command '" + command + "'");
+    Process.operations.exit(1);
 }

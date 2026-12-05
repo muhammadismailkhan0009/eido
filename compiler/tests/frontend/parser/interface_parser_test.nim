@@ -37,14 +37,16 @@ suite "Interface parsing":
       }
 
       class Store implements Readable, Writable {
-        Int value;
+        behavior operations {
+          Int value;
 
-        function read() returns Int {
-          return self.value;
-        }
+          function read() returns Int {
+            return self.operations.value;
+          }
 
-        function write(Int value) {
-          set self.value = value;
+          function write(Int value) {
+            set self.operations.value = value;
+          }
         }
       }
 
@@ -64,8 +66,10 @@ suite "Interface parsing":
       }
 
       class IntValue implements Value<Int> {
-        Int stored;
-        function get() returns Int { return self.stored; }
+        behavior operations {
+          Int stored;
+          function get() returns Int { return self.operations.stored; }
+        }
       }
 
       function main() {}
@@ -85,9 +89,11 @@ suite "Interface parsing":
         function convert(Input value, Context context) returns Output;
       }
       class Converter implements Convert<Int, Bool, String> {
-        Int marker;
-        function convert(Int value, Bool context) returns String {
-          return "converted";
+        behavior operations {
+          Int marker;
+          function convert(Int value, Bool context) returns String {
+            return "converted";
+          }
         }
       }
       function main() {}
@@ -130,7 +136,7 @@ suite "Interface parsing":
   test "parses module-qualified construction":
     let program = parseProgram(lexAll("""
       function main() {
-        var value = payments.Result { code = 42; };
+        var value = payments.Result { operations.code = 42; };
       }
     """))
 

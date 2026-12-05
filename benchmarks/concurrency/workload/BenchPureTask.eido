@@ -1,9 +1,11 @@
 class BenchPureTask implements TaskBody<Int> {
- AtomicInt total;
- Int iterations;
- function run() returns TaskResult<Int> {
-  var sum = benchKernel(self.iterations);
-  self.total.fetchAdd(sum);
-  return TaskResults<Int>.success(sum);
+ behavior operations {
+  AtomicInt total;
+  Int iterations;
+  function run() returns TaskResult<Int> {
+   var sum = benchKernel(self.operations.iterations);
+   self.operations.total.fetchAdd(sum);
+   return TaskResults<Int>.operations.success(sum);
+  }
  }
 }

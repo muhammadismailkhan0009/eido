@@ -3,12 +3,14 @@ import eido.stdlib.resources.ResourceGroup;
 import eido.stdlib.io.ByteBuffer;
 import eido.stdlib.io.IoResult;
 class WriteBytesBody implements ResourceBody<IoResult> {
-    String path;
-    ByteBuffer buffer;
-    FileOptions options;
-    function run(ResourceGroup group) returns IoResult {
-        var opened = Files.open(self.path, self.options, group);
-        if opened.handle exists { return self.buffer.writeTo(opened.handle.writer()); }
-        return IoResult { status = opened.status; bytesTransferred = 0; };
+    behavior operations {
+        String path;
+        ByteBuffer buffer;
+        FileOptions options;
+        function run(ResourceGroup group) returns IoResult {
+            var opened = Files.operations.open(self.operations.path, self.operations.options, group);
+            if opened.operations.handle exists { return self.operations.buffer.writeTo(opened.operations.handle.writer()); }
+            return IoResult { operations.status = opened.operations.status; operations.bytesTransferred = 0; };
+        }
     }
 }

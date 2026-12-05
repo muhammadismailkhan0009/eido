@@ -1,172 +1,200 @@
 class RuntimeState implements ExecutionRuntime {
- Int compute; Int io; Int blocking; Int limit; Int outstanding;
- Int scopes; Bool closing; Bool closed;
- Int dedicatedLimit; Int dedicatedActive; DedicatedSlot? dedicatedSlots;
- WorkQueue computeQueue; WorkQueue ioQueue; WorkQueue blockingQueue; WorkQueue dedicatedQueue; WorkQueue waitingQueue;
- Storage<Byte> workers; Int base; Int stride; Int started; Int identity;
- function initializeBase() { set self.base = Alignment.alignUp(Storage<Byte>.address(self.workers), NativeWorkers.alignment()); }
- function workerCount() returns Int { return self.compute + self.io + self.blocking; }
- function activeTasks() returns Int {
-  NativeScheduler.acquire(); var count = self.outstanding; NativeScheduler.release(); return count;
+ behavior configuration {
+  Int compute;
+  Int io;
+  Int blocking;
+  Int limit;
+  function workerCount() returns Int { return self.configuration.compute + self.configuration.io + self.configuration.blocking; }
  }
- // Only the dedicated supervisor calls these methods while holding scheduler lock.
- // Terminal tasks never acquire the scheduler lock again on their worker.
- function reapDedicated() {
-  var node = ref self.dedicatedSlots;
-  var previous = DedicatedSlot.absent();
-  while (true) {
-   var present = false;
-   if node exists {
-    set present = true;
-    var next = ref node.next;
-    if (node.item.terminal()) {
-     NativeWorkers.join(node.address); NativeWorkers.destroy(node.address);
-     node.releaseBacking();
-     var hasPrevious = false;
-     if previous exists { set hasPrevious = true; previous.putNext(next); }
-     if (not hasPrevious) { set self.dedicatedSlots = ref next; }
-    } else { set previous = ref node; }
-    set node = ref next;
+ behavior lifecycle uses workers {
+  Int outstanding;
+  Int scopes;
+  Bool closing;
+  Bool closed;
+  function activeTasks() returns Int {
+   NativeScheduler.operations.acquire(); var count = self.lifecycle.outstanding; NativeScheduler.operations.release(); return count;
+  }
+  function shutdown() returns Int {
+   NativeScheduler.operations.acquire();
+   if (self.lifecycle.closed) { NativeScheduler.operations.release(); return 0; }
+   if (self.lifecycle.scopes != 0 or self.lifecycle.outstanding != 0 or self.lifecycle.closing) {
+    NativeScheduler.operations.release(); return TaskStatus.operations.busy();
    }
-   if (not present) { break; }
+   set self.lifecycle.closing = true;
+   NativeScheduler.operations.notifyWork();
+   NativeScheduler.operations.release();
+   var index = 0;
+   while (index < self.workers.started) {
+    var address = self.workers.base + index * self.workers.stride;
+    NativeWorkers.operations.join(address); NativeWorkers.operations.destroy(address);
+    set index = index + 1;
+   }
+   Storage<Byte>.memory.release(self.workers.workers);
+   NativeScheduler.operations.acquire(); set self.lifecycle.closed = true; NativeScheduler.operations.release();
+   RuntimeRegistry.operations.remove(self.workers.identity);
+   return 0;
   }
+  function putScopes(Int value) { set self.lifecycle.scopes = value; }
+  function putOutstanding(Int value) { set self.lifecycle.outstanding = value; }
  }
- function launchDedicated(WorkItem item) {
-  var slot = DedicatedSlot { item = item; backing = Storage<Byte>.allocateRaw(1, self.stride + NativeWorkers.alignment()); address = 0; next = ref self.dedicatedSlots; };
-  slot.initialize();
-  if (NativeWorkers.start(slot.address, slot)) { set self.dedicatedSlots = ref slot; }
-  else {
-   NativeWorkers.destroy(slot.address); slot.releaseBacking();
-   item.failStart();
-  }
- }
- // A single supervisor owns waiting-queue scans. Execution workers
- // consume only runnable nodes in their own policy queue.
- function readyQueue(Int policy) returns WorkQueue {
-  if (policy == 0) { return TaskValues<WorkQueue>.present(self.computeQueue); }
-  if (policy == 1) { return TaskValues<WorkQueue>.present(self.ioQueue); }
-  if (policy == 2) { return TaskValues<WorkQueue>.present(self.blockingQueue); }
-  return TaskValues<WorkQueue>.present(self.dedicatedQueue);
- }
- function makeRunnable(WorkNode node) {
-  var queue = self.readyQueue(node.policy);
-  queue.push(node);
-  NativeScheduler.notifyPolicy(node.policy);
- }
- function timerWork() returns Int {
-  var running = true;
-  while (running) {
-   NativeScheduler.acquire();
-   set running = not self.closing;
-   var timed = false;
-   var node = ref self.waitingQueue.head;
-   var previous = WorkNode.absent();
+ behavior dedicated uses workers {
+  Int dedicatedLimit;
+  Int dedicatedActive;
+  DedicatedSlot? dedicatedSlots;
+  // Only the dedicated supervisor calls these methods while holding scheduler lock.
+  // Terminal tasks never acquire the scheduler lock again on their worker.
+  function reapDedicated() {
+   var node = ref self.dedicated.dedicatedSlots;
+   var previous = DedicatedSlot.operations.absent();
    while (true) {
     var present = false;
     if node exists {
      set present = true;
-     var next = ref node.next;
-     var ioWait = node.item.pollIo();
-     if (node.item.ready()) {
-      self.waitingQueue.remove(previous, node);
-      self.makeRunnable(node);
-     } else {
-      var deadline = node.item.deadline();
-      if (ioWait or (deadline > 0 and deadline < 9223372036854775807)) { set timed = true; }
-      set previous = ref node;
-     }
+     var next = ref node.operations.next;
+     if (node.operations.item.terminal()) {
+      NativeWorkers.operations.join(node.operations.address); NativeWorkers.operations.destroy(node.operations.address);
+      node.operations.releaseBacking();
+      var hasPrevious = false;
+      if previous exists { set hasPrevious = true; previous.operations.putNext(next); }
+      if (not hasPrevious) { set self.dedicated.dedicatedSlots = ref next; }
+     } else { set previous = ref node; }
      set node = ref next;
     }
     if (not present) { break; }
    }
-   if (running and not timed) { NativeScheduler.waitPolicy(4); }
-   NativeScheduler.release();
-   if (running and timed) { NativeScheduler.pause(1); }
   }
-  return 0;
+  function launchDedicated(WorkItem item) {
+   var slot = DedicatedSlot { operations.item = item; operations.backing = Storage<Byte>.memory.allocateRaw(1, self.workers.stride + NativeWorkers.operations.alignment()); operations.address = 0; operations.next = ref self.dedicated.dedicatedSlots; };
+   slot.operations.initialize();
+   if (NativeWorkers.operations.start(slot.operations.address, slot)) { set self.dedicated.dedicatedSlots = ref slot; }
+   else {
+    NativeWorkers.operations.destroy(slot.operations.address); slot.operations.releaseBacking();
+    item.failStart();
+   }
+  }
+  function putDedicatedActive(Int value) { set self.dedicated.dedicatedActive = value; }
  }
- function work(Int policy) returns Int {
-  if (policy == 4) { return self.timerWork(); }
-  var queue = self.readyQueue(policy);
-  var running = true;
-  while (running) {
-   NativeScheduler.acquire();
-   if (policy == 3) { self.reapDedicated(); }
-   var node = queue.pop();
-   var present = false;
-   if node exists {
-    set present = true;
-    var item = node.item;
-    if (policy == 3) {
-     self.launchDedicated(item);
-     NativeScheduler.release();
-    } else {
-     NativeScheduler.release();
-     item.execute();
-     NativeScheduler.acquire();
-     if (not item.terminal()) { self.appendNode(node); }
-     NativeScheduler.release();
+ behavior queues {
+  WorkQueue computeQueue;
+  WorkQueue ioQueue;
+  WorkQueue blockingQueue;
+  WorkQueue dedicatedQueue;
+  WorkQueue waitingQueue;
+  // A single supervisor owns waiting-queue scans. Execution workers
+  // consume only runnable nodes in their own policy queue.
+  function readyQueue(Int policy) returns WorkQueue {
+   if (policy == 0) { return TaskValues<WorkQueue>.operations.present(self.queues.computeQueue); }
+   if (policy == 1) { return TaskValues<WorkQueue>.operations.present(self.queues.ioQueue); }
+   if (policy == 2) { return TaskValues<WorkQueue>.operations.present(self.queues.blockingQueue); }
+   return TaskValues<WorkQueue>.operations.present(self.queues.dedicatedQueue);
+  }
+  function makeRunnable(WorkNode node) {
+   var queue = self.queues.readyQueue(node.operations.policy);
+   queue.operations.push(node);
+   NativeScheduler.operations.notifyPolicy(node.operations.policy);
+  }
+  function requeue(WorkItem item, Int policy) {
+   var node = WorkNode { operations.item = item; operations.policy = policy; operations.next = none; };
+   self.queues.appendNode(node);
+  }
+  function appendNode(WorkNode node) {
+   if (not node.operations.item.ready()) { node.operations.item.pollIo(); }
+   if (node.operations.item.ready()) { self.queues.makeRunnable(node); }
+   else {
+    self.queues.waitingQueue.operations.push(node);
+    NativeScheduler.operations.notifyPolicy(4);
+   }
+  }
+ }
+ behavior workers {
+  Storage<Byte> workers;
+  Int base;
+  Int stride;
+  Int started;
+  Int identity;
+  function initializeBase() { set self.workers.base = Alignment.alignmentOps.alignUp(Storage<Byte>.memory.address(self.workers.workers), NativeWorkers.operations.alignment()); }
+  function putStarted(Int value) { set self.workers.started = value; }
+  function putIdentity(Int value) { set self.workers.identity = value; }
+ }
+ behavior scheduling uses configuration, dedicated, lifecycle, queues {
+  function timerWork() returns Int {
+   var running = true;
+   while (running) {
+    NativeScheduler.operations.acquire();
+    set running = not self.lifecycle.closing;
+    var timed = false;
+    var node = ref self.queues.waitingQueue.operations.head;
+    var previous = WorkNode.operations.absent();
+    while (true) {
+     var present = false;
+     if node exists {
+      set present = true;
+      var next = ref node.operations.next;
+      var ioWait = node.operations.item.pollIo();
+      if (node.operations.item.ready()) {
+       self.queues.waitingQueue.operations.remove(previous, node);
+       self.queues.makeRunnable(node);
+      } else {
+       var deadline = node.operations.item.deadline();
+       if (ioWait or (deadline > 0 and deadline < 9223372036854775807)) { set timed = true; }
+       set previous = ref node;
+      }
+      set node = ref next;
+     }
+     if (not present) { break; }
+    }
+    if (running and not timed) { NativeScheduler.operations.waitPolicy(4); }
+    NativeScheduler.operations.release();
+    if (running and timed) { NativeScheduler.operations.pause(1); }
+   }
+   return 0;
+  }
+  function work(Int policy) returns Int {
+   if (policy == 4) { return self.scheduling.timerWork(); }
+   var queue = self.queues.readyQueue(policy);
+   var running = true;
+   while (running) {
+    NativeScheduler.operations.acquire();
+    if (policy == 3) { self.dedicated.reapDedicated(); }
+    var node = queue.operations.pop();
+    var present = false;
+    if node exists {
+     set present = true;
+     var item = node.operations.item;
+     if (policy == 3) {
+      self.dedicated.launchDedicated(item);
+      NativeScheduler.operations.release();
+     } else {
+      NativeScheduler.operations.release();
+      item.execute();
+      NativeScheduler.operations.acquire();
+      if (not item.terminal()) { self.queues.appendNode(node); }
+      NativeScheduler.operations.release();
+     }
+    }
+    if (not present) {
+     set running = not self.lifecycle.closing;
+     if (running) { NativeScheduler.operations.waitPolicy(policy); }
+     NativeScheduler.operations.release();
     }
    }
-   if (not present) {
-    set running = not self.closing;
-    if (running) { NativeScheduler.waitPolicy(policy); }
-    NativeScheduler.release();
+   return 0;
+  }
+  function enqueue(WorkItem item, Int policy) returns Int {
+   // Caller holds scheduler lock; admission and queue publication are one step.
+   if (self.lifecycle.closing) { return TaskStatus.operations.closed(); }
+   if (self.lifecycle.outstanding >= self.configuration.limit) { return TaskStatus.operations.rejected(); }
+   if (policy < 0 or policy > 3) { return TaskStatus.operations.unsupported(); }
+   if ((policy == 0 and self.configuration.compute == 0) or (policy == 1 and self.configuration.io == 0) or
+       (policy == 2 and self.configuration.blocking == 0)) { return TaskStatus.operations.unsupported(); }
+   if (policy == 3) {
+    if (self.dedicated.dedicatedLimit == 0) { return TaskStatus.operations.unsupported(); }
+    if (self.dedicated.dedicatedActive >= self.dedicated.dedicatedLimit) { return TaskStatus.operations.rejected(); }
+    set self.dedicated.dedicatedActive = self.dedicated.dedicatedActive + 1;
    }
-  }
-  return 0;
- }
- function enqueue(WorkItem item, Int policy) returns Int {
-  // Caller holds scheduler lock; admission and queue publication are one step.
-  if (self.closing) { return TaskStatus.closed(); }
-  if (self.outstanding >= self.limit) { return TaskStatus.rejected(); }
-  if (policy < 0 or policy > 3) { return TaskStatus.unsupported(); }
-  if ((policy == 0 and self.compute == 0) or (policy == 1 and self.io == 0) or
-      (policy == 2 and self.blocking == 0)) { return TaskStatus.unsupported(); }
-  if (policy == 3) {
-   if (self.dedicatedLimit == 0) { return TaskStatus.unsupported(); }
-   if (self.dedicatedActive >= self.dedicatedLimit) { return TaskStatus.rejected(); }
-   set self.dedicatedActive = self.dedicatedActive + 1;
-  }
-  self.requeue(item, policy);
-  set self.outstanding = self.outstanding + 1;
-  return 0;
- }
- function requeue(WorkItem item, Int policy) {
-  var node = WorkNode { item = item; policy = policy; next = none; };
-  self.appendNode(node);
- }
- function appendNode(WorkNode node) {
-  if (not node.item.ready()) { node.item.pollIo(); }
-  if (node.item.ready()) { self.makeRunnable(node); }
-  else {
-   self.waitingQueue.push(node);
-   NativeScheduler.notifyPolicy(4);
+   self.queues.requeue(item, policy);
+   set self.lifecycle.outstanding = self.lifecycle.outstanding + 1;
+   return 0;
   }
  }
- function shutdown() returns Int {
-  NativeScheduler.acquire();
-  if (self.closed) { NativeScheduler.release(); return 0; }
-  if (self.scopes != 0 or self.outstanding != 0 or self.closing) {
-   NativeScheduler.release(); return TaskStatus.busy();
-  }
-  set self.closing = true;
-  NativeScheduler.notifyWork();
-  NativeScheduler.release();
-  var index = 0;
-  while (index < self.started) {
-   var address = self.base + index * self.stride;
-   NativeWorkers.join(address); NativeWorkers.destroy(address);
-   set index = index + 1;
-  }
-  Storage<Byte>.release(self.workers);
-  NativeScheduler.acquire(); set self.closed = true; NativeScheduler.release();
-  RuntimeRegistry.remove(self.identity);
-  return 0;
- }
- function putStarted(Int value) { set self.started = value; }
- function putIdentity(Int value) { set self.identity = value; }
- function putScopes(Int value) { set self.scopes = value; }
- function putDedicatedActive(Int value) { set self.dedicatedActive = value; }
- function putOutstanding(Int value) { set self.outstanding = value; }
 }

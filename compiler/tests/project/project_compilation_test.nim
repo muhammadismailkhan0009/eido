@@ -8,12 +8,12 @@ suite "Project compilation":
     # Given
     let mainSource = initSourceUnit(0, "src/main.eido", """
       function main() returns Int {
-        var account = Account { balance = 100; };
+        var account = Account { operations.balance = 100; };
         return readBalance(account);
       }
     """)
     let accountSource = initSourceUnit(1, "src/account.eido", """
-      class Account { Int balance; }
+      class Account { behavior operations { Int balance; } }
     """)
     let functionsSource = initSourceUnit(2, "src/functions.eido", """
       function readBalance(Account account) returns Int { return account.balance; }
@@ -36,12 +36,12 @@ suite "Project compilation":
     let project = initProject(ptExecutable, @[
       initSourceUnit(0, "src/layouts.eido", """
         layout Compact for Family {
-          var shape = Layout.create();
-          shape.field("father");
+          var shape = Layout.operations.create();
+          shape.operations.field("father");
           return shape;
         }
       """),
-      initSourceUnit(1, "src/family.eido", "class Family { Int father; }"),
+      initSourceUnit(1, "src/family.eido", "class Family { behavior operations { Int father; } }"),
       initSourceUnit(2, "src/main.eido", "function main() {}")
     ])
     let compiled = requireCheckedProject(project)
@@ -77,9 +77,9 @@ suite "Project compilation":
     # Given
     let project = initProject(ptExecutable, @[
       initSourceUnit(0, "src/first.eido",
-        "class Account { Int balance; }"),
+        "class Account { behavior operations { Int balance; } }"),
       initSourceUnit(1, "src/second.eido",
-        "class Account { Int balance; }"),
+        "class Account { behavior operations { Int balance; } }"),
       initSourceUnit(2, "src/main.eido", "function main() {}")
     ])
 
@@ -131,8 +131,8 @@ suite "Project compilation":
       "class Box {}\nfunction helper() {}",
       "function helper() {}\nclass Box {}",
       "interface Service {}\nclass Box {}",
-      "class Box {}\nlayout Compact for Box { return Layout.create(); }",
-      "layout A for Box { return Layout.create(); }\nlayout B for Box { return Layout.create(); }",
+      "class Box {}\nlayout Compact for Box { return Layout.operations.create(); }",
+      "layout A for Box { return Layout.operations.create(); }\nlayout B for Box { return Layout.operations.create(); }",
       "function helper() {}\nLayoutPolicy.select(\"Box\", \"Compact\");",
       "LayoutPolicy.select(\"Box\", \"Compact\");\nLayoutPolicy.select(\"Box\", \"Other\");"
     ]:
@@ -146,7 +146,7 @@ suite "Project compilation":
 
   test "rejects main with any other top-level declaration":
     for other in ["function helper() {}", "native function helper();", "class Box {}",
-                  "interface Service {}", "layout Compact for Box { return Layout.create(); }",
+                  "interface Service {}", "layout Compact for Box { return Layout.operations.create(); }",
                   "LayoutPolicy.select(\"Box\", \"Compact\");", "function main() {}"]:
       for source in [other & "\nfunction main() {}", "function main() {}\n" & other]:
         let checked = checkProject(initProject(ptExecutable, @[
@@ -158,6 +158,6 @@ suite "Project compilation":
 
   test "permits class methods and comments without counting them as declarations":
     let checked = checkProject(initProject(ptLibrary, @[
-      initSourceUnit(0, "Box.eido", "/// It's a box.\nclass Box { function first() {} function second() {} }")
+      initSourceUnit(0, "Box.eido", "/// It's a box.\nclass Box { behavior operations { function first() {} function second() {} } }")
     ]))
     check checked.success

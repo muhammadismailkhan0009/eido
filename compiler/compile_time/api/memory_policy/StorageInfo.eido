@@ -1,6 +1,8 @@
 // Public target Storage layout API available to memory-policy modules.
 class StorageInfo {
-    native function sizeOf(Int type) returns Int;
-    native function bitSizeOf(Int type) returns Int;
-    native function alignmentOf(Int type) returns Int;
+    behavior operations {
+        native function sizeOf(Int type) returns Int;
+        native function bitSizeOf(Int type) returns Int;
+        native function alignmentOf(Int type) returns Int;
+    }
 }

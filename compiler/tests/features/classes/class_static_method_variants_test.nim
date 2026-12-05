@@ -6,13 +6,15 @@ suite "Inferred static method execution":
     # Given
     let source = """
       class Calculator {
-        function add(Int left, Int right) returns Int {
-          return left + right;
+        behavior operations {
+          function add(Int left, Int right) returns Int {
+            return left + right;
+          }
         }
       }
 
       function main() returns Int {
-        return Calculator.add(20, 22);
+        return Calculator.operations.add(20, 22);
       }
     """
 
@@ -26,17 +28,19 @@ suite "Inferred static method execution":
     # Given
     let source = """
       class Calculator {
-        function twice(Int value) returns Int {
-          return value * 2;
-        }
+        behavior operations {
+          function twice(Int value) returns Int {
+            return value * 2;
+          }
 
-        function fourTimes(Int value) returns Int {
-          return Calculator.twice(Calculator.twice(value));
+          function fourTimes(Int value) returns Int {
+            return Calculator.operations.twice(Calculator.operations.twice(value));
+          }
         }
       }
 
       function main() returns Int {
-        return Calculator.fourTimes(5);
+        return Calculator.operations.fourTimes(5);
       }
     """
 
@@ -50,17 +54,19 @@ suite "Inferred static method execution":
     # Given
     let source = """
       class Point {
-        Int x;
-        Int y;
+        behavior operations {
+          Int x;
+          Int y;
 
-        function origin() returns Point {
-          return Point { x = 0; y = 0; };
+          function origin() returns Point {
+            return Point { operations.x = 0; operations.y = 0; };
+          }
         }
       }
 
       function main() returns Int {
-        var point = Point.origin();
-        return point.x + point.y;
+        var point = Point.operations.origin();
+        return point.operations.x + point.operations.y;
       }
     """
 
@@ -75,14 +81,16 @@ suite "Inferred static method call enforcement":
     # Given
     let source = """
       class Calculator {
-        function add(Int left, Int right) returns Int {
-          return left + right;
+        behavior operations {
+          function add(Int left, Int right) returns Int {
+            return left + right;
+          }
         }
       }
 
       function main() returns Int {
         var calculator = Calculator {};
-        return calculator.add(20, 22);
+        return calculator.operations.add(20, 22);
       }
     """
 
@@ -94,12 +102,14 @@ suite "Inferred static method call enforcement":
     # Given
     let source = """
       class Account {
-        Int balance;
-        function value() returns Int { return self.balance; }
+        behavior operations {
+          Int balance;
+          function value() returns Int { return self.operations.balance; }
+        }
       }
 
       function main() returns Int {
-        return Account.value();
+        return Account.operations.value();
       }
     """
 
@@ -112,11 +122,13 @@ suite "Inferred static method additional execution":
     # Given
     let source = """
       class Marker {
-        function inspect() {}
+        behavior operations {
+          function inspect() {}
+        }
       }
 
       function main() {
-        Marker.inspect();
+        Marker.operations.inspect();
       }
     """
 
@@ -130,12 +142,14 @@ suite "Inferred static method additional execution":
     # Given
     let source = """
       class Account {
-        Int balance;
-        function defaultBalance() returns Int { return 0; }
+        behavior operations {
+          Int balance;
+          function defaultBalance() returns Int { return 0; }
+        }
       }
 
       function main() returns Int {
-        return Account.defaultBalance();
+        return Account.operations.defaultBalance();
       }
     """
 

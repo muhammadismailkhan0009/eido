@@ -11,19 +11,19 @@ import support/feature_test_support
 suite "Compile-time layout policy selection":
   test "direct selection activates named offsets and size in canonical metadata":
     let source = """
-      class Data { Int first; Byte flag; Int last; }
+      class Data { behavior operations { Int first; Byte flag; Int last; } }
       layout Reversed for Data {
-        var shape = Layout.create();
-        shape.field("last");
-        shape.field("first");
-        shape.field("flag");
-        shape.align(32);
+        var shape = Layout.operations.create();
+        shape.operations.field("last");
+        shape.operations.field("first");
+        shape.operations.field("flag");
+        shape.operations.align(32);
         return shape;
       }
       LayoutPolicy.select("Data", "Reversed");
       function main() returns Int {
-        var item = Data { first = 21; flag = 1; last = 7; };
-        return item.first + item.last;
+        var item = Data { operations.first = 21; operations.flag = 1; operations.last = 7; };
+        return item.operations.first + item.operations.last;
       }
     """
     let metadata = runMemoryMetadataPhase(analyzeSource(source))
@@ -42,25 +42,25 @@ suite "Compile-time layout policy selection":
 
   test "selection changes physical inline Storage stride, alignment and field access":
     let source = """
-      class Data { Byte flag; Int number; }
+      class Data { behavior operations { Byte flag; Int number; } }
       layout Wide for Data {
-        var shape = Layout.create();
-        shape.field("number");
-        shape.fieldAt("flag", 64);
-        shape.align(64);
+        var shape = Layout.operations.create();
+        shape.operations.field("number");
+        shape.operations.fieldAt("flag", 64);
+        shape.operations.align(64);
         return shape;
       }
       LayoutPolicy.select("Data", "Wide");
       function main() returns Int {
-        var storage = Storage<Data>.allocate(2);
-        var address = Storage<Data>.address(storage);
-        var stride = Storage<Data>.size();
-        var alignment = Storage<Data>.alignment();
-        Storage<Data>.write(storage, 0, Data { flag = 3; number = 11; });
-        Storage<Data>.write(storage, 1, Data { flag = 4; number = 12; });
-        var sum = Storage<Data>.read(storage, 0).number +
-                  Storage<Data>.read(storage, 1).number;
-        Storage<Data>.release(storage);
+        var storage = Storage<Data>.memory.allocate(2);
+        var address = Storage<Data>.memory.address(storage);
+        var stride = Storage<Data>.memory.size();
+        var alignment = Storage<Data>.memory.alignment();
+        Storage<Data>.memory.write(storage, 0, Data { operations.flag = 3; operations.number = 11; });
+        Storage<Data>.memory.write(storage, 1, Data { operations.flag = 4; operations.number = 12; });
+        var sum = Storage<Data>.memory.read(storage, 0).operations.number +
+                  Storage<Data>.memory.read(storage, 1).operations.number;
+        Storage<Data>.memory.release(storage);
         if (stride == 128 and alignment == 64 and
             address - (address / 64) * 64 == 0) {
           return sum;
@@ -72,41 +72,41 @@ suite "Compile-time layout policy selection":
 
   test "selected layouts retain GC tracing despite relocated identity fields":
     let source = """
-      class Child { Int value; }
-      class Parent { Child child; Int number; }
+      class Child { behavior operations { Int value; } }
+      class Parent { behavior operations { Child child; Int number; } }
       layout Reversed for Parent {
-        var shape = Layout.create();
-        shape.field("number");
-        shape.field("child");
+        var shape = Layout.operations.create();
+        shape.operations.field("number");
+        shape.operations.field("child");
         return shape;
       }
       LayoutPolicy.select("Parent", "Reversed");
       function main() returns Int {
-        var child = Child { value = 91; };
-        var parent = Parent { child = ref child; number = 3; };
+        var child = Child { operations.value = 91; };
+        var parent = Parent { operations.child = ref child; operations.number = 3; };
         var n = 0;
         while (n < 150) {
-          var garbage = Child { value = n; };
+          var garbage = Child { operations.value = n; };
           set n = n + 1;
         }
-        return parent.child.value + parent.number;
+        return parent.operations.child.operations.value + parent.operations.number;
       }
     """
     check runNativeFeatureSource(source, "layout_gc_tracing") == "94"
 
   test "rejects conflicting selections at equal specificity":
     let source = """
-      class Data { Int first; Int last; }
+      class Data { behavior operations { Int first; Int last; } }
       layout A for Data {
-        var shape = Layout.create();
-        shape.field("first");
-        shape.field("last");
+        var shape = Layout.operations.create();
+        shape.operations.field("first");
+        shape.operations.field("last");
         return shape;
       }
       layout B for Data {
-        var shape = Layout.create();
-        shape.field("last");
-        shape.field("first");
+        var shape = Layout.operations.create();
+        shape.operations.field("last");
+        shape.operations.field("first");
         return shape;
       }
       LayoutPolicy.select("Data", "A");
@@ -118,10 +118,10 @@ suite "Compile-time layout policy selection":
 
   test "rejects unknown class and layout names":
     let source = """
-      class Data { Int value; }
+      class Data { behavior operations { Int value; } }
       layout A for Data {
-        var shape = Layout.create();
-        shape.field("value");
+        var shape = Layout.operations.create();
+        shape.operations.field("value");
         return shape;
       }
       LayoutPolicy.select("Data", "Absent");
@@ -132,22 +132,24 @@ suite "Compile-time layout policy selection":
 
   test "user-defined class can group compile-time selections":
     let source = """
-      class Data { Int value; Byte flag; }
+      class Data { behavior operations { Int value; Byte flag; } }
       layout Reverse for Data {
-        var shape = Layout.create();
-        shape.field("flag");
-        shape.field("value");
+        var shape = Layout.operations.create();
+        shape.operations.field("flag");
+        shape.operations.field("value");
         return shape;
       }
       class Configuration {
-        function useReversed() {
-          LayoutPolicy.select("Data", "Reverse");
+        behavior operations {
+          function useReversed() {
+            LayoutPolicy.select("Data", "Reverse");
+          }
         }
       }
-      Configuration.useReversed();
+      Configuration.operations.useReversed();
       function main() returns Int {
-        var data = Data { value = 37; flag = 2; };
-        return data.value;
+        var data = Data { operations.value = 37; operations.flag = 2; };
+        return data.operations.value;
       }
     """
     let metadata = runMemoryMetadataPhase(analyzeSource(source))
@@ -157,18 +159,18 @@ suite "Compile-time layout policy selection":
 
   test "template selection applies to every instantiated specialization":
     let source = """
-      class Pair<T> { T value; Byte flag; }
+      class Pair<T> { behavior operations { T value; Byte flag; } }
       layout Reverse<U> for Pair<U> {
-        var shape = Layout.create();
-        shape.field("flag");
-        shape.field("value");
+        var shape = Layout.operations.create();
+        shape.operations.field("flag");
+        shape.operations.field("value");
         return shape;
       }
       LayoutPolicy.select("Pair", "Reverse");
       function main() returns Int {
-        var one = Pair<Int> { value = 4; flag = 1; };
-        var two = Pair<Byte> { value = 7; flag = 2; };
-        return one.value;
+        var one = Pair<Int> { operations.value = 4; operations.flag = 1; };
+        var two = Pair<Byte> { operations.value = 7; operations.flag = 2; };
+        return one.operations.value;
       }
     """
     let metadata = runMemoryMetadataPhase(analyzeSource(source))
@@ -178,25 +180,25 @@ suite "Compile-time layout policy selection":
 
   test "concrete generic selection overrides template-level selection":
     let source = """
-      class Box<T> { Byte status; T value; }
+      class Box<T> { behavior operations { Byte status; T value; } }
       layout ValueFirst<U> for Box<U> {
-        var shape = Layout.create();
-        shape.field("value");
-        shape.field("status");
+        var shape = Layout.operations.create();
+        shape.operations.field("value");
+        shape.operations.field("status");
         return shape;
       }
       layout StatusFirst<U> for Box<U> {
-        var shape = Layout.create();
-        shape.field("status");
-        shape.field("value");
+        var shape = Layout.operations.create();
+        shape.operations.field("status");
+        shape.operations.field("value");
         return shape;
       }
       LayoutPolicy.select("Box", "StatusFirst");
       LayoutPolicy.select("Box<Int>", "ValueFirst");
       function main() returns Int {
-        var integer = Box<Int> { value = 42; status = 1; };
-        var octet = Box<Byte> { value = 7; status = 2; };
-        if (integer.value == 42 and octet.status == 2) { return 1; }
+        var integer = Box<Int> { operations.value = 42; operations.status = 1; };
+        var octet = Box<Byte> { operations.value = 7; operations.status = 2; };
+        if (integer.operations.value == 42 and octet.operations.status == 2) { return 1; }
         return 0;
       }
     """
@@ -211,25 +213,25 @@ suite "Compile-time layout policy selection":
 
   test "GC traces moved child reference fields and honors object alignment":
     let source = """
-      class Child { Int value; }
-      class Parent { Child child; Int number; }
+      class Child { behavior operations { Int value; } }
+      class Parent { behavior operations { Child child; Int number; } }
       layout Aligned for Parent {
-        var shape = Layout.create();
-        shape.field("number");
-        shape.field("child");
-        shape.align(64);
+        var shape = Layout.operations.create();
+        shape.operations.field("number");
+        shape.operations.field("child");
+        shape.operations.align(64);
         return shape;
       }
       LayoutPolicy.select("Parent", "Aligned");
       function main() returns Int {
-        var child = Child { value = 89; };
-        var parent = Parent { child = ref child; number = 5; };
+        var child = Child { operations.value = 89; };
+        var parent = Parent { operations.child = ref child; operations.number = 5; };
         var i = 0;
         while (i < 100) {
-          var temp = Child { value = i; };
+          var temp = Child { operations.value = i; };
           set i = i + 1;
         }
-        return parent.child.value + parent.number;
+        return parent.operations.child.operations.value + parent.operations.number;
       }
     """
     let outPath = getTempDir() / ("eido_selected_layout_gc_" & $getCurrentProcessId())
@@ -245,23 +247,23 @@ suite "Compile-time layout policy selection":
 
   test "ordinary construction and inline Storage use the same selected bytes":
     let source = """
-      class Account { Int balance; Byte flag; }
+      class Account { behavior operations { Int balance; Byte flag; } }
       layout NonDefault for Account {
-        var shape = Layout.create();
-        shape.field("flag");
-        shape.fieldAt("balance", 32);
-        shape.align(32);
+        var shape = Layout.operations.create();
+        shape.operations.field("flag");
+        shape.operations.fieldAt("balance", 32);
+        shape.operations.align(32);
         return shape;
       }
       LayoutPolicy.select("Account", "NonDefault");
       function main() returns Int {
-        var original = Account { balance = 24; flag = 5; };
-        var slots = Storage<Account>.allocate(2);
-        Storage<Account>.write(slots, 0, copy original);
-        Storage<Account>.write(slots, 1, Account { balance = 31; flag = 6; });
-        var resultValue = Storage<Account>.read(slots, 0).balance +
-          Storage<Account>.read(slots, 1).balance + original.balance;
-        Storage<Account>.release(slots);
+        var original = Account { operations.balance = 24; operations.flag = 5; };
+        var slots = Storage<Account>.memory.allocate(2);
+        Storage<Account>.memory.write(slots, 0, copy original);
+        Storage<Account>.memory.write(slots, 1, Account { operations.balance = 31; operations.flag = 6; });
+        var resultValue = Storage<Account>.memory.read(slots, 0).operations.balance +
+          Storage<Account>.memory.read(slots, 1).operations.balance + original.operations.balance;
+        Storage<Account>.memory.release(slots);
         return resultValue;
       }
     """
@@ -271,19 +273,19 @@ suite "Compile-time layout policy selection":
     let source = """
       class Empty {}
       layout AlignedEmpty for Empty {
-        var shape = Layout.create();
-        shape.align(64);
+        var shape = Layout.operations.create();
+        shape.operations.align(64);
         return shape;
       }
       LayoutPolicy.select("Empty", "AlignedEmpty");
       function main() returns Int {
-        var slots = Storage<Empty>.allocate(2);
-        var bytes = Storage<Empty>.size();
-        var alignment = Storage<Empty>.alignment();
-        var address = Storage<Empty>.address(slots);
-        Storage<Empty>.write(slots, 0, Empty {});
+        var slots = Storage<Empty>.memory.allocate(2);
+        var bytes = Storage<Empty>.memory.size();
+        var alignment = Storage<Empty>.memory.alignment();
+        var address = Storage<Empty>.memory.address(slots);
+        Storage<Empty>.memory.write(slots, 0, Empty {});
         var object = Empty {};
-        Storage<Empty>.release(slots);
+        Storage<Empty>.memory.release(slots);
         if (bytes == 64 and alignment == 64 and
             address - (address / 64) * 64 == 0) { return 1; }
         return 0;

@@ -2,101 +2,103 @@
 // scheduler lock; the runtime owns registration, queue insertion and frames.
 // A generation distinguishes a new wait from stale notifications.
 class TaskTransitions {
-    function slots() returns Int { return 4; }
-    function ready() returns Int { return 0; }
-    function running() returns Int { return 1; }
-    function parking() returns Int { return 2; }
-    function parked() returns Int { return 3; }
-    function wakePending() returns Int { return 4; }
-    function terminal() returns Int { return 5; }
+    behavior operations {
+        function slots() returns Int { return 4; }
+        function ready() returns Int { return 0; }
+        function running() returns Int { return 1; }
+        function parking() returns Int { return 2; }
+        function parked() returns Int { return 3; }
+        function wakePending() returns Int { return 4; }
+        function terminal() returns Int { return 5; }
 
-    // Wake transition result: ignore, defer enqueue to the parking worker,
-    // or enqueue immediately. Only one winner may choose either enqueue.
-    function ignored() returns Int { return -1; }
-    function deferred() returns Int { return 0; }
-    function enqueue() returns Int { return 1; }
+        // Wake transition result: ignore, defer enqueue to the parking worker,
+        // or enqueue immediately. Only one winner may choose either enqueue.
+        function ignored() returns Int { return -1; }
+        function deferred() returns Int { return 0; }
+        function enqueue() returns Int { return 1; }
 
-    function initialize(Storage<Int> record) {
-        Storage<Int>.write(record, 0, TaskTransitions.ready());
-        Storage<Int>.write(record, 1, 0);
-        Storage<Int>.write(record, 2, 0);
-        Storage<Int>.write(record, 3, 0);
-    }
-    function state(Storage<Int> record) returns Int {
-        return Storage<Int>.read(record, 0);
-    }
-    function generation(Storage<Int> record) returns Int {
-        return Storage<Int>.read(record, 1);
-    }
-    function outcome(Storage<Int> record) returns Int {
-        return Storage<Int>.read(record, 2);
-    }
-    function cancellationRequested(Storage<Int> record) returns Bool {
-        return Storage<Int>.read(record, 3) != 0;
-    }
-    function claim(Storage<Int> record) returns Bool {
-        if (TaskTransitions.state(record) != TaskTransitions.ready()) { return false; }
-        Storage<Int>.write(record, 0, TaskTransitions.running());
-        return true;
-    }
-    function yieldReady(Storage<Int> record) returns Bool {
-        if (TaskTransitions.state(record) != TaskTransitions.running()) { return false; }
-        Storage<Int>.write(record, 0, TaskTransitions.ready());
-        return true;
-    }
-    function beginWait(Storage<Int> record) returns Int {
-        if (TaskTransitions.state(record) != TaskTransitions.running()) { return -1; }
-        if (TaskTransitions.cancellationRequested(record)) { return -2; }
-        var generation = TaskTransitions.generation(record);
-        if (generation == 9223372036854775807) { return -1; }
-        set generation = generation + 1;
-        Storage<Int>.write(record, 1, generation);
-        Storage<Int>.write(record, 0, TaskTransitions.parking());
-        return generation;
-    }
-    // Register/unlink under the scheduler lock. The caller that gets
-    // enqueue() owns ready-queue insertion; deferred() leaves it to commit.
-    function wake(Storage<Int> record, Int generation, Int status) returns Int {
-        if (TaskTransitions.generation(record) != generation) { return TaskTransitions.ignored(); }
-        var state = TaskTransitions.state(record);
-        if (state == TaskTransitions.parking()) {
-            Storage<Int>.write(record, 2, status);
-            Storage<Int>.write(record, 0, TaskTransitions.wakePending());
-            return TaskTransitions.deferred();
+        function initialize(Storage<Int> record) {
+            Storage<Int>.memory.write(record, 0, TaskTransitions.operations.ready());
+            Storage<Int>.memory.write(record, 1, 0);
+            Storage<Int>.memory.write(record, 2, 0);
+            Storage<Int>.memory.write(record, 3, 0);
         }
-        if (state == TaskTransitions.parked()) {
-            Storage<Int>.write(record, 2, status);
-            Storage<Int>.write(record, 0, TaskTransitions.ready());
-            return TaskTransitions.enqueue();
+        function state(Storage<Int> record) returns Int {
+            return Storage<Int>.memory.read(record, 0);
         }
-        return TaskTransitions.ignored();
-    }
-    // The worker may call this only at its final handoff, after all frame
-    // writes. It must stop touching the frame before another worker claims it.
-    function commitWait(Storage<Int> record) returns Int {
-        var state = TaskTransitions.state(record);
-        if (state == TaskTransitions.parking()) {
-            Storage<Int>.write(record, 0, TaskTransitions.parked());
-            return TaskTransitions.deferred();
+        function generation(Storage<Int> record) returns Int {
+            return Storage<Int>.memory.read(record, 1);
         }
-        if (state == TaskTransitions.wakePending()) {
-            Storage<Int>.write(record, 0, TaskTransitions.ready());
-            return TaskTransitions.enqueue();
+        function outcome(Storage<Int> record) returns Int {
+            return Storage<Int>.memory.read(record, 2);
         }
-        return TaskTransitions.ignored();
-    }
-    function requestCancellation(Storage<Int> record) returns Int {
-        if (TaskTransitions.state(record) == TaskTransitions.terminal() or
-            TaskTransitions.cancellationRequested(record)) {
-            return TaskTransitions.ignored();
+        function cancellationRequested(Storage<Int> record) returns Bool {
+            return Storage<Int>.memory.read(record, 3) != 0;
         }
-        Storage<Int>.write(record, 3, 1);
-        return TaskTransitions.wake(record, TaskTransitions.generation(record), -2);
-    }
-    function complete(Storage<Int> record, Int status) returns Bool {
-        if (TaskTransitions.state(record) != TaskTransitions.running()) { return false; }
-        Storage<Int>.write(record, 2, status);
-        Storage<Int>.write(record, 0, TaskTransitions.terminal());
-        return true;
+        function claim(Storage<Int> record) returns Bool {
+            if (TaskTransitions.operations.state(record) != TaskTransitions.operations.ready()) { return false; }
+            Storage<Int>.memory.write(record, 0, TaskTransitions.operations.running());
+            return true;
+        }
+        function yieldReady(Storage<Int> record) returns Bool {
+            if (TaskTransitions.operations.state(record) != TaskTransitions.operations.running()) { return false; }
+            Storage<Int>.memory.write(record, 0, TaskTransitions.operations.ready());
+            return true;
+        }
+        function beginWait(Storage<Int> record) returns Int {
+            if (TaskTransitions.operations.state(record) != TaskTransitions.operations.running()) { return -1; }
+            if (TaskTransitions.operations.cancellationRequested(record)) { return -2; }
+            var generation = TaskTransitions.operations.generation(record);
+            if (generation == 9223372036854775807) { return -1; }
+            set generation = generation + 1;
+            Storage<Int>.memory.write(record, 1, generation);
+            Storage<Int>.memory.write(record, 0, TaskTransitions.operations.parking());
+            return generation;
+        }
+        // Register/unlink under the scheduler lock. The caller that gets
+        // enqueue() owns ready-queue insertion; deferred() leaves it to commit.
+        function wake(Storage<Int> record, Int generation, Int status) returns Int {
+            if (TaskTransitions.operations.generation(record) != generation) { return TaskTransitions.operations.ignored(); }
+            var state = TaskTransitions.operations.state(record);
+            if (state == TaskTransitions.operations.parking()) {
+                Storage<Int>.memory.write(record, 2, status);
+                Storage<Int>.memory.write(record, 0, TaskTransitions.operations.wakePending());
+                return TaskTransitions.operations.deferred();
+            }
+            if (state == TaskTransitions.operations.parked()) {
+                Storage<Int>.memory.write(record, 2, status);
+                Storage<Int>.memory.write(record, 0, TaskTransitions.operations.ready());
+                return TaskTransitions.operations.enqueue();
+            }
+            return TaskTransitions.operations.ignored();
+        }
+        // The worker may call this only at its final handoff, after all frame
+        // writes. It must stop touching the frame before another worker claims it.
+        function commitWait(Storage<Int> record) returns Int {
+            var state = TaskTransitions.operations.state(record);
+            if (state == TaskTransitions.operations.parking()) {
+                Storage<Int>.memory.write(record, 0, TaskTransitions.operations.parked());
+                return TaskTransitions.operations.deferred();
+            }
+            if (state == TaskTransitions.operations.wakePending()) {
+                Storage<Int>.memory.write(record, 0, TaskTransitions.operations.ready());
+                return TaskTransitions.operations.enqueue();
+            }
+            return TaskTransitions.operations.ignored();
+        }
+        function requestCancellation(Storage<Int> record) returns Int {
+            if (TaskTransitions.operations.state(record) == TaskTransitions.operations.terminal() or
+                TaskTransitions.operations.cancellationRequested(record)) {
+                return TaskTransitions.operations.ignored();
+            }
+            Storage<Int>.memory.write(record, 3, 1);
+            return TaskTransitions.operations.wake(record, TaskTransitions.operations.generation(record), -2);
+        }
+        function complete(Storage<Int> record, Int status) returns Bool {
+            if (TaskTransitions.operations.state(record) != TaskTransitions.operations.running()) { return false; }
+            Storage<Int>.memory.write(record, 2, status);
+            Storage<Int>.memory.write(record, 0, TaskTransitions.operations.terminal());
+            return true;
+        }
     }
 }

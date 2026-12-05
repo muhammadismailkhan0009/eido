@@ -7,12 +7,16 @@ suite "Class declaration semantics":
     # Given
     let source = """
       class Address {
-        Int zip;
+        behavior operations {
+          Int zip;
+        }
       }
 
       class Employee {
-        Address address;
-        Bool active;
+        behavior operations {
+          Address address;
+          Bool active;
+        }
       }
 
       function main() {}
@@ -33,11 +37,15 @@ suite "Class declaration semantics":
     # Given
     let source = """
       class Employee {
-        Address address;
+        behavior operations {
+          Address address;
+        }
       }
 
       class Address {
-        Int zip;
+        behavior operations {
+          Int zip;
+        }
       }
 
       function main() {}
@@ -65,8 +73,10 @@ suite "Class declaration semantics":
     # Given
     let source = """
       class Point {
-        Int x;
-        Float x;
+        behavior operations {
+          Int x;
+          Float x;
+        }
       }
 
       function main() {}
@@ -80,7 +90,9 @@ suite "Class declaration semantics":
     # Given
     let source = """
       class Employee {
-        Missing address;
+        behavior operations {
+          Missing address;
+        }
       }
 
       function main() {}

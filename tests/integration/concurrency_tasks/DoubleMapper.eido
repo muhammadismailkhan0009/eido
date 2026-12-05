@@ -1,4 +1,6 @@
 class DoubleMapper implements Mapper<Int, Int> {
- Int factor;
- function run(Int value) returns TaskResult<Int> { return TaskResults<Int>.success(value * self.factor); }
+ behavior operations {
+  Int factor;
+  function run(Int value) returns TaskResult<Int> { return TaskResults<Int>.operations.success(value * self.operations.factor); }
+ }
 }

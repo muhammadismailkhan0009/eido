@@ -1,7 +1,7 @@
 function calculate(Int input) returns Int { return input * 2; }
 function sum3(Int a, Int b, Int c) returns Int { return a + b + c; }
 function delayed(Int value) returns Int {
- Execution.sleep(5);
+ Execution.operations.sleep(5);
  return value;
 }
 function nested(Int value) returns Int {
@@ -21,19 +21,19 @@ function exercise(ExecutionRuntime runtime) returns Int {
   return d;
  }
 }
-function makeBox(Int value) returns Box<Int> { return Box<Int> { value = value; }; }
+function makeBox(Int value) returns Box<Int> { return Box<Int> { operations.value = value; }; }
 function maybe(Int value) returns Int? { if (value > 0) { return value; } return none; }
 function stringify(Int x) returns String { return "test"; }
 function consume(Int a, String b, Int? c) returns Int {
  if c exists { return a + c; }
  return a;
 }
-function reader() returns Reader { return Source { value = 7; }; }
+function reader() returns Reader { return Source { operations.value = 7; }; }
 function hierarchy(ExecutionRuntime runtime, Writer writer) returns Int {
  flow(runtime) {
   var r = cpu reader();
   var box = cpu makeBox(5);
-  var amount = cpu box.get();
+  var amount = cpu box.operations.get();
   var value = cpu r.read(amount);
   var text = cpu stringify(0);
   var missing = cpu maybe(0);
@@ -46,13 +46,13 @@ function hierarchy(ExecutionRuntime runtime, Writer writer) returns Int {
   var result2 = cpu sum3(viaRef, change, 1);
   flow {
    var fromOuter = cpu calculate(result2);
-   io writer.store(fromOuter);
+   io writer.operations.store(fromOuter);
   }
   var index = 0;
   while (index < 3) {
    set index = index + 1;
    flow {
-    cpu writer.store(1);
+    cpu writer.operations.store(1);
     if (index < 3) { continue; }
     break;
    }
@@ -68,17 +68,17 @@ function policies(ExecutionRuntime runtime) returns Int {
  }
 }
 function failureTest() returns Bool {
- var options = RuntimeOptions.defaults();
- options.setComputeWorkers(1); options.setIoWorkers(0); options.setBlockingWorkers(0);
- var opened = Runtimes.create(options);
- if opened.runtime exists {
-  var runtime = opened.runtime;
-  var effects = AtomicInts.create(0);
-  var result = Tasks<Int>.cpu(runtime, FailureBody { input = 1; effects = effects; }).join();
+ var options = RuntimeOptions.operations.defaults();
+ options.operations.setComputeWorkers(1); options.operations.setIoWorkers(0); options.operations.setBlockingWorkers(0);
+ var opened = Runtimes.operations.create(options);
+ if opened.operations.runtime exists {
+  var runtime = opened.operations.runtime;
+  var effects = AtomicInts.operations.create(0);
+  var result = Tasks<Int>.operations.cpu(runtime, FailureBody { operations.input = 1; operations.effects = effects; }).join();
   var stopped = runtime.shutdown();
   var recorded = effects.load();
   effects.close();
-  return result.status == TaskStatus.failed() and result.errorCode == TaskStatus.unsupported() and stopped == 0 and recorded == 0;
+  return result.operations.status == TaskStatus.operations.failed() and result.operations.errorCode == TaskStatus.operations.unsupported() and stopped == 0 and recorded == 0;
  }
  return false;
 }

@@ -1,12 +1,12 @@
 function main() returns Int {
-    if (Process.argumentCount() != 3) { return -100; }
-    var mode = Process.argument(0);
-    var input = Process.argument(1);
-    var output = Process.argument(2);
+    if (Process.operations.argumentCount() != 3) { return -100; }
+    var mode = Process.operations.argument(0);
+    var input = Process.operations.argument(1);
+    var output = Process.operations.argument(2);
     if (input == output) { return -100; }
-    var info = Files.stat(input);
-    if (info.status != 0) { return info.status; }
-    if (mode == "sequential") { return sequential(input, output, info.size); }
-    if (mode == "parallel") { return parallel(input, output, info.size); }
+    var info = Files.operations.stat(input);
+    if (info.operations.status != 0) { return info.operations.status; }
+    if (mode == "sequential") { return sequential(input, output, info.operations.size); }
+    if (mode == "parallel") { return parallel(input, output, info.operations.size); }
     return -100;
 }

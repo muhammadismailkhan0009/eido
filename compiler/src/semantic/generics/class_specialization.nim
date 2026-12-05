@@ -1,3 +1,4 @@
+import behavior_validation
 ## Specializes generic class templates into ordinary concrete AST classes before semantic analysis.
 ## Example: Box<Int> produces one concrete nominal class whose T references have become Int.
 
@@ -454,6 +455,7 @@ proc specializeFunction(
     body.add specializeStmt(context, statement, bindings)
 
   FunctionDecl(
+    behaviorName: source.behaviorName,
     span: source.span,
     name: source.name,
     moduleName: source.moduleName,
@@ -486,6 +488,7 @@ proc specializeClass(
   var fields: seq[FieldDecl]
   for field in source.fields:
     fields.add FieldDecl(
+      behaviorName: field.behaviorName,
       span: field.span,
       name: field.name,
       typeRef: specializeTypeRef(context, field.typeRef, bindings),
@@ -529,6 +532,7 @@ proc specializeClass(
     )
 
   ClassDecl(
+    behaviors: source.behaviors,
     span: source.span,
     name: name,
     moduleName: source.moduleName,
@@ -745,6 +749,7 @@ proc validateTemplateShape(
   context: SpecializationContext,
   source: ClassDecl
 ) =
+  validateBehaviorShape(source)
   var parameterNames = initHashSet[string]()
   for parameter in source.typeParameters:
     if parameter.name in parameterNames:

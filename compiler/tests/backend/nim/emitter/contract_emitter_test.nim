@@ -5,18 +5,21 @@ suite "Contract emission":
   test "emits require ensure and invariant runtime checks":
     let source = """
       class Account {
-        Int balance;
-        invariant { self.balance >= 0; }
+        invariant { self.operations.balance >= 0; }
+        behavior operations {
+          Int balance;
 
-        function debit(Int amount) {
-          require { amount > 0; }
-          set self.balance = self.balance - amount;
-          ensure { self.balance >= 0; }
+
+          function debit(Int amount) {
+            require { amount > 0; }
+            set self.operations.balance = self.operations.balance - amount;
+            ensure { self.operations.balance >= 0; }
+          }
         }
       }
       function main() {
-        var account = Account { balance = 10; };
-        account.debit(1);
+        var account = Account { operations.balance = 10; };
+        account.operations.debit(1);
       }
     """
 
@@ -47,10 +50,13 @@ suite "Contract emission":
   test "checks invariants immediately after self field mutation":
     let source = """
       class Account {
-        Int balance;
-        invariant { self.balance > 0; }
-        function update(Int value) {
-          set self.balance = value;
+        invariant { self.operations.balance > 0; }
+        behavior operations {
+          Int balance;
+
+          function update(Int value) {
+            set self.operations.balance = value;
+          }
         }
       }
       function main() {}
@@ -67,10 +73,13 @@ suite "Contract emission":
   test "uses invariant evaluation guard only inside the checker":
     let source = """
       class Account {
-        Int balance;
-        invariant { self.valid(); }
-        function valid() returns Bool { return self.balance > 0; }
-        function inspect() { if (self.balance > 0) {} }
+        invariant { self.operations.valid(); }
+        behavior operations {
+          Int balance;
+
+          function valid() returns Bool { return self.operations.balance > 0; }
+          function inspect() { if (self.operations.balance > 0) {} }
+        }
       }
       function main() {}
     """

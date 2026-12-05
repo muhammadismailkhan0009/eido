@@ -47,8 +47,8 @@ suite "Contract effect safety":
     let source = """
       function checked() {
         require {
-          Storage<Int>.size() > 0;
-          Storage<Int>.alignment() > 0;
+          Storage<Int>.memory.size() > 0;
+          Storage<Int>.memory.alignment() > 0;
         }
       }
 
@@ -62,15 +62,17 @@ suite "Contract effect safety":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function mutateAndCheck() returns Bool {
-          set self.balance = self.balance + 1;
-          return true;
-        }
+          function mutateAndCheck() returns Bool {
+            set self.operations.balance = self.operations.balance + 1;
+            return true;
+          }
 
-        function checked() {
-          require { self.mutateAndCheck(); }
+          function checked() {
+            require { self.operations.mutateAndCheck(); }
+          }
         }
       }
 
@@ -85,19 +87,21 @@ suite "Contract effect safety":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function mutateAndCheck() returns Bool {
-          set self.balance = self.balance + 1;
-          return true;
-        }
+          function mutateAndCheck() returns Bool {
+            set self.operations.balance = self.operations.balance + 1;
+            return true;
+          }
 
-        function appearsReadOnly() returns Bool {
-          return self.mutateAndCheck();
-        }
+          function appearsReadOnly() returns Bool {
+            return self.operations.mutateAndCheck();
+          }
 
-        function checked() {
-          require { self.appearsReadOnly(); }
+          function checked() {
+            require { self.operations.appearsReadOnly(); }
+          }
         }
       }
 
@@ -146,15 +150,17 @@ suite "Contract effect safety":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function mutateAndCheck() returns Bool {
-          set self.balance = self.balance + 1;
-          return true;
-        }
+          function mutateAndCheck() returns Bool {
+            set self.operations.balance = self.operations.balance + 1;
+            return true;
+          }
 
-        function checked() {
-          ensure { self.mutateAndCheck(); }
+          function checked() {
+            ensure { self.operations.mutateAndCheck(); }
+          }
         }
       }
 
@@ -169,13 +175,16 @@ suite "Contract effect safety":
     # Given
     let source = """
       class Account {
-        Int balance;
+        invariant { self.operations.mutateAndCheck(); }
+        behavior operations {
+          Int balance;
 
-        invariant { self.mutateAndCheck(); }
 
-        function mutateAndCheck() returns Bool {
-          set self.balance = self.balance + 1;
-          return true;
+
+          function mutateAndCheck() returns Bool {
+            set self.operations.balance = self.operations.balance + 1;
+            return true;
+          }
         }
       }
 

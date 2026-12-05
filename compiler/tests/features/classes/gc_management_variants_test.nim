@@ -5,25 +5,29 @@ suite "Managed GC execution":
   test "automatic collection preserves precise roots and traced child graphs":
     let output = runFeatureSource("""
       class Child {
-        Int value;
+        behavior operations {
+          Int value;
+        }
       }
 
       class Parent {
-        Child child;
+        behavior operations {
+          Child child;
+        }
       }
 
       function main() returns Int {
-        var child = Child { value = 42; };
-        var parent = Parent { child = ref child; };
+        var child = Child { operations.value = 42; };
+        var parent = Parent { operations.child = ref child; };
         var index = 0;
 
         while (index < 200) {
-          var garbage = Child { value = index; };
-          set garbage = Child { value = index + 1; };
+          var garbage = Child { operations.value = index; };
+          set garbage = Child { operations.value = index + 1; };
           set index = index + 1;
         }
 
-        return parent.child.value;
+        return parent.operations.child.operations.value;
       }
     """, "managed_gc_root_stress")
 
@@ -32,16 +36,18 @@ suite "Managed GC execution":
   test "protects managed call temporaries across nested safepoints":
     let output = runFeatureSource("""
       class Box {
-        Int value;
+        behavior operations {
+          Int value;
+        }
       }
 
       function make(Int value) returns Box {
-        var resultBox = Box { value = value; };
+        var resultBox = Box { operations.value = value; };
         var index = 0;
 
         while (index < 200) {
-          var garbage = Box { value = index; };
-          set garbage = Box { value = index + 1; };
+          var garbage = Box { operations.value = index; };
+          set garbage = Box { operations.value = index + 1; };
           set index = index + 1;
         }
 
@@ -49,7 +55,7 @@ suite "Managed GC execution":
       }
 
       function sum(Box left, Box right) returns Int {
-        return left.value + right.value;
+        return left.operations.value + right.operations.value;
       }
 
       function main() returns Int {
@@ -82,20 +88,20 @@ suite "Managed GC execution":
 
   test "deep live graph survives repeated collections and region reuse":
     let output = runFeatureSource("""
-      class Node { Node? next; Int value; }
+      class Node { behavior operations { Node? next; Int value; } }
       function main() returns Int {
-        var head = Node { next = none; value = 0; };
+        var head = Node { operations.next = none; operations.value = 0; };
         var i = 1;
         while (i < 10000) {
-          set head = Node { next = ref head; value = i; };
+          set head = Node { operations.next = ref head; operations.value = i; };
           set i = i + 1;
         }
         set i = 0;
         while (i < 5000) {
-          var garbage = Node { next = none; value = i; };
+          var garbage = Node { operations.next = none; operations.value = i; };
           set i = i + 1;
         }
-        var node = ref head.next;
+        var node = ref head.operations.next;
         var count = 1;
         var present = true;
         while (present) {
@@ -103,7 +109,7 @@ suite "Managed GC execution":
           if node exists {
             set present = true;
             set count = count + 1;
-            set node = ref node.next;
+            set node = ref node.operations.next;
           }
         }
         return count;

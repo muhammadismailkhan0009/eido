@@ -6,16 +6,18 @@ suite "Class method execution":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function remaining(Int amount) returns Int {
-          return self.balance - amount;
+          function remaining(Int amount) returns Int {
+            return self.operations.balance - amount;
+          }
         }
       }
 
       function main() returns Int {
-        var account = Account { balance = 100; };
-        return account.remaining(20);
+        var account = Account { operations.balance = 100; };
+        return account.operations.remaining(20);
       }
     """
 
@@ -29,21 +31,23 @@ suite "Class method execution":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function boundedRemaining(Int amount) returns Int {
-          var remaining = self.balance - amount;
-          if (remaining < 0) {
-            return 0;
-          } else {
-            return remaining;
+          function boundedRemaining(Int amount) returns Int {
+            var remaining = self.operations.balance - amount;
+            if (remaining < 0) {
+              return 0;
+            } else {
+              return remaining;
+            }
           }
         }
       }
 
       function main() returns Int {
-        var account = Account { balance = 100; };
-        return account.boundedRemaining(120);
+        var account = Account { operations.balance = 100; };
+        return account.operations.boundedRemaining(120);
       }
     """
 
@@ -57,16 +61,18 @@ suite "Class method execution":
     # Given
     let source = """
       class Marker {
-        Bool active;
+        behavior operations {
+          Bool active;
 
-        function inspect() {
-          var current = self.active;
+          function inspect() {
+            var current = self.operations.active;
+          }
         }
       }
 
       function main() {
-        var marker = Marker { active = true; };
-        marker.inspect();
+        var marker = Marker { operations.active = true; };
+        marker.operations.inspect();
       }
     """
 
@@ -80,10 +86,12 @@ suite "Class method execution":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function doubled() returns Int {
-          return twice(self.balance);
+          function doubled() returns Int {
+            return twice(self.operations.balance);
+          }
         }
       }
 
@@ -92,8 +100,8 @@ suite "Class method execution":
       }
 
       function main() returns Int {
-        var account = Account { balance = 21; };
-        return account.doubled();
+        var account = Account { operations.balance = 21; };
+        return account.operations.doubled();
       }
     """
 
@@ -107,15 +115,19 @@ suite "Class method execution":
     # Given
     let source = """
       class Left {
-        function value() returns Int { return 10; }
+        behavior operations {
+          function value() returns Int { return 10; }
+        }
       }
 
       class Right {
-        function value() returns Int { return 20; }
+        behavior operations {
+          function value() returns Int { return 20; }
+        }
       }
 
       function main() returns Int {
-        return Left.value() + Right.value();
+        return Left.operations.value() + Right.operations.value();
       }
     """
 
@@ -129,26 +141,30 @@ suite "Class method execution":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function value() returns Int {
-          return self.balance;
+          function value() returns Int {
+            return self.operations.balance;
+          }
         }
       }
 
       class Holder {
-        Account account;
+        behavior operations {
+          Account account;
 
-        function read() returns Int {
-          return self.account.value();
+          function read() returns Int {
+            return self.operations.account.operations.value();
+          }
         }
       }
 
       function main() returns Int {
         var holder = Holder {
-          account = Account { balance = 55; };
+          operations.account = Account { operations.balance = 55; };
         };
-        return holder.read();
+        return holder.operations.read();
       }
     """
 
@@ -163,17 +179,21 @@ suite "Class method uniqueness":
     # Given
     let parameterCollision = """
       class Account {
-        Int amount;
-        function withdraw(Int amount) returns Int { return amount; }
+        behavior operations {
+          Int amount;
+          function withdraw(Int amount) returns Int { return amount; }
+        }
       }
       function main() {}
     """
     let localCollision = """
       class Account {
-        Int balance;
-        function inspect() returns Int {
-          var balance = 1;
-          return self.balance;
+        behavior operations {
+          Int balance;
+          function inspect() returns Int {
+            var balance = 1;
+            return self.operations.balance;
+          }
         }
       }
       function main() {}
@@ -189,21 +209,25 @@ suite "Class method uniqueness":
     # Given
     let parameterLocal = """
       class Account {
-        function inspect(Int amount) returns Int {
-          var amount = 1;
-          return amount;
+        behavior operations {
+          function inspect(Int amount) returns Int {
+            var amount = 1;
+            return amount;
+          }
         }
       }
       function main() {}
     """
     let nestedLocal = """
       class Account {
-        function inspect() returns Int {
-          var value = 1;
-          if (true) {
-            var value = 2;
+        behavior operations {
+          function inspect() returns Int {
+            var value = 1;
+            if (true) {
+              var value = 2;
+            }
+            return value;
           }
-          return value;
         }
       }
       function main() {}
@@ -220,17 +244,19 @@ suite "Class method mutation":
     # Given
     let source = """
       class Account {
-        Int balance;
+        behavior operations {
+          Int balance;
 
-        function withdraw(Int amount) returns Int {
-          set self.balance = self.balance - amount;
-          return self.balance;
+          function withdraw(Int amount) returns Int {
+            set self.operations.balance = self.operations.balance - amount;
+            return self.operations.balance;
+          }
         }
       }
 
       function main() returns Int {
-        var account = Account { balance = 100; };
-        return account.withdraw(25);
+        var account = Account { operations.balance = 100; };
+        return account.operations.withdraw(25);
       }
     """
 

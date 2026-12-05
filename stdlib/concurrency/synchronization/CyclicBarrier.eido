@@ -1,83 +1,85 @@
 class CyclicBarrier implements Barrier {
-    Int participants;
-    Int arrived;
-    Int departing;
-    Bool released;
-    Bool broken;
-    Bool closed;
+    behavior operations {
+        Int participants;
+        Int arrived;
+        Int departing;
+        Bool released;
+        Bool broken;
+        Bool closed;
 
-    function arriveAndWait() returns Int { return self.awaitRound(-1); }
-    function arriveAndWaitFor(Int timeoutMs) returns Int {
-        if (timeoutMs < 0) { return -7; }
-        return self.awaitRound(timeoutMs);
-    }
-    function depart() returns Int {
-        require { self.released; self.departing > 0; }
-        var status = 0;
-        if (self.broken) { set status = -8; }
-        set self.departing = self.departing - 1;
-        if (self.departing == 0) {
-            set self.arrived = 0;
-            set self.released = false; NativeScheduler.notifyChange();
-            set self.broken = false;
+        function arriveAndWait() returns Int { return self.operations.awaitRound(-1); }
+        function arriveAndWaitFor(Int timeoutMs) returns Int {
+            if (timeoutMs < 0) { return -7; }
+            return self.operations.awaitRound(timeoutMs);
         }
-        return status;
-    }
-    function awaitRound(Int timeoutMs) returns Int {
-        var started = SyncWait.now();
-        var admitted = false;
-        // A new round cannot overwrite the old outcome while participants remain.
-        while (not admitted) {
-            var change = NativeScheduler.generation();
-            if (Execution.isCancellationRequested()) { return -2; }
-            NativeScheduler.acquire();
-            if (self.closed) { NativeScheduler.release(); return -5; }
-            if (not self.released) {
-                set self.arrived = self.arrived + 1;
-                set admitted = true;
-                if (self.arrived == self.participants) {
-                    set self.released = true; NativeScheduler.notifyChange();
-                    set self.departing = self.arrived;
+        function depart() returns Int {
+            require { self.operations.released; self.operations.departing > 0; }
+            var status = 0;
+            if (self.operations.broken) { set status = -8; }
+            set self.operations.departing = self.operations.departing - 1;
+            if (self.operations.departing == 0) {
+                set self.operations.arrived = 0;
+                set self.operations.released = false; NativeScheduler.operations.notifyChange();
+                set self.operations.broken = false;
+            }
+            return status;
+        }
+        function awaitRound(Int timeoutMs) returns Int {
+            var started = SyncWait.operations.now();
+            var admitted = false;
+            // A new round cannot overwrite the old outcome while participants remain.
+            while (not admitted) {
+                var change = NativeScheduler.operations.generation();
+                if (Execution.operations.isCancellationRequested()) { return -2; }
+                NativeScheduler.operations.acquire();
+                if (self.operations.closed) { NativeScheduler.operations.release(); return -5; }
+                if (not self.operations.released) {
+                    set self.operations.arrived = self.operations.arrived + 1;
+                    set admitted = true;
+                    if (self.operations.arrived == self.operations.participants) {
+                        set self.operations.released = true; NativeScheduler.operations.notifyChange();
+                        set self.operations.departing = self.operations.arrived;
+                    }
+                }
+                NativeScheduler.operations.release();
+                if (not admitted) {
+                    var retry = SyncWait.operations.retry(started, timeoutMs, change);
+                    if (retry != 0) { return retry; }
                 }
             }
-            NativeScheduler.release();
-            if (not admitted) {
-                var retry = SyncWait.retry(started, timeoutMs, change);
-                if (retry != 0) { return retry; }
-            }
-        }
-        while (true) {
-            var change = NativeScheduler.generation();
-            NativeScheduler.acquire();
-            if (self.released) {
-                var outcome = self.depart();
-                NativeScheduler.release();
-                return outcome;
-            }
-            NativeScheduler.release();
-            var retry = SyncWait.retry(started, timeoutMs, change);
-            if (retry != 0) {
-                NativeScheduler.acquire();
-                if (self.released) {
-                    var outcome = self.depart();
-                    NativeScheduler.release();
+            while (true) {
+                var change = NativeScheduler.operations.generation();
+                NativeScheduler.operations.acquire();
+                if (self.operations.released) {
+                    var outcome = self.operations.depart();
+                    NativeScheduler.operations.release();
                     return outcome;
                 }
-                set self.released = true; NativeScheduler.notifyChange();
-                set self.broken = true;
-                set self.departing = self.arrived;
-                self.depart();
-                NativeScheduler.release();
-                return retry;
+                NativeScheduler.operations.release();
+                var retry = SyncWait.operations.retry(started, timeoutMs, change);
+                if (retry != 0) {
+                    NativeScheduler.operations.acquire();
+                    if (self.operations.released) {
+                        var outcome = self.operations.depart();
+                        NativeScheduler.operations.release();
+                        return outcome;
+                    }
+                    set self.operations.released = true; NativeScheduler.operations.notifyChange();
+                    set self.operations.broken = true;
+                    set self.operations.departing = self.operations.arrived;
+                    self.operations.depart();
+                    NativeScheduler.operations.release();
+                    return retry;
+                }
             }
+            return -7;
         }
-        return -7;
-    }
-    function close() returns Int {
-        NativeScheduler.acquire();
-        if (self.arrived != 0) { NativeScheduler.release(); return -10; }
-        set self.closed = true; NativeScheduler.notifyChange();
-        NativeScheduler.release();
-        return 0;
+        function close() returns Int {
+            NativeScheduler.operations.acquire();
+            if (self.operations.arrived != 0) { NativeScheduler.operations.release(); return -10; }
+            set self.operations.closed = true; NativeScheduler.operations.notifyChange();
+            NativeScheduler.operations.release();
+            return 0;
+        }
     }
 }

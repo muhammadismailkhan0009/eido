@@ -1,4 +1,6 @@
 class DirectoryOpenResult {
-    Int status;
-    DirectoryHandle? directory;
+    behavior operations {
+        Int status;
+        DirectoryHandle? directory;
+    }
 }

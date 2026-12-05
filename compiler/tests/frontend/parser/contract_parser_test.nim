@@ -28,9 +28,11 @@ suite "Contract parsing":
   test "parses one class invariant section":
     let source = """
       class Account {
-        Int balance;
         invariant {
-          self.balance >= 0;
+          self.operations.balance >= 0;
+        }
+        behavior operations {
+          Int balance;
         }
       }
       function main() {}

@@ -1,22 +1,22 @@
 // A lexical expression scope, not a compiler-specific lambda grammar.
 function main() {
-    while (MacroHost.next()) {
-        if (MacroHost.registration()) {
-            var binding = Grammar.sequence(Grammar.identifier("binding"),
-                Grammar.sequence(Grammar.literal("="), Grammar.expression("value")));
-            var captures = Grammar.sequence(Grammar.literal("["),
-                Grammar.sequence(Grammar.optional(Grammar.separated(binding, Grammar.literal(","))),
-                    Grammar.literal("]")));
-            var parameters = Grammar.sequence(Grammar.literal("("),
-                Grammar.sequence(Grammar.optional(Grammar.separated(
-                    Grammar.identifier("parameter"), Grammar.literal(","))), Grammar.literal(")")));
-            var body = Grammar.sequence(Grammar.literal("=>"), Grammar.expression("body"));
-            var form = Grammar.sequence(Grammar.literal("lambda"),
-                Grammar.sequence(Grammar.optional(captures), Grammar.sequence(parameters, body)));
-            Grammar.scopedProduction("lambda", form, "parameter", "binding", "value", "body");
-            MacroHost.finishRegistration();
+    while (MacroHost.operations.next()) {
+        if (MacroHost.operations.registration()) {
+            var binding = Grammar.operations.sequence(Grammar.operations.identifier("binding"),
+                Grammar.operations.sequence(Grammar.operations.literal("="), Grammar.operations.expression("value")));
+            var captures = Grammar.operations.sequence(Grammar.operations.literal("["),
+                Grammar.operations.sequence(Grammar.operations.optional(Grammar.operations.separated(binding, Grammar.operations.literal(","))),
+                    Grammar.operations.literal("]")));
+            var parameters = Grammar.operations.sequence(Grammar.operations.literal("("),
+                Grammar.operations.sequence(Grammar.operations.optional(Grammar.operations.separated(
+                    Grammar.operations.identifier("parameter"), Grammar.operations.literal(","))), Grammar.operations.literal(")")));
+            var body = Grammar.operations.sequence(Grammar.operations.literal("=>"), Grammar.operations.expression("body"));
+            var form = Grammar.operations.sequence(Grammar.operations.literal("lambda"),
+                Grammar.operations.sequence(Grammar.operations.optional(captures), Grammar.operations.sequence(parameters, body)));
+            Grammar.operations.scopedProduction("lambda", form, "parameter", "binding", "value", "body");
+            MacroHost.operations.finishRegistration();
         } else {
-            MacroHost.finishExpansion(Syntax.scopedAdapter());
+            MacroHost.operations.finishExpansion(Syntax.operations.scopedAdapter());
         }
     }
 }

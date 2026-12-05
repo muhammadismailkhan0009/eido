@@ -1,4 +1,6 @@
 class Holder {
-    Callable[Int] => Int callback;
-    Maybe[Int] value;
+    behavior operations {
+        Callable[Int] => Int callback;
+        Maybe[Int] value;
+    }
 }

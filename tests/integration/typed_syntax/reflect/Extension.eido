@@ -1,81 +1,81 @@
 // Type reflection and call inspection are library-defined compile-time forms.
 function main() {
-    while (MacroHost.next()) {
-        if (MacroHost.registration()) {
-            var operand = Grammar.sequence(Grammar.literal("["),
-                Grammar.sequence(Grammar.expression("value"), Grammar.literal("]")));
-            Grammar.production("wrapper", Grammar.sequence(Grammar.literal("wrap"), operand));
-            Grammar.typedProduction("tag", Grammar.sequence(Grammar.literal("typeTag"), operand));
-            Grammar.typedProduction("signature", Grammar.sequence(Grammar.literal("signature"), operand));
-            Grammar.typedProduction("expected", Grammar.sequence(Grammar.literal("contextValue"), operand));
-            Grammar.typedProduction("increment", Grammar.sequence(Grammar.literal("increment"), operand));
-            Grammar.typedProduction("binding", Grammar.sequence(Grammar.literal("bindingTag"), operand));
-            Grammar.typedProduction("name", Grammar.sequence(Grammar.literal("typeNameOf"), operand));
-            Grammar.typedProduction("fields", Grammar.sequence(Grammar.literal("fieldTag"), operand));
-            MacroHost.finishRegistration();
+    while (MacroHost.operations.next()) {
+        if (MacroHost.operations.registration()) {
+            var operand = Grammar.operations.sequence(Grammar.operations.literal("["),
+                Grammar.operations.sequence(Grammar.operations.expression("value"), Grammar.operations.literal("]")));
+            Grammar.operations.production("wrapper", Grammar.operations.sequence(Grammar.operations.literal("wrap"), operand));
+            Grammar.operations.typedProduction("tag", Grammar.operations.sequence(Grammar.operations.literal("typeTag"), operand));
+            Grammar.operations.typedProduction("signature", Grammar.operations.sequence(Grammar.operations.literal("signature"), operand));
+            Grammar.operations.typedProduction("expected", Grammar.operations.sequence(Grammar.operations.literal("contextValue"), operand));
+            Grammar.operations.typedProduction("increment", Grammar.operations.sequence(Grammar.operations.literal("increment"), operand));
+            Grammar.operations.typedProduction("binding", Grammar.operations.sequence(Grammar.operations.literal("bindingTag"), operand));
+            Grammar.operations.typedProduction("name", Grammar.operations.sequence(Grammar.operations.literal("typeNameOf"), operand));
+            Grammar.operations.typedProduction("fields", Grammar.operations.sequence(Grammar.operations.literal("fieldTag"), operand));
+            MacroHost.operations.finishRegistration();
         } else {
-            var value = Syntax.captureAt("value", 0);
-            var resultNode = Syntax.integer(0);
-            if (MacroHost.expanding("wrapper")) {
-                MacroHost.finishExpansion(Syntax.binary("+", value, Syntax.integer(1)));
+            var value = Syntax.operations.captureAt("value", 0);
+            var resultNode = Syntax.operations.integer(0);
+            if (MacroHost.operations.expanding("wrapper")) {
+                MacroHost.operations.finishExpansion(Syntax.operations.binary("+", value, Syntax.operations.integer(1)));
             } else {
-                if (MacroHost.expanding("tag")) {
-                    if (Semantic.typeName(value) == "Int") {
-                        set resultNode = Syntax.integer(1);
+                if (MacroHost.operations.expanding("tag")) {
+                    if (Semantic.operations.typeName(value) == "Int") {
+                        set resultNode = Syntax.operations.integer(1);
                     }
-                    if (Semantic.typeName(value) == "Bool") {
-                        set resultNode = Syntax.integer(2);
+                    if (Semantic.operations.typeName(value) == "Bool") {
+                        set resultNode = Syntax.operations.integer(2);
                     }
-                    if (Semantic.typeKind(value) == "class") {
-                        set resultNode = Syntax.integer(3);
+                    if (Semantic.operations.typeKind(value) == "class") {
+                        set resultNode = Syntax.operations.integer(3);
                     }
-                    if (Semantic.isOptional(value)) {
-                        set resultNode = Syntax.integer(4);
+                    if (Semantic.operations.isOptional(value)) {
+                        set resultNode = Syntax.operations.integer(4);
                     }
                 }
-                if (MacroHost.expanding("signature")) {
-                    if (Semantic.isCall(value) and Semantic.returnType(value) == "Int") {
-                        set resultNode = Syntax.integer(Semantic.parameterCount(value));
-                        if (Semantic.callableKind(value) == "function" and Semantic.parameterType(value, 0) == "Int") {
-                            set resultNode = Syntax.integer(10);
+                if (MacroHost.operations.expanding("signature")) {
+                    if (Semantic.operations.isCall(value) and Semantic.operations.returnType(value) == "Int") {
+                        set resultNode = Syntax.operations.integer(Semantic.operations.parameterCount(value));
+                        if (Semantic.operations.callableKind(value) == "function" and Semantic.operations.parameterType(value, 0) == "Int") {
+                            set resultNode = Syntax.operations.integer(10);
                         }
-                        if (Semantic.callableKind(value) == "static") {
-                            set resultNode = Syntax.integer(20);
+                        if (Semantic.operations.callableKind(value) == "static") {
+                            set resultNode = Syntax.operations.integer(20);
                         }
-                        if (Semantic.callableKind(value) == "instance") {
-                            set resultNode = Syntax.integer(30);
+                        if (Semantic.operations.callableKind(value) == "instance") {
+                            set resultNode = Syntax.operations.integer(30);
                         }
-                        if (Semantic.callableKind(value) == "interface") {
-                            set resultNode = Syntax.integer(40);
-                        }
-                    }
-                    if (Semantic.isCall(value) and Semantic.returnType(value) == "Void") {
-                        set resultNode = Syntax.integer(50);
-                    }
-                }
-                if (MacroHost.expanding("expected") and Semantic.expectedType() == "Byte") {
-                    set resultNode = Syntax.integer(7);
-                }
-                if (MacroHost.expanding("increment")) {
-                    set resultNode = Syntax.binary("+", value, Syntax.integer(1));
-                }
-                if (MacroHost.expanding("binding") and Semantic.bindingKind(value) == "parameter") {
-                    set resultNode = Syntax.integer(60);
-                }
-                if (MacroHost.expanding("name")) {
-                    set resultNode = Syntax.stringLiteral(Semantic.typeName(value));
-                }
-                if (MacroHost.expanding("fields")) {
-                    if (Semantic.fieldCount(value) == 1 and Semantic.fieldName(value, 0) == "value") {
-                        if (Semantic.fieldType(value, 0) == "Int") {
-                            set resultNode = Syntax.integer(5);
-                        }
-                        if (Semantic.fieldType(value, 0) == "Bool") {
-                            set resultNode = Syntax.integer(6);
+                        if (Semantic.operations.callableKind(value) == "interface") {
+                            set resultNode = Syntax.operations.integer(40);
                         }
                     }
+                    if (Semantic.operations.isCall(value) and Semantic.operations.returnType(value) == "Void") {
+                        set resultNode = Syntax.operations.integer(50);
+                    }
                 }
-                MacroHost.finishExpansion(resultNode);
+                if (MacroHost.operations.expanding("expected") and Semantic.operations.expectedType() == "Byte") {
+                    set resultNode = Syntax.operations.integer(7);
+                }
+                if (MacroHost.operations.expanding("increment")) {
+                    set resultNode = Syntax.operations.binary("+", value, Syntax.operations.integer(1));
+                }
+                if (MacroHost.operations.expanding("binding") and Semantic.operations.bindingKind(value) == "parameter") {
+                    set resultNode = Syntax.operations.integer(60);
+                }
+                if (MacroHost.operations.expanding("name")) {
+                    set resultNode = Syntax.operations.stringLiteral(Semantic.operations.typeName(value));
+                }
+                if (MacroHost.operations.expanding("fields")) {
+                    if (Semantic.operations.fieldCount(value) == 1 and Semantic.operations.fieldName(value, 0) == "value") {
+                        if (Semantic.operations.fieldType(value, 0) == "Int") {
+                            set resultNode = Syntax.operations.integer(5);
+                        }
+                        if (Semantic.operations.fieldType(value, 0) == "Bool") {
+                            set resultNode = Syntax.operations.integer(6);
+                        }
+                    }
+                }
+                MacroHost.operations.finishExpansion(resultNode);
             }
         }
     }

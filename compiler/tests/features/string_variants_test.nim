@@ -48,11 +48,11 @@ suite "String storage in language constructs":
   test "native cases group 1":
     let results = runNativeFeatureBatch(@[
       NativeFeatureCase(name: "String may be stored in a class field", source: """
-      class User { String name; }
+      class User { behavior operations { String name; } }
       function main() returns String {
         var name = "Alice";
-        var user = User { name = name; };
-        return user.name;
+        var user = User { operations.name = name; };
+        return user.operations.name;
       }
     """, expected: "Alice"),
       NativeFeatureCase(name: "set replaces a String local with a new value", source: """
@@ -64,13 +64,15 @@ suite "String storage in language constructs":
     """, expected: "Bob"),
       NativeFeatureCase(name: "class-owned method may replace its String field", source: """
       class User {
-        String name;
-        function rename(String value) { set self.name = value; }
+        behavior operations {
+          String name;
+          function rename(String value) { set self.operations.name = value; }
+        }
       }
       function main() returns String {
-        var user = User { name = "Alice"; };
-        user.rename("Bob");
-        return user.name;
+        var user = User { operations.name = "Alice"; };
+        user.operations.rename("Bob");
+        return user.operations.name;
       }
     """, expected: "Bob"),
     ], "string_storage_in_language_constructs_1")
@@ -83,14 +85,16 @@ suite "String storage in language constructs":
     let results = runNativeFeatureBatch(@[
       NativeFeatureCase(name: "copying a class keeps String values safe under later replacement", source: """
       class User {
-        String name;
-        function rename(String value) { set self.name = value; }
+        behavior operations {
+          String name;
+          function rename(String value) { set self.operations.name = value; }
+        }
       }
       function main() returns String {
-        var user = User { name = "Alice"; };
+        var user = User { operations.name = "Alice"; };
         var detached = copy user;
-        detached.rename("Bob");
-        return user.name + ":" + detached.name;
+        detached.operations.rename("Bob");
+        return user.operations.name + ":" + detached.operations.name;
       }
     """, expected: "Alice:Bob"),
     ], "string_storage_in_language_constructs_2")

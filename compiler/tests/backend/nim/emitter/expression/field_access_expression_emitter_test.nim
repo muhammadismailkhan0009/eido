@@ -5,10 +5,10 @@ suite "Field access expression emission":
   test "emits access from a class local":
     # Given
     let source = """
-      class Point { Int x; }
+      class Point { behavior operations { Int x; } }
       function main() returns Int {
-        var point = Point { x = 10; };
-        return point.x;
+        var point = Point { operations.x = 10; };
+        return point.operations.x;
       }
     """
 
@@ -21,14 +21,14 @@ suite "Field access expression emission":
   test "emits chained field access":
     # Given
     let source = """
-      class Address { Int zip; }
-      class Employee { Address address; }
+      class Address { behavior operations { Int zip; } }
+      class Employee { behavior operations { Address address; } }
 
       function main() returns Int {
         var employee = Employee {
-          address = Address { zip = 54000; };
+          operations.address = Address { operations.zip = 54000; };
         };
-        return employee.address.zip;
+        return employee.operations.address.operations.zip;
       }
     """
 
@@ -41,9 +41,9 @@ suite "Field access expression emission":
   test "emits access directly from construction":
     # Given
     let source = """
-      class Point { Int x; }
+      class Point { behavior operations { Int x; } }
       function main() returns Int {
-        return Point { x = 10; }.x;
+        return Point { operations.x = 10; }.operations.x;
       }
     """
 

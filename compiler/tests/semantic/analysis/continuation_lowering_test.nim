@@ -92,12 +92,14 @@ suite "Continuation lowering":
       native function pause(Int value) returns Int;
       interface Operation { function run() returns Int; }
       class Async implements Operation {
-        Int input;
-        function run() returns Int { return pause(self.input); }
+        behavior operations {
+          Int input;
+          function run() returns Int { return pause(self.operations.input); }
+        }
       }
       function apply(Operation op) returns Int { return op.run(); }
       function main() returns Int {
-        var action = Async { input = 1; };
+        var action = Async { operations.input = 1; };
         return apply(action);
       }
     """)

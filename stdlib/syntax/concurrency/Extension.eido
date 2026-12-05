@@ -1,19 +1,19 @@
 // Task-body syntax only: scheduling remains explicit in Tasks<T>.
 function main() {
-    while (MacroHost.next()) {
-        if (MacroHost.registration()) {
-            var form = Grammar.sequence(Grammar.literal("spawn"),
-                Grammar.sequence(Grammar.literal("["),
-                    Grammar.sequence(Grammar.expression("call"), Grammar.literal("]"))));
-            Grammar.typedProduction("spawn", form);
-            MacroHost.finishRegistration();
+    while (MacroHost.operations.next()) {
+        if (MacroHost.operations.registration()) {
+            var form = Grammar.operations.sequence(Grammar.operations.literal("spawn"),
+                Grammar.operations.sequence(Grammar.operations.literal("["),
+                    Grammar.operations.sequence(Grammar.operations.expression("call"), Grammar.operations.literal("]"))));
+            Grammar.operations.typedProduction("spawn", form);
+            MacroHost.operations.finishRegistration();
         } else {
-            var invocation = Syntax.capturedCall(Syntax.captureAt("call", 0));
-            var outcome = Syntax.adapterResult();
-            set outcome = Syntax.withResultField(outcome, "status", Syntax.integer(0));
-            set outcome = Syntax.withResultField(outcome, "errorCode", Syntax.integer(0));
-            set outcome = Syntax.withResultField(outcome, "value", invocation);
-            MacroHost.finishExpansion(Syntax.privateAdapter(outcome));
+            var invocation = Syntax.operations.capturedCall(Syntax.operations.captureAt("call", 0));
+            var outcome = Syntax.operations.adapterResult();
+            set outcome = Syntax.operations.withResultField(outcome, "operations.status", Syntax.operations.integer(0));
+            set outcome = Syntax.operations.withResultField(outcome, "operations.errorCode", Syntax.operations.integer(0));
+            set outcome = Syntax.operations.withResultField(outcome, "operations.value", invocation);
+            MacroHost.operations.finishExpansion(Syntax.operations.privateAdapter(outcome));
         }
     }
 }

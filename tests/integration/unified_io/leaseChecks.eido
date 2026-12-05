@@ -1,26 +1,26 @@
 function leaseChecks() returns Int {
-    var options = RuntimeOptions.defaults();
-    options.setComputeWorkers(1);
-    options.setIoWorkers(0);
-    options.setBlockingWorkers(0);
-    var runtimeResult = Runtimes.create(options);
-    if runtimeResult.runtime exists {
-        var runtime = runtimeResult.runtime;
-        var group = ResourceGroups.create();
-        var entered = AtomicBools.create(false);
-        var proceed = AtomicBools.create(false);
-        var allocation = ByteBuffers.create(group, 1);
+    var options = RuntimeOptions.operations.defaults();
+    options.operations.setComputeWorkers(1);
+    options.operations.setIoWorkers(0);
+    options.operations.setBlockingWorkers(0);
+    var runtimeResult = Runtimes.operations.create(options);
+    if runtimeResult.operations.runtime exists {
+        var runtime = runtimeResult.operations.runtime;
+        var group = ResourceGroups.operations.create();
+        var entered = AtomicBools.operations.create(false);
+        var proceed = AtomicBools.operations.create(false);
+        var allocation = ByteBuffers.operations.create(group, 1);
         var outcome = 0;
-        if allocation.buffer exists {
-            var task = Tasks<Int>.cpu(runtime, WaitingBufferTask { buffer = allocation.buffer; entered = entered; proceed = proceed; });
+        if allocation.operations.buffer exists {
+            var task = Tasks<Int>.operations.cpu(runtime, WaitingBufferTask { operations.buffer = allocation.operations.buffer; operations.entered = entered; operations.proceed = proceed; });
             var attempts = 0;
-            while (not entered.load() and attempts < 5000) { Execution.sleep(1); set attempts = attempts + 1; }
+            while (not entered.load() and attempts < 5000) { Execution.operations.sleep(1); set attempts = attempts + 1; }
             if (not entered.load()) { set outcome = 70; }
-            if (group.close() != -18 or allocation.buffer.setAt(0, 7) != -3) { set outcome = 71; }
+            if (group.close() != -18 or allocation.operations.buffer.setAt(0, 7) != -3) { set outcome = 71; }
             proceed.store(true);
             var completed = task.joinFor(5000);
-            if (completed.status != 0) { set outcome = 72; }
-            if (group.close() != 0 or allocation.buffer.length() != 0) { set outcome = 73; }
+            if (completed.operations.status != 0) { set outcome = 72; }
+            if (group.close() != 0 or allocation.operations.buffer.length() != 0) { set outcome = 73; }
         }
         entered.close();
         proceed.close();

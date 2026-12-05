@@ -26,7 +26,7 @@ proc writePolicyFixture(root: string, runtimeSource, policySource: string) =
     provides: {}
     adopts: []
   """)
-  writeFile(root / "Box.eido", "class Box { Int value; }")
+  writeFile(root / "Box.eido", "class Box { behavior operations { Int value; } }")
   writeFile(root / "Main.eido", """
     function main() returns Int {
       var box = Box { value = 7; };
@@ -59,16 +59,18 @@ suite "User-selectable Eido memory policy modules":
       root,
       """
         class CustomMemoryRuntime {
-          function acquire(Int payloadSize, Int payloadAlignment, Int typeId) returns Int {
-            var backing = Storage<Byte>.allocateRaw(1, payloadSize);
-            return Storage<Byte>.address(backing);
+          behavior operations {
+            function acquire(Int payloadSize, Int payloadAlignment, Int typeId) returns Int {
+              var backing = Storage<Byte>.memory.allocateRaw(1, payloadSize);
+              return Storage<Byte>.memory.address(backing);
+            }
           }
         }
       """,
       """
         function main() {
-          if (Compiler.typeCount() > 0) {
-            MemoryPolicy.objectAcquire("CustomMemoryRuntime.acquire");
+          if (Compiler.operations.typeCount() > 0) {
+            MemoryPolicy.operations.objectAcquire("CustomMemoryRuntime.acquire");
           }
         }
       """
@@ -101,24 +103,26 @@ suite "User-selectable Eido memory policy modules":
       root,
       """
         class CustomMemoryRuntime {
-          function acquire(Int payloadSize, Int payloadAlignment, Int typeId) returns Int {
-            var backing = Storage<Byte>.allocateRaw(1, payloadSize);
-            return Storage<Byte>.address(backing);
+          behavior operations {
+            function acquire(Int payloadSize, Int payloadAlignment, Int typeId) returns Int {
+              var backing = Storage<Byte>.memory.allocateRaw(1, payloadSize);
+              return Storage<Byte>.memory.address(backing);
+            }
           }
         }
       """,
       """
         function main() {
-          MemoryPolicy.objectAcquire("CustomMemoryRuntime.acquire");
+          MemoryPolicy.operations.objectAcquire("CustomMemoryRuntime.acquire");
         }
       """
     )
     writeFile(root / "Main.eido", """
       function main() returns Int {
-        var boxes = Storage<Box>.allocate(1);
-        Storage<Box>.write(boxes, 0, Box { value = 7; });
-        var value = Storage<Box>.read(boxes, 0).value;
-        Storage<Box>.release(boxes);
+        var boxes = Storage<Box>.memory.allocate(1);
+        Storage<Box>.memory.write(boxes, 0, Box { value = 7; });
+        var value = Storage<Box>.memory.read(boxes, 0).value;
+        Storage<Box>.memory.release(boxes);
         return value;
       }
     """)
@@ -144,15 +148,17 @@ suite "User-selectable Eido memory policy modules":
       root,
       """
         class CustomMemoryRuntime {
-          function acquire(Int payloadSize) returns Int {
-            var backing = Storage<Byte>.allocateRaw(1, payloadSize);
-            return Storage<Byte>.address(backing);
+          behavior operations {
+            function acquire(Int payloadSize) returns Int {
+              var backing = Storage<Byte>.memory.allocateRaw(1, payloadSize);
+              return Storage<Byte>.memory.address(backing);
+            }
           }
         }
       """,
       """
         function main() {
-          MemoryPolicy.objectAcquire("CustomMemoryRuntime.acquire");
+          MemoryPolicy.operations.objectAcquire("CustomMemoryRuntime.acquire");
         }
       """
     )
@@ -176,7 +182,9 @@ suite "User-selectable Eido memory policy modules":
       root,
       """
         class CustomMemoryRuntime {
-          function noop() {}
+          behavior operations {
+            function noop() {}
+          }
         }
       """,
       """
@@ -203,7 +211,9 @@ suite "User-selectable Eido memory policy modules":
       root,
       """
         class CustomMemoryRuntime {
-          function noop() {}
+          behavior operations {
+            function noop() {}
+          }
         }
       """,
       """
@@ -226,15 +236,17 @@ suite "User-selectable Eido memory policy modules":
       if dirExists(root): removeDir(root)
     writePolicyFixture(root, """
       class CustomMemoryRuntime {
-        function acquire(Int payloadSize, Int payloadAlignment, Int typeId) returns Int {
-          var backing = Storage<Byte>.allocateRaw(1, payloadSize);
-          return Storage<Byte>.address(backing);
+        behavior operations {
+          function acquire(Int payloadSize, Int payloadAlignment, Int typeId) returns Int {
+            var backing = Storage<Byte>.memory.allocateRaw(1, payloadSize);
+            return Storage<Byte>.memory.address(backing);
+          }
         }
       }
     """, """
       function main() {
-        MemoryPolicy.objectAcquire("CustomMemoryRuntime.acquire");
-        MemoryPolicy.concurrentExecution(true);
+        MemoryPolicy.operations.objectAcquire("CustomMemoryRuntime.acquire");
+        MemoryPolicy.operations.concurrentExecution(true);
       }
     """)
     let project = loadModuleProject(root / "module.yaml", ptExecutable)
@@ -248,21 +260,23 @@ suite "User-selectable Eido memory policy modules":
       if dirExists(root): removeDir(root)
     writePolicyFixture(root, """
       class CustomMemoryRuntime {
-        function acquire(Int payloadSize, Int payloadAlignment, Int typeId) returns Int {
-          var backing = Storage<Byte>.allocateRaw(1, payloadSize);
-          return Storage<Byte>.address(backing);
+        behavior operations {
+          function acquire(Int payloadSize, Int payloadAlignment, Int typeId) returns Int {
+            var backing = Storage<Byte>.memory.allocateRaw(1, payloadSize);
+            return Storage<Byte>.memory.address(backing);
+          }
+          function context(Int contextId) {}
+          function invalid() {}
         }
-        function context(Int contextId) {}
-        function invalid() {}
       }
     """, """
       function main() {
-        MemoryPolicy.objectAcquire("CustomMemoryRuntime.acquire");
-        MemoryPolicy.contextEnter("CustomMemoryRuntime.context");
-        MemoryPolicy.contextLeave("CustomMemoryRuntime.context");
-        MemoryPolicy.contextSuspend("CustomMemoryRuntime.invalid");
-        MemoryPolicy.contextResume("CustomMemoryRuntime.context");
-        MemoryPolicy.concurrentExecution(true);
+        MemoryPolicy.operations.objectAcquire("CustomMemoryRuntime.acquire");
+        MemoryPolicy.operations.contextEnter("CustomMemoryRuntime.context");
+        MemoryPolicy.operations.contextLeave("CustomMemoryRuntime.context");
+        MemoryPolicy.operations.contextSuspend("CustomMemoryRuntime.invalid");
+        MemoryPolicy.operations.contextResume("CustomMemoryRuntime.context");
+        MemoryPolicy.operations.concurrentExecution(true);
       }
     """)
     let project = loadModuleProject(root / "module.yaml", ptExecutable)
@@ -276,20 +290,22 @@ suite "User-selectable Eido memory policy modules":
       if dirExists(root): removeDir(root)
     writePolicyFixture(root, """
       class CustomMemoryRuntime {
-        function acquire(Int payloadSize, Int payloadAlignment, Int typeId) returns Int {
-          var backing = Storage<Byte>.allocateRaw(1, payloadSize);
-          return Storage<Byte>.address(backing);
+        behavior operations {
+          function acquire(Int payloadSize, Int payloadAlignment, Int typeId) returns Int {
+            var backing = Storage<Byte>.memory.allocateRaw(1, payloadSize);
+            return Storage<Byte>.memory.address(backing);
+          }
+          function context(Int contextId) {}
         }
-        function context(Int contextId) {}
       }
     """, """
       function main() {
-        MemoryPolicy.objectAcquire("CustomMemoryRuntime.acquire");
-        MemoryPolicy.contextEnter("CustomMemoryRuntime.context");
-        MemoryPolicy.contextLeave("CustomMemoryRuntime.context");
-        MemoryPolicy.contextSuspend("CustomMemoryRuntime.context");
-        MemoryPolicy.contextResume("CustomMemoryRuntime.context");
-        MemoryPolicy.concurrentExecution(true);
+        MemoryPolicy.operations.objectAcquire("CustomMemoryRuntime.acquire");
+        MemoryPolicy.operations.contextEnter("CustomMemoryRuntime.context");
+        MemoryPolicy.operations.contextLeave("CustomMemoryRuntime.context");
+        MemoryPolicy.operations.contextSuspend("CustomMemoryRuntime.context");
+        MemoryPolicy.operations.contextResume("CustomMemoryRuntime.context");
+        MemoryPolicy.operations.concurrentExecution(true);
       }
     """)
     let project = loadModuleProject(root / "module.yaml", ptExecutable)

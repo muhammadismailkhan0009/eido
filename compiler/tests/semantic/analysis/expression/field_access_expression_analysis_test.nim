@@ -14,16 +14,18 @@ suite "Field access expression semantics":
     # Given
     let source = """
       class Point {
-        Int x;
-        Bool visible;
+        behavior operations {
+          Int x;
+          Bool visible;
+        }
       }
 
       function main() {
         var point = Point {
-          x = 10;
-          visible = true;
+          operations.x = 10;
+          operations.visible = true;
         };
-        var value = point.x;
+        var value = point.operations.x;
       }
     """
 
@@ -41,16 +43,16 @@ suite "Field access expression semantics":
   test "resolves chained access through nominal field types":
     # Given
     let source = """
-      class Address { Int zip; }
-      class Employee { Address address; }
+      class Address { behavior operations { Int zip; } }
+      class Employee { behavior operations { Address address; } }
 
       function main() {
         var employee = Employee {
-          address = Address {
-            zip = 54000;
+          operations.address = Address {
+            operations.zip = 54000;
           };
         };
-        var zip = employee.address.zip;
+        var zip = employee.operations.address.operations.zip;
       }
     """
 
@@ -69,9 +71,9 @@ suite "Field access expression semantics":
   test "resolves access directly from a construction expression":
     # Given
     let source = """
-      class Point { Int x; }
+      class Point { behavior operations { Int x; } }
       function main() {
-        var value = Point { x = 10; }.x;
+        var value = Point { operations.x = 10; }.operations.x;
       }
     """
 
@@ -87,9 +89,9 @@ suite "Field access expression semantics":
   test "rejects unknown field on a class":
     # Given
     let source = """
-      class Point { Int x; }
+      class Point { behavior operations { Int x; } }
       function main() {
-        var point = Point { x = 10; };
+        var point = Point { operations.x = 10; };
         var value = point.y;
       }
     """

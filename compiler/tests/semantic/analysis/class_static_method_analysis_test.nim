@@ -8,13 +8,15 @@ suite "Inferred static method semantics":
     # Given
     let source = """
       class Calculator {
-        function add(Int left, Int right) returns Int {
-          return left + right;
+        behavior operations {
+          function add(Int left, Int right) returns Int {
+            return left + right;
+          }
         }
       }
 
       function main() returns Int {
-        return Calculator.add(20, 22);
+        return Calculator.operations.add(20, 22);
       }
     """
 
@@ -32,14 +34,16 @@ suite "Inferred static method semantics":
     # Given
     let source = """
       class Calculator {
-        function add(Int left, Int right) returns Int {
-          return left + right;
+        behavior operations {
+          function add(Int left, Int right) returns Int {
+            return left + right;
+          }
         }
       }
 
       function main() returns Int {
         var calculator = Calculator {};
-        return calculator.add(20, 22);
+        return calculator.operations.add(20, 22);
       }
     """
 
@@ -51,12 +55,14 @@ suite "Inferred static method semantics":
     # Given
     let source = """
       class Account {
-        Int balance;
-        function value() returns Int { return self.balance; }
+        behavior operations {
+          Int balance;
+          function value() returns Int { return self.operations.balance; }
+        }
       }
 
       function main() returns Int {
-        return Account.value();
+        return Account.operations.value();
       }
     """
 

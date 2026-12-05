@@ -102,6 +102,7 @@ proc parseClass*(parser: var Parser): ClassDecl =
   discard parser.consume(tkLBrace, "expected '{' before class body")
 
   var fields: seq[FieldDecl]
+  var behaviors: seq[BehaviorDecl]
   var invariants: seq[Expr]
   var invariantSeen = false
   var methods: seq[FunctionDecl]
@@ -111,7 +112,39 @@ proc parseClass*(parser: var Parser): ClassDecl =
     if parser.check(tkEof):
       failAt(parser.peek.span, "expected '}' after class body")
 
-    if parser.check(tkIdentifier) and parser.peek.lexeme == "representation" and parser.checkNext(tkLBrace):
+    if parser.check(tkIdentifier) and parser.peek.lexeme == "behavior" and parser.checkNext(tkIdentifier):
+      let begin = parser.advance()
+      let behaviorName = parser.consume(tkIdentifier, "expected behavior name")
+      var dependencies: seq[string]
+      if parser.check(tkIdentifier) and parser.peek.lexeme == "uses":
+        discard parser.advance()
+        while true:
+          dependencies.add parser.consume(tkIdentifier, "expected behavior dependency").lexeme
+          if not parser.check(tkComma): break
+          discard parser.advance()
+      discard parser.consume(tkLBrace, "expected '{' before behavior body")
+      while not parser.check(tkRBrace):
+        if parser.check(tkEof): failAt(parser.peek.span, "unterminated behavior")
+        if parser.check(tkIdentifier) and parser.peek.lexeme == "behavior" and parser.checkNext(tkIdentifier):
+          failAt(parser.peek.span, "nested behaviors are not supported")
+        if parser.check(tkInvariant):
+          failAt(parser.peek.span, "invariant belongs to the class, not a behavior")
+        if parser.check(tkNative) or (parser.check(tkFunction) and not parser.checkNext(tkLParen)):
+          var methodDecl = if parser.check(tkNative): parser.parseNativeFunction()
+            else: parser.parseFunction()
+          methodDecl.behaviorName = behaviorName.lexeme
+          if methodDecl.containsDirectLayoutSelection:
+            layoutConfigMethods.add methodDecl
+          else:
+            methods.add methodDecl
+        else:
+          var field = parser.parseFieldDecl(name.lexeme)
+          field.behaviorName = behaviorName.lexeme
+          fields.add field
+      let close = parser.consume(tkRBrace, "expected '}' after behavior")
+      behaviors.add BehaviorDecl(span: coverSpan(begin.span, close.span),
+        name: behaviorName.lexeme, uses: dependencies)
+    elif parser.check(tkIdentifier) and parser.peek.lexeme == "representation" and parser.checkNext(tkLBrace):
       if representationBody.len > 0:
         failAt(parser.peek.span, "duplicate representation declaration")
       discard parser.advance()
@@ -139,7 +172,13 @@ proc parseClass*(parser: var Parser): ClassDecl =
 
   let closeBrace = parser.consume(tkRBrace, "expected '}' after class body")
 
+  for field in fields:
+    if field.behaviorName.len == 0: failAt(field.span, "class field must belong to a behavior")
+  for meth in methods & layoutConfigMethods:
+    if meth.behaviorName.len == 0: failAt(meth.span, "class method must belong to a behavior")
+
   ClassDecl(
+    behaviors: behaviors,
     span: coverSpan(start.span, closeBrace.span),
     name: name.lexeme,
     typeParameters: typeParameters,

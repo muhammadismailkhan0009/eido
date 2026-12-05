@@ -4,9 +4,11 @@ class Pair {
         shape.value();
         return shape;
     }
-    Byte first;
-    Byte second;
-    function total() returns Int {
-        return Convert<Byte, Int>.exact(self.first) + Convert<Byte, Int>.exact(self.second);
+    behavior operations {
+        Byte first;
+        Byte second;
+        function total() returns Int {
+            return Convert<Byte, Int>.operations.exact(self.operations.first) + Convert<Byte, Int>.operations.exact(self.operations.second);
+        }
     }
 }

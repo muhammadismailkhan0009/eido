@@ -1,6 +1,8 @@
 class Latches {
-    function create(Int count) returns Latch {
-        require { count >= 0; }
-        return CountdownLatch { count = count; closed = false; };
+    behavior operations {
+        function create(Int count) returns Latch {
+            require { count >= 0; }
+            return CountdownLatch { operations.count = count; operations.closed = false; };
+        }
     }
 }

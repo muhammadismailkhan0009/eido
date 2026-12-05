@@ -1,16 +1,18 @@
 class TcpServerTask implements TaskBody<Int> {
- TcpListener listener;
- function run() returns TaskResult<Int> {
-  var accepted = self.listener.accept();
-  if accepted.connection exists {
-   var c = accepted.connection;
-   var buf = Storage<Byte>.allocate(1);
-   var read = c.readExactly(buf);
-   var value = Storage<Byte>.read(buf, 0);
-   var written = c.writeAll(buf);
-   c.close(); Storage<Byte>.release(buf);
-   if (read.status == 0 and written.status == 0 and value == 71) { return TaskResults<Int>.success(71); }
+ behavior operations {
+  TcpListener listener;
+  function run() returns TaskResult<Int> {
+   var accepted = self.operations.listener.accept();
+   if accepted.operations.connection exists {
+    var c = accepted.operations.connection;
+    var buf = Storage<Byte>.memory.allocate(1);
+    var read = c.readExactly(buf);
+    var value = Storage<Byte>.memory.read(buf, 0);
+    var written = c.writeAll(buf);
+    c.close(); Storage<Byte>.memory.release(buf);
+    if (read.operations.status == 0 and written.operations.status == 0 and value == 71) { return TaskResults<Int>.operations.success(71); }
+   }
+   return TaskResults<Int>.operations.failed(21);
   }
-  return TaskResults<Int>.failed(21);
  }
 }

@@ -21,12 +21,14 @@ suite "Semantic hover tooling":
   test "returns field type at field access":
     let source = """
       class Box {
-        Int value;
+        behavior operations {
+          Int value;
+        }
       }
 
       function main() returns Int {
-        var box = Box { value = 42; };
-        return box.value;
+        var box = Box { operations.value = 42; };
+        return box.operations.value;
       }
     """
     let program = analyzeSource(source)

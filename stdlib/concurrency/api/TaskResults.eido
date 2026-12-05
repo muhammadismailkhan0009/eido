@@ -1,11 +1,13 @@
 class TaskResults<T> {
- function success(T value) returns TaskResult<T> {
-  return TaskResult<T> { status = 0; errorCode = 0; value = TaskValues<T>.present(value); };
- }
- function failed(Int errorCode) returns TaskResult<T> {
-  return TaskResult<T> { status = -1; errorCode = errorCode; value = none; };
- }
- function cancelled() returns TaskResult<T> {
-  return TaskResult<T> { status = -2; errorCode = 0; value = none; };
+ behavior operations {
+  function success(T value) returns TaskResult<T> {
+   return TaskResult<T> { operations.status = 0; operations.errorCode = 0; operations.value = TaskValues<T>.operations.present(value); };
+  }
+  function failed(Int errorCode) returns TaskResult<T> {
+   return TaskResult<T> { operations.status = -1; operations.errorCode = errorCode; operations.value = none; };
+  }
+  function cancelled() returns TaskResult<T> {
+   return TaskResult<T> { operations.status = -2; operations.errorCode = 0; operations.value = none; };
+  }
  }
 }

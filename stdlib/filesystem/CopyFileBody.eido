@@ -4,21 +4,23 @@ import eido.stdlib.storage.Storage;
 import eido.stdlib.io.CopyResult;
 import eido.stdlib.io.Streams;
 class CopyFileBody implements ResourceBody<CopyResult> {
-    String source;
-    String destination;
-    FileOptions options;
-    function run(ResourceGroup group) returns CopyResult {
-        var input = Files.open(self.source, FileOptions.readOnly(), group);
-        if input.handle exists {
-            var output = Files.open(self.destination, self.options, group);
-            if output.handle exists {
-                var scratch = Storage<Byte>.allocate(65536);
-                var result = Streams.copyTo(input.handle.reader(), output.handle.writer(), scratch);
-                Storage<Byte>.release(scratch);
-                return result;
+    behavior operations {
+        String source;
+        String destination;
+        FileOptions options;
+        function run(ResourceGroup group) returns CopyResult {
+            var input = Files.operations.open(self.operations.source, FileOptions.operations.readOnly(), group);
+            if input.operations.handle exists {
+                var output = Files.operations.open(self.operations.destination, self.operations.options, group);
+                if output.operations.handle exists {
+                    var scratch = Storage<Byte>.memory.allocate(65536);
+                    var result = Streams.operations.copyTo(input.operations.handle.reader(), output.operations.handle.writer(), scratch);
+                    Storage<Byte>.memory.release(scratch);
+                    return result;
+                }
+                return CopyResult { operations.status = output.operations.status; operations.bytesRead = 0; operations.bytesWritten = 0; };
             }
-            return CopyResult { status = output.status; bytesRead = 0; bytesWritten = 0; };
+            return CopyResult { operations.status = input.operations.status; operations.bytesRead = 0; operations.bytesWritten = 0; };
         }
-        return CopyResult { status = input.status; bytesRead = 0; bytesWritten = 0; };
     }
 }

@@ -1,8 +1,10 @@
 class UnauthorizedSubmit implements TaskBody<Int> {
- TaskScope outer;
- function run() returns TaskResult<Int> {
-  var attempt = Tasks<Int>.start(self.outer, ConstantTask { value = 0; }, TaskOptions.defaults());
-  if (attempt.status != TaskStatus.invalid()) { return TaskResults<Int>.failed(22); }
-  return TaskResults<Int>.success(1);
+ behavior operations {
+  TaskScope outer;
+  function run() returns TaskResult<Int> {
+   var attempt = Tasks<Int>.operations.start(self.operations.outer, ConstantTask { operations.value = 0; }, TaskOptions.operations.defaults());
+   if (attempt.operations.status != TaskStatus.operations.invalid()) { return TaskResults<Int>.operations.failed(22); }
+   return TaskResults<Int>.operations.success(1);
+  }
  }
 }

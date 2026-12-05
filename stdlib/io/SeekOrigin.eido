@@ -1,5 +1,7 @@
 class SeekOrigin {
-    function start() returns Int { return 0; }
-    function current() returns Int { return 1; }
-    function end() returns Int { return 2; }
+    behavior operations {
+        function start() returns Int { return 0; }
+        function current() returns Int { return 1; }
+        function end() returns Int { return 2; }
+    }
 }

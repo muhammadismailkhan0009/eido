@@ -1,70 +1,70 @@
 function main() {
-    var count = Process.argumentCount();
+    var count = Process.operations.argumentCount();
 
     if (count < 1) {
-        Console.errorLine("Usage: enterprise_demo <scenario> [customer]");
-        Console.errorLine("Scenarios: approve, reject, require-failure, invariant-failure, ensure-failure, side-effect-ensure-failure");
-        Process.exit(2);
+        Console.operations.errorLine("Usage: enterprise_demo <scenario> [customer]");
+        Console.operations.errorLine("Scenarios: approve, reject, require-failure, invariant-failure, ensure-failure, side-effect-ensure-failure");
+        Process.operations.exit(2);
         return;
     }
 
-    var scenario = Process.argument(0);
+    var scenario = Process.operations.argument(0);
     var customer = "Acme GmbH";
 
     if (count > 1) {
-        set customer = Process.argument(1);
+        set customer = Process.operations.argument(1);
     }
 
     if (scenario == "invariant-failure") {
-        Console.writeLine("[demo] Triggering invariant failure during malformed Order construction...");
+        Console.operations.writeLine("[demo] Triggering invariant failure during malformed Order construction...");
         var brokenOrder = Order {
-            reference = "ORD-2026-BROKEN";
-            customer = customer;
-            amountCents = 12500;
-            status = "CORRUPT";
+            details.reference = "ORD-2026-BROKEN";
+            details.customer = customer;
+            details.amountCents = 12500;
+            workflow.status = "CORRUPT";
         };
-        Console.writeLine(brokenOrder.summary());
+        Console.operations.writeLine(brokenOrder.reporting.summary());
         return;
     }
 
-    var order = OrderApplication.order(
+    var order = OrderApplication.operations.order(
         "ORD-2026-0001",
         customer,
         12500
     );
 
     if (scenario == "require-failure") {
-        Console.writeLine("[demo] Triggering processor require failure with unsupported action...");
-        var processor = OrderApplication.processor("CLI");
-        var result = OrderApplication.run(processor, order, "ship");
-        Console.writeLine(result.summary());
+        Console.operations.writeLine("[demo] Triggering processor require failure with unsupported action...");
+        var processor = OrderApplication.operations.processor("CLI");
+        var result = OrderApplication.operations.run(processor, order, "ship");
+        Console.operations.writeLine(result.operations.summary());
         return;
     }
 
     if (scenario == "ensure-failure") {
-        Console.writeLine("[demo] Triggering result-based ensure failure from a faulty processor...");
-        var processor = OrderApplication.faultyProcessor("FAULT-INJECTION");
-        var result = OrderApplication.run(processor, order, "approve");
-        Console.writeLine(result.summary());
+        Console.operations.writeLine("[demo] Triggering result-based ensure failure from a faulty processor...");
+        var processor = OrderApplication.operations.faultyProcessor("FAULT-INJECTION");
+        var result = OrderApplication.operations.run(processor, order, "approve");
+        Console.operations.writeLine(result.operations.summary());
         return;
     }
 
     if (scenario == "side-effect-ensure-failure") {
-        Console.writeLine("[demo] Triggering void side-effect ensure failure after order mutation...");
-        OrderApplication.demonstrateSideEffectEnsure(order);
-        Console.writeLine(order.summary());
+        Console.operations.writeLine("[demo] Triggering void side-effect ensure failure after order mutation...");
+        OrderApplication.operations.demonstrateSideEffectEnsure(order);
+        Console.operations.writeLine(order.reporting.summary());
         return;
     }
 
     if (scenario == "approve" or scenario == "reject") {
-        var processor = OrderApplication.processor("CLI");
-        var result = OrderApplication.run(processor, order, scenario);
+        var processor = OrderApplication.operations.processor("CLI");
+        var result = OrderApplication.operations.run(processor, order, scenario);
 
-        Console.writeLine("Processing result: " + result.summary());
-        Console.writeLine("Final order: " + order.summary());
+        Console.operations.writeLine("Processing result: " + result.operations.summary());
+        Console.operations.writeLine("Final order: " + order.reporting.summary());
         return;
     }
 
-    Console.errorLine("Unknown scenario: " + scenario);
-    Process.exit(2);
+    Console.operations.errorLine("Unknown scenario: " + scenario);
+    Process.operations.exit(2);
 }

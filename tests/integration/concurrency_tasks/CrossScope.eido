@@ -1,8 +1,11 @@
+import eido.stdlib.concurrency.Maps;
 class CrossScope implements ScopeBody<Int> {
- Task<Int> source;
- function run(TaskScope scope) returns TaskResult<Int> {
-  var attempt = Maps<Int, Int>.map(scope, self.source, DoubleMapper { factor = 2; }, TaskOptions.defaults());
-  if (attempt.status != TaskStatus.invalid()) { return TaskResults<Int>.failed(21); }
-  return TaskResults<Int>.success(1);
+ behavior operations {
+  Task<Int> source;
+  function run(TaskScope scope) returns TaskResult<Int> {
+   var attempt = Maps<Int, Int>.operations.map(scope, self.operations.source, DoubleMapper { operations.factor = 2; }, TaskOptions.operations.defaults());
+   if (attempt.operations.status != TaskStatus.operations.invalid()) { return TaskResults<Int>.operations.failed(21); }
+   return TaskResults<Int>.operations.success(1);
+  }
  }
 }

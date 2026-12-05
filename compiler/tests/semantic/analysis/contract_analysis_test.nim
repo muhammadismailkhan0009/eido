@@ -19,13 +19,16 @@ suite "Contract semantics":
   test "preserves typed require ensure and invariant expressions in HIR":
     let source = """
       class Account {
-        Int balance;
-        invariant { self.balance >= 0; }
+        invariant { self.operations.balance >= 0; }
+        behavior operations {
+          Int balance;
 
-        function debit(Int amount) {
-          require { amount > 0; }
-          set self.balance = self.balance - amount;
-          ensure { self.balance >= 0; }
+
+          function debit(Int amount) {
+            require { amount > 0; }
+            set self.operations.balance = self.operations.balance - amount;
+            ensure { self.operations.balance >= 0; }
+          }
         }
       }
       function main() {}
@@ -43,9 +46,11 @@ suite "Contract semantics":
   test "self used only by a contract still makes a method instance-bound":
     let source = """
       class Account {
-        Int balance;
-        function available() {
-          require { self.balance >= 0; }
+        behavior operations {
+          Int balance;
+          function available() {
+            require { self.operations.balance >= 0; }
+          }
         }
       }
       function main() {}

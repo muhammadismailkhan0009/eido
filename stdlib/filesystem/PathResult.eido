@@ -1,4 +1,6 @@
 class PathResult {
-    Int status;
-    String value;
+    behavior operations {
+        Int status;
+        String value;
+    }
 }

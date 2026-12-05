@@ -1,16 +1,18 @@
 class JoinProducer implements TaskBody<FlowValue<Int>> {
- Task<FlowValue<Int>> first;
- Task<FlowValue<Int>> second;
- Task<FlowValue<Int?>> missing;
- function run() returns TaskResult<FlowValue<Int>> {
-  var a = FlowOps<Int>.readyValue(self.first);
-  var b = FlowOps<Int>.readyValue(self.second);
-  var optional = FlowOps<Int?>.readyValue(self.missing);
-  var scope = FlowScopes.requireOpen(FlowScopes.openInherited(ScopeOptions.defaults()));
-  var child = FlowOps<Int>.submitIndependent(scope, Producer { input = 3; waiting = false; }, ExecutionPolicy.compute());
-  var value = FlowOps<Int>.demand(child);
-  FlowScopes.requireFinish(scope);
-  if optional exists { return FlowOps<Int>.complete(-1); }
-  return FlowOps<Int>.complete(a + b + value);
+ behavior operations {
+  Task<FlowValue<Int>> first;
+  Task<FlowValue<Int>> second;
+  Task<FlowValue<Int?>> missing;
+  function run() returns TaskResult<FlowValue<Int>> {
+   var a = FlowOps<Int>.operations.readyValue(self.operations.first);
+   var b = FlowOps<Int>.operations.readyValue(self.operations.second);
+   var optional = FlowOps<Int?>.operations.readyValue(self.operations.missing);
+   var scope = FlowScopes.operations.requireOpen(FlowScopes.operations.openInherited(ScopeOptions.operations.defaults()));
+   var child = FlowOps<Int>.operations.submitIndependent(scope, Producer { operations.input = 3; operations.waiting = false; }, ExecutionPolicy.operations.compute());
+   var value = FlowOps<Int>.operations.demand(child);
+   FlowScopes.operations.requireFinish(scope);
+   if optional exists { return FlowOps<Int>.operations.complete(-1); }
+   return FlowOps<Int>.operations.complete(a + b + value);
+  }
  }
 }

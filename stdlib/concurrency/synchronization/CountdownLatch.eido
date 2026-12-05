@@ -1,39 +1,41 @@
 class CountdownLatch implements Latch {
-    Int count;
-    Bool closed;
-    function observe() returns Int {
-        NativeScheduler.acquire();
-        var status = -6;
-        if (self.closed) { set status = -5; }
-        else if (self.count == 0) { set status = 0; }
-        NativeScheduler.release();
-        return status;
-    }
-    function wait() returns Int { return self.await(-1); }
-    function waitFor(Int timeoutMs) returns Int {
-        if (timeoutMs < 0) { return -7; }
-        return self.await(timeoutMs);
-    }
-    function await(Int timeoutMs) returns Int {
-        var started = SyncWait.now();
-        while (true) {
-            var change = NativeScheduler.generation();
-            if (Execution.isCancellationRequested()) { return -2; }
-            var status = self.observe();
-            if (status != -6) { return status; }
-            set status = SyncWait.retry(started, timeoutMs, change);
-            if (status != 0) { return status; }
+    behavior operations {
+        Int count;
+        Bool closed;
+        function observe() returns Int {
+            NativeScheduler.operations.acquire();
+            var status = -6;
+            if (self.operations.closed) { set status = -5; }
+            else if (self.operations.count == 0) { set status = 0; }
+            NativeScheduler.operations.release();
+            return status;
         }
-        return -7;
-    }
+        function wait() returns Int { return self.operations.await(-1); }
+        function waitFor(Int timeoutMs) returns Int {
+            if (timeoutMs < 0) { return -7; }
+            return self.operations.await(timeoutMs);
+        }
+        function await(Int timeoutMs) returns Int {
+            var started = SyncWait.operations.now();
+            while (true) {
+                var change = NativeScheduler.operations.generation();
+                if (Execution.operations.isCancellationRequested()) { return -2; }
+                var status = self.operations.observe();
+                if (status != -6) { return status; }
+                set status = SyncWait.operations.retry(started, timeoutMs, change);
+                if (status != 0) { return status; }
+            }
+            return -7;
+        }
 
-    function remaining() returns Int {
-        NativeScheduler.acquire(); var value = self.count + 0; NativeScheduler.release(); return value;
-    }
-    function countDown() {
-        NativeScheduler.acquire(); if (not self.closed and self.count > 0) { set self.count = self.count - 1; NativeScheduler.notifyChange(); } NativeScheduler.release();
-    }
-    function close() returns Int {
-        NativeScheduler.acquire(); set self.closed = true; NativeScheduler.notifyChange(); NativeScheduler.release(); return 0;
+        function remaining() returns Int {
+            NativeScheduler.operations.acquire(); var value = self.operations.count + 0; NativeScheduler.operations.release(); return value;
+        }
+        function countDown() {
+            NativeScheduler.operations.acquire(); if (not self.operations.closed and self.operations.count > 0) { set self.operations.count = self.operations.count - 1; NativeScheduler.operations.notifyChange(); } NativeScheduler.operations.release();
+        }
+        function close() returns Int {
+            NativeScheduler.operations.acquire(); set self.operations.closed = true; NativeScheduler.operations.notifyChange(); NativeScheduler.operations.release(); return 0;
+        }
     }
 }

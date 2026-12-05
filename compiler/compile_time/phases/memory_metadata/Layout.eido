@@ -1,91 +1,93 @@
 // Eido-defined compile-time class layout builder.
 // The compiler host supplies semantic type/field handles; Eido calculates offsets.
 class Layout {
-    Int ownerType;
-    Int layoutId;
-    Int cursor;
-    Int requiredAlignment;
-    Int bitExtent;
+    behavior operations {
+        Int ownerType;
+        Int layoutId;
+        Int cursor;
+        Int requiredAlignment;
+        Int bitExtent;
 
-    function alignUp(Int value, Int alignment) returns Int {
-        return ((value + alignment - 1) / alignment) * alignment;
-    }
-
-    function create() returns Layout {
-        return Layout {
-            ownerType = LayoutRuntime.currentType();
-            layoutId = LayoutRuntime.currentLayout();
-            cursor = 0;
-            requiredAlignment = 1;
-            bitExtent = 0;
-        };
-    }
-
-    function field(String name) {
-        var field = LayoutRuntime.findField(self.ownerType, name);
-        var fieldType = FieldInfo.typeOf(field);
-        var alignment = StorageInfo.alignmentOf(fieldType);
-        LayoutRuntime.checkAlignment(alignment);
-
-        set self.cursor = Layout.alignUp(self.cursor, alignment);
-        LayoutRuntime.recordField(self.layoutId, field, self.cursor);
-        set self.cursor = self.cursor + StorageInfo.sizeOf(fieldType);
-        set self.bitExtent = self.cursor * 8;
-        if (alignment > self.requiredAlignment) {
-            set self.requiredAlignment = alignment;
+        function alignUp(Int value, Int alignment) returns Int {
+            return ((value + alignment - 1) / alignment) * alignment;
         }
-    }
 
-    function fieldAt(String name, Int offset) {
-        var field = LayoutRuntime.findField(self.ownerType, name);
-        var fieldType = FieldInfo.typeOf(field);
-        var alignment = StorageInfo.alignmentOf(fieldType);
-        LayoutRuntime.checkAlignment(alignment);
-        LayoutRuntime.recordField(self.layoutId, field, offset);
-        var endOffset = offset + StorageInfo.sizeOf(fieldType);
-        if (endOffset * 8 > self.bitExtent) { set self.bitExtent = endOffset * 8; }
-        if (endOffset > self.cursor) {
-            set self.cursor = endOffset;
+        function create() returns Layout {
+            return Layout {
+                operations.ownerType = LayoutRuntime.operations.currentType();
+                operations.layoutId = LayoutRuntime.operations.currentLayout();
+                operations.cursor = 0;
+                operations.requiredAlignment = 1;
+                operations.bitExtent = 0;
+            };
         }
-        if (alignment > self.requiredAlignment) {
-            set self.requiredAlignment = alignment;
+
+        function field(String name) {
+            var field = LayoutRuntime.operations.findField(self.operations.ownerType, name);
+            var fieldType = FieldInfo.operations.typeOf(field);
+            var alignment = StorageInfo.operations.alignmentOf(fieldType);
+            LayoutRuntime.operations.checkAlignment(alignment);
+
+            set self.operations.cursor = Layout.operations.alignUp(self.operations.cursor, alignment);
+            LayoutRuntime.operations.recordField(self.operations.layoutId, field, self.operations.cursor);
+            set self.operations.cursor = self.operations.cursor + StorageInfo.operations.sizeOf(fieldType);
+            set self.operations.bitExtent = self.operations.cursor * 8;
+            if (alignment > self.operations.requiredAlignment) {
+                set self.operations.requiredAlignment = alignment;
+            }
         }
-    }
 
-    function fieldBits(String name, Int offset) {
-        require { offset >= 0; offset <= 1152921504606846975; }
-        var field = LayoutRuntime.findField(self.ownerType, name);
-        var width = StorageInfo.bitSizeOf(FieldInfo.typeOf(field));
-        LayoutRuntime.recordBitField(self.layoutId, field, offset);
-        var endBit = offset + width;
-        if (endBit > self.bitExtent) { set self.bitExtent = endBit; }
-        var endByte = (endBit + 7) / 8;
-        if (endByte > self.cursor) { set self.cursor = endByte; }
-    }
-
-    function bitSize() returns Int {
-        return self.bitExtent;
-    }
-
-    function align(Int bytes) {
-        LayoutRuntime.checkAlignment(bytes);
-        if (bytes > self.requiredAlignment) {
-            set self.requiredAlignment = bytes;
+        function fieldAt(String name, Int offset) {
+            var field = LayoutRuntime.operations.findField(self.operations.ownerType, name);
+            var fieldType = FieldInfo.operations.typeOf(field);
+            var alignment = StorageInfo.operations.alignmentOf(fieldType);
+            LayoutRuntime.operations.checkAlignment(alignment);
+            LayoutRuntime.operations.recordField(self.operations.layoutId, field, offset);
+            var endOffset = offset + StorageInfo.operations.sizeOf(fieldType);
+            if (endOffset * 8 > self.operations.bitExtent) { set self.operations.bitExtent = endOffset * 8; }
+            if (endOffset > self.operations.cursor) {
+                set self.operations.cursor = endOffset;
+            }
+            if (alignment > self.operations.requiredAlignment) {
+                set self.operations.requiredAlignment = alignment;
+            }
         }
-    }
 
-    function size() returns Int {
-        var physicalBytes = self.cursor;
-        if (physicalBytes == 0) { set physicalBytes = 1; }
-        return Layout.alignUp(physicalBytes, self.requiredAlignment);
-    }
+        function fieldBits(String name, Int offset) {
+            require { offset >= 0; offset <= 1152921504606846975; }
+            var field = LayoutRuntime.operations.findField(self.operations.ownerType, name);
+            var width = StorageInfo.operations.bitSizeOf(FieldInfo.operations.typeOf(field));
+            LayoutRuntime.operations.recordBitField(self.operations.layoutId, field, offset);
+            var endBit = offset + width;
+            if (endBit > self.operations.bitExtent) { set self.operations.bitExtent = endBit; }
+            var endByte = (endBit + 7) / 8;
+            if (endByte > self.operations.cursor) { set self.operations.cursor = endByte; }
+        }
 
-    function offsetOf(String name) returns Int {
-        var field = LayoutRuntime.findField(self.ownerType, name);
-        return LayoutRuntime.offsetOf(self.layoutId, field);
-    }
+        function bitSize() returns Int {
+            return self.operations.bitExtent;
+        }
 
-    function submit() {
-        LayoutRuntime.complete(self.layoutId, self.size(), self.requiredAlignment);
+        function align(Int bytes) {
+            LayoutRuntime.operations.checkAlignment(bytes);
+            if (bytes > self.operations.requiredAlignment) {
+                set self.operations.requiredAlignment = bytes;
+            }
+        }
+
+        function size() returns Int {
+            var physicalBytes = self.operations.cursor;
+            if (physicalBytes == 0) { set physicalBytes = 1; }
+            return Layout.operations.alignUp(physicalBytes, self.operations.requiredAlignment);
+        }
+
+        function offsetOf(String name) returns Int {
+            var field = LayoutRuntime.operations.findField(self.operations.ownerType, name);
+            return LayoutRuntime.operations.offsetOf(self.operations.layoutId, field);
+        }
+
+        function submit() {
+            LayoutRuntime.operations.complete(self.operations.layoutId, self.operations.size(), self.operations.requiredAlignment);
+        }
     }
 }

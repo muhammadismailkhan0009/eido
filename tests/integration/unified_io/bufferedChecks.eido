@@ -1,24 +1,24 @@
 function bufferedChecks() returns Int {
-    var group = ResourceGroups.create();
-    var staged = BufferedReaders.create(ChunkReader { remaining = 5; terminal = -15; }, 3, group);
+    var group = ResourceGroups.operations.create();
+    var staged = BufferedReaders.operations.create(ChunkReader { operations.remaining = 5; operations.terminal = -15; }, 3, group);
     var result = 0;
-    if (staged.status != 0) { group.close(); return 55; }
-    if staged.reader exists {
-        var data = Storage<Byte>.allocate(5);
-        var read = Streams.readExactly(staged.reader, data);
-        if (read.status != 0 or read.bytesTransferred != 5 or Storage<Byte>.read(data, 4) != 42) { set result = 50; }
-        var target = ByteBuffers.create(group, 5);
-        if (target.status != 0) { set result = 54; }
-        if target.buffer exists {
-            var writer = BufferedWriters.create(MemoryStreams.writer(target.buffer), 2, group);
-            if (writer.status != 0) { set result = 53; }
-            if writer.writer exists {
-                var sent = Streams.writeAll(writer.writer.writer(), data);
-                if (sent.status != 0 or sent.bytesTransferred != 5 or target.buffer.length() != 4) { set result = 51; }
-                if (writer.writer.flush() != 0 or target.buffer.length() != 5 or target.buffer.get(4) != 42) { set result = 52; }
+    if (staged.operations.status != 0) { group.close(); return 55; }
+    if staged.operations.reader exists {
+        var data = Storage<Byte>.memory.allocate(5);
+        var read = Streams.operations.readExactly(staged.operations.reader, data);
+        if (read.operations.status != 0 or read.operations.bytesTransferred != 5 or Storage<Byte>.memory.read(data, 4) != 42) { set result = 50; }
+        var target = ByteBuffers.operations.create(group, 5);
+        if (target.operations.status != 0) { set result = 54; }
+        if target.operations.buffer exists {
+            var writer = BufferedWriters.operations.create(MemoryStreams.operations.writer(target.operations.buffer), 2, group);
+            if (writer.operations.status != 0) { set result = 53; }
+            if writer.operations.writer exists {
+                var sent = Streams.operations.writeAll(writer.operations.writer.writer(), data);
+                if (sent.operations.status != 0 or sent.operations.bytesTransferred != 5 or target.operations.buffer.length() != 4) { set result = 51; }
+                if (writer.operations.writer.flush() != 0 or target.operations.buffer.length() != 5 or target.operations.buffer.get(4) != 42) { set result = 52; }
             }
         }
-        Storage<Byte>.release(data);
+        Storage<Byte>.memory.release(data);
     }
     if (group.close() != 0) { return 56; }
     return result;

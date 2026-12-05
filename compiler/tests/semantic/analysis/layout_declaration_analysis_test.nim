@@ -4,16 +4,16 @@ import support/compiler_test_support
 suite "Layout declaration analysis":
   test "preserves unselected layout declarations in HIR":
     let program = analyzeSource("""
-      class Family { String father; String mother; }
+      class Family { behavior operations { String father; String mother; } }
       layout Compact for Family {
-        var shape = Layout.create();
-        shape.field("father");
-        shape.field("mother");
+        var shape = Layout.operations.create();
+        shape.operations.field("father");
+        shape.operations.field("mother");
         return shape;
       }
       layout Aligned for Family {
-        var shape = Layout.create();
-        shape.align(16);
+        var shape = Layout.operations.create();
+        shape.operations.align(16);
         return shape;
       }
       function main() {}
@@ -26,17 +26,17 @@ suite "Layout declaration analysis":
 
   test "unselected layouts do not alter the generated class representation":
     let baseline = emitSource("""
-      class Family { Int father; }
-      function main() { var family = Family { father = 1; }; }
+      class Family { behavior operations { Int father; } }
+      function main() { var family = Family { operations.father = 1; }; }
     """)
     let withLayout = emitSource("""
-      class Family { Int father; }
+      class Family { behavior operations { Int father; } }
       layout Custom for Family {
-        var shape = Layout.create();
-        shape.field("father");
+        var shape = Layout.operations.create();
+        shape.operations.field("father");
         return shape;
       }
-      function main() { var family = Family { father = 1; }; }
+      function main() { var family = Family { operations.father = 1; }; }
     """)
     check baseline == withLayout
 
@@ -56,7 +56,7 @@ suite "Layout declaration analysis":
   test "rejects duplicate layout names, not multiple layouts per class":
     expect ValueError:
       discard analyzeSource("""
-        class Family { Int members; }
+        class Family { behavior operations { Int members; } }
         layout Same for Family { return shape; }
         layout Same for Family { return shape; }
         function main() {}
@@ -64,15 +64,15 @@ suite "Layout declaration analysis":
 
   test "specializes generic layouts only for used concrete classes":
     let program = analyzeSource("""
-      class Pair<A, B> { A first; B second; }
+      class Pair<A, B> { behavior operations { A first; B second; } }
       layout Reverse<T, U> for Pair<T, U> {
-        var shape = Layout.create();
-        shape.field("second");
-        shape.field("first");
+        var shape = Layout.operations.create();
+        shape.operations.field("second");
+        shape.operations.field("first");
         return shape;
       }
       function main() {
-        var p = Pair<Int, Bool> { first = 1; second = true; };
+        var p = Pair<Int, Bool> { operations.first = 1; operations.second = true; };
       }
     """)
     check program.layouts.len == 1
@@ -81,7 +81,7 @@ suite "Layout declaration analysis":
 
   test "unused generic layout does not instantiate its class":
     let program = analyzeSource("""
-      class Pair<T> { T item; }
+      class Pair<T> { behavior operations { T item; } }
       layout Compact<U> for Pair<U> { return shape; }
       function main() {}
     """)
@@ -91,13 +91,13 @@ suite "Layout declaration analysis":
   test "rejects generic layout and target parameter mismatch":
     expect ValueError:
       discard analyzeSource("""
-        class Pair<T> { T item; }
+        class Pair<T> { behavior operations { T item; } }
         layout Broken for Pair<Int> { return shape; }
         function main() {}
       """)
     expect ValueError:
       discard analyzeSource("""
-        class Pair<T> { T item; }
+        class Pair<T> { behavior operations { T item; } }
         layout Broken<U> for Pair<T> { return shape; }
         function main() {}
       """)

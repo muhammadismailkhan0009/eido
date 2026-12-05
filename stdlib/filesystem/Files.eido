@@ -10,93 +10,95 @@ import eido.stdlib.resources.ResourceGroup;
 /// File acquisition transfers ownership to a live resource group before
 /// the handle is published. A rejected registration closes the new handle.
 class Files {
-    function open(String path, FileOptions options, ResourceGroup group) returns FileOpenResult {
-        var access = options.access + 0;
-        var creation = options.creation + 0;
-        var appendMode = options.appendMode;
-        var handle = NativeFiles.open(path, access, creation, appendMode);
-        if (handle < 0) { return FileOpenResult { status = handle; handle = none; }; }
-        var file = OsFile { descriptor = handle; access = access; appendMode = appendMode; busy = false; closing = false; closeStatus = 0; };
-        var registered = group.register(FileResource { handle = file; });
-        if (registered != 0) {
-            file.close();
-            return FileOpenResult { status = registered; handle = none; };
-        }
-        return FileOpenResult { status = 0; handle = file; };
-    }
-
-    /// The extra byte detects growth beyond the explicit bound without
-    /// relying on a stale file-size observation.
-    function readBytes(String path, Int limit, ResourceGroup group) returns ByteBufferResult {
-        if (limit < 0 or limit == 9223372036854775807) {
-            return ByteBufferResult { status = IoStatus.invalidOptions(); buffer = none; };
-        }
-        var opened = Files.open(path, FileOptions.readOnly(), group);
-        if opened.handle exists {
-            var file = opened.handle;
-            var allocated = ByteBuffers.create(group, limit + 1);
-            if allocated.buffer exists {
-                var buffer = allocated.buffer;
-                var read = buffer.readToEndFrom(file.reader());
-                var closed = file.close();
-                var status = read.status + 0;
-                if (read.bytesTransferred > limit) { set status = IoStatus.limitExceeded(); }
-                if (status == 0 and closed != 0) { set status = closed; }
-                if (status == 0) { return ByteBufferResult { status = 0; buffer = buffer; }; }
-                buffer.close();
-                return ByteBufferResult { status = status; buffer = none; };
+    behavior operations {
+        function open(String path, FileOptions options, ResourceGroup group) returns FileOpenResult {
+            var access = options.operations.access + 0;
+            var creation = options.operations.creation + 0;
+            var appendMode = options.operations.appendMode;
+            var handle = NativeFiles.operations.open(path, access, creation, appendMode);
+            if (handle < 0) { return FileOpenResult { operations.status = handle; operations.handle = none; }; }
+            var file = OsFile { operations.descriptor = handle; operations.access = access; operations.appendMode = appendMode; operations.busy = false; operations.closing = false; operations.closeStatus = 0; };
+            var registered = group.register(FileResource { operations.handle = file; });
+            if (registered != 0) {
+                file.operations.close();
+                return FileOpenResult { operations.status = registered; operations.handle = none; };
             }
-            file.close();
-            return ByteBufferResult { status = allocated.status; buffer = none; };
+            return FileOpenResult { operations.status = 0; operations.handle = file; };
         }
-        return ByteBufferResult { status = opened.status; buffer = none; };
-    }
-    function readText(String path, Int limit) returns TextResult {
-        var result = Resources<TextResult>.run(ReadTextBody { path = path; limit = limit; });
-        var status = result.value.status + 0;
-        if (status == 0 and result.cleanupStatus != 0) { set status = result.cleanupStatus; }
-        return TextResult { status = status; value = result.value.value; bytesTransferred = result.value.bytesTransferred; };
-    }
-    function writeText(String path, String value, FileOptions options) returns IoResult {
-        var result = Resources<IoResult>.run(WriteTextBody { path = path; value = value; options = ref options; });
-        var status = result.value.status + 0;
-        if (status == 0 and result.cleanupStatus != 0) { set status = result.cleanupStatus; }
-        return IoResult { status = status; bytesTransferred = result.value.bytesTransferred; };
-    }
-    function writeBytes(String path, ByteBuffer buffer, FileOptions options) returns IoResult {
-        var result = Resources<IoResult>.run(WriteBytesBody { path = path; buffer = buffer; options = ref options; });
-        var status = result.value.status + 0;
-        if (status == 0 and result.cleanupStatus != 0) { set status = result.cleanupStatus; }
-        return IoResult { status = status; bytesTransferred = result.value.bytesTransferred; };
-    }
 
-    function metadata(String path, Bool follow) returns FileMetadata {
-        var data = Storage<Int>.allocate(4);
-        var status = NativeFiles.stat(path, follow, Storage<Int>.address(data));
-        var result = FileMetadata { status = status; kind = Storage<Int>.read(data, 0); size = Storage<Int>.read(data, 1); modifiedSeconds = Storage<Int>.read(data, 2); permissions = Storage<Int>.read(data, 3); };
-        Storage<Int>.release(data);
-        return result;
-    }
-    function stat(String path) returns FileMetadata { return Files.metadata(path, true); }
-    function lstat(String path) returns FileMetadata { return Files.metadata(path, false); }
-    function isPresent(String path) returns Bool { return Files.stat(path).status == 0; }
-    function delete(String path) returns Int { return NativeFiles.pathOp(path, "", 1); }
-    function replace(String source, String destination) returns Int { return NativeFiles.pathOp(source, destination, 2); }
-    function copyTo(String source, String destination, FileOptions options) returns CopyResult {
-        if (source == destination or options.creation != 1 or options.access == 0 or options.appendMode) { return CopyResult { status = IoStatus.invalidOptions(); bytesRead = 0; bytesWritten = 0; }; }
-        var result = Resources<CopyResult>.run(CopyFileBody { source = source; destination = destination; options = ref options; });
-        var status = result.value.status + 0;
-        if (status == 0 and result.cleanupStatus != 0) { set status = result.cleanupStatus; }
-        return CopyResult { status = status; bytesRead = result.value.bytesRead; bytesWritten = result.value.bytesWritten; };
-    }
-    /// Non-atomic regular-file move: exclusive destination creation, then
-    /// source removal only after complete successful copy and cleanup.
-    function move(String source, String destination) returns Int {
-        var info = Files.lstat(source);
-        if (info.status != 0) { return info.status; }
-        if (info.kind != 1) { return IoStatus.wrongKind(); }
-        var copied = Files.copyTo(source, destination, FileOptions.createNew());
-        if (copied.status != 0) { return copied.status; }
-        return Files.delete(source);
+        /// The extra byte detects growth beyond the explicit bound without
+        /// relying on a stale file-size observation.
+        function readBytes(String path, Int limit, ResourceGroup group) returns ByteBufferResult {
+            if (limit < 0 or limit == 9223372036854775807) {
+                return ByteBufferResult { operations.status = IoStatus.operations.invalidOptions(); operations.buffer = none; };
+            }
+            var opened = Files.operations.open(path, FileOptions.operations.readOnly(), group);
+            if opened.operations.handle exists {
+                var file = opened.operations.handle;
+                var allocated = ByteBuffers.operations.create(group, limit + 1);
+                if allocated.operations.buffer exists {
+                    var buffer = allocated.operations.buffer;
+                    var read = buffer.readToEndFrom(file.reader());
+                    var closed = file.close();
+                    var status = read.operations.status + 0;
+                    if (read.operations.bytesTransferred > limit) { set status = IoStatus.operations.limitExceeded(); }
+                    if (status == 0 and closed != 0) { set status = closed; }
+                    if (status == 0) { return ByteBufferResult { operations.status = 0; operations.buffer = buffer; }; }
+                    buffer.close();
+                    return ByteBufferResult { operations.status = status; operations.buffer = none; };
+                }
+                file.close();
+                return ByteBufferResult { operations.status = allocated.operations.status; operations.buffer = none; };
+            }
+            return ByteBufferResult { operations.status = opened.operations.status; operations.buffer = none; };
+        }
+        function readText(String path, Int limit) returns TextResult {
+            var result = Resources<TextResult>.operations.run(ReadTextBody { operations.path = path; operations.limit = limit; });
+            var status = result.operations.value.operations.status + 0;
+            if (status == 0 and result.operations.cleanupStatus != 0) { set status = result.operations.cleanupStatus; }
+            return TextResult { operations.status = status; operations.value = result.operations.value.operations.value; operations.bytesTransferred = result.operations.value.operations.bytesTransferred; };
+        }
+        function writeText(String path, String value, FileOptions options) returns IoResult {
+            var result = Resources<IoResult>.operations.run(WriteTextBody { operations.path = path; operations.value = value; operations.options = ref options; });
+            var status = result.operations.value.operations.status + 0;
+            if (status == 0 and result.operations.cleanupStatus != 0) { set status = result.operations.cleanupStatus; }
+            return IoResult { operations.status = status; operations.bytesTransferred = result.operations.value.operations.bytesTransferred; };
+        }
+        function writeBytes(String path, ByteBuffer buffer, FileOptions options) returns IoResult {
+            var result = Resources<IoResult>.operations.run(WriteBytesBody { operations.path = path; operations.buffer = buffer; operations.options = ref options; });
+            var status = result.operations.value.operations.status + 0;
+            if (status == 0 and result.operations.cleanupStatus != 0) { set status = result.operations.cleanupStatus; }
+            return IoResult { operations.status = status; operations.bytesTransferred = result.operations.value.operations.bytesTransferred; };
+        }
+
+        function metadata(String path, Bool follow) returns FileMetadata {
+            var data = Storage<Int>.memory.allocate(4);
+            var status = NativeFiles.operations.stat(path, follow, Storage<Int>.memory.address(data));
+            var result = FileMetadata { operations.status = status; operations.kind = Storage<Int>.memory.read(data, 0); operations.size = Storage<Int>.memory.read(data, 1); operations.modifiedSeconds = Storage<Int>.memory.read(data, 2); operations.permissions = Storage<Int>.memory.read(data, 3); };
+            Storage<Int>.memory.release(data);
+            return result;
+        }
+        function stat(String path) returns FileMetadata { return Files.operations.metadata(path, true); }
+        function lstat(String path) returns FileMetadata { return Files.operations.metadata(path, false); }
+        function isPresent(String path) returns Bool { return Files.operations.stat(path).operations.status == 0; }
+        function delete(String path) returns Int { return NativeFiles.operations.pathOp(path, "", 1); }
+        function replace(String source, String destination) returns Int { return NativeFiles.operations.pathOp(source, destination, 2); }
+        function copyTo(String source, String destination, FileOptions options) returns CopyResult {
+            if (source == destination or options.operations.creation != 1 or options.operations.access == 0 or options.operations.appendMode) { return CopyResult { operations.status = IoStatus.operations.invalidOptions(); operations.bytesRead = 0; operations.bytesWritten = 0; }; }
+            var result = Resources<CopyResult>.operations.run(CopyFileBody { operations.source = source; operations.destination = destination; operations.options = ref options; });
+            var status = result.operations.value.operations.status + 0;
+            if (status == 0 and result.operations.cleanupStatus != 0) { set status = result.operations.cleanupStatus; }
+            return CopyResult { operations.status = status; operations.bytesRead = result.operations.value.operations.bytesRead; operations.bytesWritten = result.operations.value.operations.bytesWritten; };
+        }
+        /// Non-atomic regular-file move: exclusive destination creation, then
+        /// source removal only after complete successful copy and cleanup.
+        function move(String source, String destination) returns Int {
+            var info = Files.operations.lstat(source);
+            if (info.operations.status != 0) { return info.operations.status; }
+            if (info.operations.kind != 1) { return IoStatus.operations.wrongKind(); }
+            var copied = Files.operations.copyTo(source, destination, FileOptions.operations.createNew());
+            if (copied.operations.status != 0) { return copied.operations.status; }
+            return Files.operations.delete(source);
+        }
     }
 }
