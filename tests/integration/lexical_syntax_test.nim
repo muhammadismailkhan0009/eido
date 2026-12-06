@@ -3,8 +3,7 @@ import project/model
 import project/modules/loader
 import pipeline/options
 import tooling/compiler_service
-import backend/nim/toolchain/compiler as nimCompiler
-
+import fixture_native
 const
   fixture = "tests/integration/lexical_syntax/module.yaml"
   trust = @["lexical_syntax.provider"]
@@ -32,7 +31,7 @@ suite "Lexical and typed block syntax":
     let directory = createTempDir("eido-lexical-syntax-", "")
     defer: removeDir(directory)
     let executable = directory / ("fixture" & ExeExt)
-    nimCompiler.compileWithNim(generated, executable)
+    compileFeatureNative(generated, executable)
     let result = execCmdEx(quoteShell(executable))
     checkpoint(result.output)
     check result.exitCode == 0

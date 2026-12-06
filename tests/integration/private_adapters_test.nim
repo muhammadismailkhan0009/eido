@@ -4,8 +4,7 @@ import project/modules/loader
 import pipeline/options
 import tooling/compiler_service
 import semantic/effects/suspension/inference
-import backend/nim/toolchain/compiler as nimCompiler
-
+import fixture_native
 const
   fixture = "tests/integration/private_adapters/module.yaml"
   trust = @["adapter_example.adapter"]
@@ -39,7 +38,7 @@ suite "Typed private adapters":
       trustedSyntaxModules: trust))
     check "Syntax_privateAdapter" notin source
     let output = directory / ("app" & ExeExt)
-    nimCompiler.compileWithNim(source, output)
+    compileFeatureNative(source, output)
     let result = execCmdEx(quoteShell(output))
     checkpoint(result.output)
     check result.exitCode == 0
@@ -82,7 +81,7 @@ suite "Typed private adapters":
     let directory = createTempDir("eido-private-adapter-contract-", "")
     defer: removeDir(directory)
     let output = directory / ("app" & ExeExt)
-    nimCompiler.compileWithNim(source, output)
+    compileFeatureNative(source, output)
     let result = execCmdEx(quoteShell(output))
     checkpoint(result.output)
     check result.exitCode != 0
@@ -100,7 +99,7 @@ suite "Typed private adapters":
     let directory = createTempDir("eido-private-adapter-ensure-", "")
     defer: removeDir(directory)
     let output = directory / ("app" & ExeExt)
-    nimCompiler.compileWithNim(source, output)
+    compileFeatureNative(source, output)
     let result = execCmdEx(quoteShell(output))
     checkpoint(result.output)
     check result.exitCode != 0
@@ -132,7 +131,7 @@ suite "Typed private adapters":
     let source = compileProject(project, CompilationOptions(memoryPolicy: DefaultMemoryPolicy,
       trustedSyntaxModules: trust))
     let output = directory / ("app" & ExeExt)
-    nimCompiler.compileWithNim(source, output)
+    compileFeatureNative(source, output)
     let result = execCmdEx(quoteShell(output))
     checkpoint(result.output)
     check result.exitCode == 0
@@ -145,7 +144,7 @@ suite "Typed private adapters":
     let source = compileProject(project, CompilationOptions(memoryPolicy: DefaultMemoryPolicy,
       trustedSyntaxModules: trust))
     let output = directory / ("app" & ExeExt)
-    nimCompiler.compileWithNim(source, output)
+    compileFeatureNative(source, output)
     let result = execCmdEx(quoteShell(output))
     checkpoint(result.output)
     check result.exitCode == 0
@@ -178,7 +177,7 @@ function main() returns Int {
     let source = compileProject(project, CompilationOptions(memoryPolicy: DefaultMemoryPolicy,
       trustedSyntaxModules: trust))
     let output = directory / ("app" & ExeExt)
-    nimCompiler.compileWithNim(source, output)
+    compileFeatureNative(source, output)
     let result = execCmdEx(quoteShell(output))
     checkpoint(result.output)
     check result.exitCode == 0

@@ -38,9 +38,13 @@ suite "Field access expression parsing":
     check access.kind == ekFieldAccess
     check access.fieldName == "zip"
     check access.target.kind == ekFieldAccess
-    check access.target.fieldName == "address"
-    check access.target.target.kind == ekIdentifier
-    check access.target.target.name == "employee"
+    check access.target.fieldName == "operations"
+    check access.target.target.kind == ekFieldAccess
+    check access.target.target.fieldName == "address"
+    check access.target.target.target.kind == ekFieldAccess
+    check access.target.target.target.fieldName == "operations"
+    check access.target.target.target.target.kind == ekIdentifier
+    check access.target.target.target.target.name == "employee"
 
   test "field access binds tighter than arithmetic":
     # Given
@@ -74,5 +78,7 @@ suite "Field access expression parsing":
 
     # Then
     check access.kind == ekFieldAccess
-    check access.target.kind == ekConstruct
+    check access.target.kind == ekFieldAccess
+    check access.target.fieldName == "operations"
+    check access.target.target.kind == ekConstruct
     check access.fieldName == "x"

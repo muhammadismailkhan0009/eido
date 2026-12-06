@@ -1,0 +1,30 @@
+## Single test-host build shared by compiler and integration selectors.
+{.warning[UnusedImport]: off.}
+
+import compiler_test_suite
+import ../../tests/integration/cli_project_test
+import ../../tests/integration/dependency_resolution_package_test
+import ../../tests/integration/eido_cli_dogfood_test
+import ../../tests/integration/lsp_server_test
+import ../../tests/integration/maps_test
+import ../../tests/integration/value_representations_test
+import ../../tests/integration/unified_io_test
+import ../../tests/integration/tcp_networking_test
+import ../../tests/integration/syntax_extensions_test
+import ../../tests/integration/lexical_syntax_test
+import ../../tests/integration/sdk_syntax_test
+import ../../tests/integration/quotation_syntax_test
+import ../../tests/integration/lambda_syntax_test
+import ../../tests/integration/function_references_test
+import ../../tests/integration/private_adapters_test
+import ../../tests/integration/private_helpers_test
+import ../../tests/integration/declaration_syntax_test
+import ../../tests/integration/typed_syntax_test
+import ../../tests/integration/concurrency_atomics_test
+import ../../tests/integration/concurrency_workers_test
+import ../../tests/integration/concurrency_tasks_test
+import ../../tests/integration/concurrency_flow_test
+import ../../tests/integration/concurrency_sync_test
+import ../../tests/integration/concurrency_memory_test
+import ../../tests/integration/concurrency_tcp_test
+import ../../tests/integration/concurrency_atomics/native_test

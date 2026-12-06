@@ -5,8 +5,7 @@ import project/[model]
 import project/modules/loader
 import tooling/compiler_service
 import pipeline/options
-import backend/nim/toolchain/compiler
-
+import fixture_native
 suite "Concurrent Eido workers":
   test "typed fork, join, park and publication under GC":
     var project = loadModuleProject("tests/integration/concurrency_workers/module.yaml", ptExecutable)
@@ -22,7 +21,7 @@ suite "Concurrent Eido workers":
     createDir(root)
     defer: removeDir(root)
     let output = root / ("app" & ExeExt)
-    compileWithNim(source, output, root / "generated.nim")
+    compileFeatureNative(source, output, root / "generated.nim")
     let run = execCmdEx(quoteShell(output))
     checkpoint run.output
     check run.exitCode == 0

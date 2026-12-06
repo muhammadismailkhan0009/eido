@@ -3,7 +3,7 @@ import project/model
 import project/modules/loader
 import pipeline/options
 import tooling/compiler_service
-import backend/nim/toolchain/compiler
+import fixture_native
 const fixture = "tests/integration/maps/module.yaml"
 
 proc withMain(source: string): EidoProject =
@@ -17,7 +17,7 @@ proc runProject(project: EidoProject, policy = DefaultMemoryPolicy): tuple[outpu
   let directory = createTempDir("eido-maps-", "")
   defer: removeDir(directory)
   let executable = directory / ("fixture" & ExeExt)
-  compileWithNim(generated, executable)
+  compileFeatureNative(generated, executable)
   execCmdEx(quoteShell(executable))
 
 suite "Maps and default key semantics":

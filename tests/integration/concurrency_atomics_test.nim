@@ -1,5 +1,5 @@
 import std/[os, osproc, strutils, unittest]
-import cli/build_command
+import fixture_native
 import pipeline/options
 
 suite "Concurrency atomics":
@@ -8,7 +8,7 @@ suite "Concurrency atomics":
     let outputPath = getTempDir() / ("eido_concurrency_atomics_" & $getCurrentProcessId() & ExeExt)
     let generatedPath = outputPath & "_generated.nim"
     try:
-      buildModuleFile(manifest, outputPath, generatedPath, DefaultMemoryPolicy)
+      buildFixtureModule(manifest, outputPath, generatedPath, DefaultMemoryPolicy)
       let result = execCmdEx(quoteShell(outputPath))
       checkpoint(result.output)
       check result.exitCode == 0
@@ -25,7 +25,7 @@ suite "Concurrency atomics":
     copyFile("tests/integration/concurrency_atomics/Transitions.eido", root / "Main.eido")
     copyFile("stdlib/concurrency/task/TaskTransitions.eido", root / "TaskTransitions.eido")
     let outputPath = root / ("app" & ExeExt)
-    buildModuleFile(root / "module.yaml", outputPath, root / "generated.nim", DefaultMemoryPolicy)
+    buildFixtureModule(root / "module.yaml", outputPath, root / "generated.nim", DefaultMemoryPolicy)
     let result = execCmdEx(quoteShell(outputPath))
     checkpoint(result.output)
     check result.exitCode == 0

@@ -21,8 +21,10 @@ suite "Self expression parsing":
 
     check access.kind == ekFieldAccess
     check access.fieldName == "balance"
-    check access.target.kind == ekIdentifier
-    check access.target.name == "self"
+    check access.target.kind == ekFieldAccess
+    check access.target.fieldName == "operations"
+    check access.target.target.kind == ekIdentifier
+    check access.target.target.name == "self"
 
   test "parses self method call":
     let source = """
@@ -40,8 +42,10 @@ suite "Self expression parsing":
     let call = parseProgram(lexAll(source)).classes[0].methods[1].body[0].value
 
     check call.kind == ekMethodCall
-    check call.receiver.kind == ekIdentifier
-    check call.receiver.name == "self"
+    check call.receiver.kind == ekFieldAccess
+    check call.receiver.fieldName == "operations"
+    check call.receiver.target.kind == ekIdentifier
+    check call.receiver.target.name == "self"
     check call.methodName == "valid"
 
   test "parses self method call statement":
@@ -79,5 +83,7 @@ suite "Self expression parsing":
     check statement.kind == skAssign
     check statement.target.kind == ekFieldAccess
     check statement.target.fieldName == "balance"
-    check statement.target.target.kind == ekIdentifier
-    check statement.target.target.name == "self"
+    check statement.target.target.kind == ekFieldAccess
+    check statement.target.target.fieldName == "operations"
+    check statement.target.target.target.kind == ekIdentifier
+    check statement.target.target.target.name == "self"

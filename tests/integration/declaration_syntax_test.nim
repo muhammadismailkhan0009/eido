@@ -3,8 +3,7 @@ import project/model
 import project/modules/loader
 import pipeline/options
 import tooling/compiler_service
-import backend/nim/toolchain/compiler as nimCompiler
-
+import fixture_native
 const
   fixture = "tests/integration/declaration_syntax/module.yaml"
   trust = @["declaration_example.declare"]
@@ -28,7 +27,7 @@ suite "Declaration syntax expansion":
     check "MacroHost" notin source
     check "Syntax_functionDeclaration" notin source
     let output = directory / ("app" & ExeExt)
-    nimCompiler.compileWithNim(source, output)
+    compileFeatureNative(source, output)
     let result = execCmdEx(quoteShell(output))
     checkpoint(result.output)
     check result.exitCode == 0
@@ -72,7 +71,7 @@ suite "Declaration syntax expansion":
     let directory = createTempDir("eido-declaration-contract-", "")
     defer: removeDir(directory)
     let output = directory / ("app" & ExeExt)
-    nimCompiler.compileWithNim(source, output)
+    compileFeatureNative(source, output)
     let result = execCmdEx(quoteShell(output))
     checkpoint(result.output)
     check result.exitCode != 0

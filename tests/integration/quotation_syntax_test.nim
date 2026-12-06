@@ -3,8 +3,7 @@ import project/model
 import project/modules/loader
 import pipeline/options
 import tooling/compiler_service
-import backend/nim/toolchain/compiler as nimCompiler
-
+import fixture_native
 const
   fixture = "tests/integration/quotation_syntax/module.yaml"
   trust = @["quote_example.quotes"]
@@ -27,7 +26,7 @@ suite "Definition-site binding and quotation":
       trustedSyntaxModules: trust))
     check "Syntax_quoteExpression" notin source
     let output = directory / ("app" & ExeExt)
-    nimCompiler.compileWithNim(source, output)
+    compileFeatureNative(source, output)
     let run = execCmdEx(quoteShell(output))
     checkpoint(run.output)
     check run.exitCode == 0

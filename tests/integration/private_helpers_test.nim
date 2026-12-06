@@ -5,8 +5,7 @@ import pipeline/options
 import tooling/compiler_service
 import hir/reachability
 import semantic/effects/suspension/inference
-import backend/nim/toolchain/compiler as nimCompiler
-
+import fixture_native
 const
   fixture = "tests/integration/private_helpers/module.yaml"
   trust = @["helper_example.helper"]
@@ -47,7 +46,7 @@ suite "Typed private helper generation":
       trustedSyntaxModules: trust))
     check "Syntax_privateFunction" notin source
     let output = directory / ("app" & ExeExt)
-    nimCompiler.compileWithNim(source, output)
+    compileFeatureNative(source, output)
     let result = execCmdEx(quoteShell(output))
     checkpoint(result.output)
     check result.exitCode == 0
@@ -64,7 +63,7 @@ suite "Typed private helper generation":
     check "outside private function body" in result.diagnostics[0].message
 
   test "nominal capture boundaries remain enforced":
-    let result = checkProject(withMain("function main() returns Int { var b = Box<Int> { value = 1; }; var x = sameValue [b]; return 0; }"), trust)
+    let result = checkProject(withMain("function main() returns Int { var b = Box<Int> { operations.value = 1; }; var x = sameValue [b]; return 0; }"), trust)
     check not result.success
     check "scalar values" in result.diagnostics[0].message
 

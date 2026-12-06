@@ -1,5 +1,5 @@
 import std/[os, osproc, streams, strutils, unittest]
-import cli/build_command
+import fixture_native
 import pipeline/options
 
 ## Build and run native fixtures in an isolated temporary directory.
@@ -8,7 +8,7 @@ proc runFixture(fixture: string, fileArguments: bool): tuple[output: string, exi
   createDir(root)
   defer: removeDir(root)
   let executable = root / ("fixture" & ExeExt)
-  buildModuleFile("tests/integration/" & fixture & "/module.yaml", executable,
+  buildFixtureModule("tests/integration/" & fixture & "/module.yaml", executable,
     root / "generated.nim", DefaultMemoryPolicy)
   let args = if fileArguments:
       @[root / "sequential-ü.bin", root / "first.bin", root / "second.bin",

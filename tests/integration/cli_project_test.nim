@@ -337,7 +337,7 @@ suite "CLI project integration":
       class Account { behavior operations { Int balance; } }
     """)
     writeFile(root / "Functions.eido", """
-      function read(Account account) returns Int { return account.balance; }
+      function read(Account account) returns Int { return account.operations.balance; }
     """)
 
     let result = checkModuleFile(root / "module.yaml")
@@ -400,7 +400,7 @@ suite "CLI project integration":
       class Account { behavior operations { Int balance; } }
     """)
     writeFile(root / "Functions.eido", """
-      function read(Account account) returns Int { return account.balance; }
+      function read(Account account) returns Int { return account.operations.balance; }
     """)
 
     buildModuleFile(root / "module.yaml", outputPath)

@@ -85,6 +85,8 @@ suite "Generic class parsing":
 
     # Then
     check call.kind == ekMethodCall
-    check call.receiver.kind == ekTypeReference
-    check call.receiver.referencedTypeRef.name == "Box"
-    check call.receiver.referencedTypeRef.arguments[0].name == "Int"
+    check call.receiver.kind == ekFieldAccess
+    check call.receiver.fieldName == "operations"
+    check call.receiver.target.kind == ekTypeReference
+    check call.receiver.target.referencedTypeRef.name == "Box"
+    check call.receiver.target.referencedTypeRef.arguments[0].name == "Int"

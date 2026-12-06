@@ -890,7 +890,7 @@ suite "Module architecture":
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
         var detail = Detail { operations.value = 42; };
-        return detail.read();
+        return detail.operations.read();
       }
     """)
 
@@ -1093,7 +1093,7 @@ suite "Module architecture":
         behavior operations {
           function value() returns Int {
             var detail = Detail { operations.value = 42; };
-            return detail.value;
+            return detail.operations.value;
           }
         }
       }
@@ -1138,7 +1138,7 @@ suite "Module architecture":
       class PublicApi {
         behavior operations {
           function detailBox() returns Box<Detail> {
-            return Box<Detail> { value = Detail { operations.value = 42; }; };
+            return Box<Detail> { operations.value = Detail { operations.value = 42; }; };
           }
         }
       }
@@ -1158,7 +1158,7 @@ suite "Module architecture":
     writeFile(root / "app" / "Main.eido", """
       function main() returns Int {
         var detail = Detail { operations.value = 42; };
-        return detail.value;
+        return detail.operations.value;
       }
     """)
 
@@ -1870,6 +1870,7 @@ test "module interface contracts resolve self and propagate into provider implem
 
   check checkModule(root).success
 
+suite "File-local import architecture":
   test "imports resolve file-local names without creating architectural access":
     let root = freshModuleDir("imports")
     defer: removeDir(root)
@@ -1949,7 +1950,7 @@ suite "Internal directory architecture":
     writeFile(root / "child" / "config" / "Config.eido", "class Config { behavior operations { function configure() { LayoutPolicy.select(\"Data\", \"Compact\"); } } }")
     writeFile(root / "child" / "config" / "Data.eido", "class Data { behavior operations { Int number; } }")
     writeFile(root / "child" / "config" / "Compact.eido", "layout Compact for Data { var shape = Layout.operations.create(); shape.operations.field(\"number\"); return shape; }")
-    writeFile(root / "child" / "Selection.eido", "child.Config.configure();")
+    writeFile(root / "child" / "Selection.eido", "child.Config.operations.configure();")
     let denied = checkModule(root)
     check not denied.success
     if not denied.success: check "config.Config" in denied.diagnostics[0].message
@@ -1988,13 +1989,13 @@ suite "Internal directory architecture":
         "import app.Factory;\nfunction main() {}",
         "function main() returns Int { return app.Factory.operations.value(); }",
         "function main() returns Int { return Factory.operations.value(); }",
-        "function main() returns Int { var b = Box<Int> { value = 1; }; return b.value; }"]:
+        "function main() returns Int { var b = Box<Int> { operations.value = 1; }; return b.operations.value; }"]:
       writeFile(root / "Main.eido", source)
       let denied = checkModule(root)
       check not denied.success
       if not denied.success: check "cross-directory access" in denied.diagnostics[0].message
     writeFile(root / "module.yaml", "module: app\nsources: [.]\nexports: [Factory]\nadopts: [shared.Factory, shared.Box]\n")
-    writeFile(root / "Main.eido", "import app.Factory;\nfunction main() returns Int { var b = Box<Int> { value = Factory.operations.value(); }; return b.value; }")
+    writeFile(root / "Main.eido", "import app.Factory;\nfunction main() returns Int { var b = Box<Int> { operations.value = Factory.operations.value(); }; return b.operations.value; }")
     check checkModule(root).success
 
   test "root declarations, standalone functions and internal interfaces may be adopted":
@@ -2007,7 +2008,7 @@ suite "Internal directory architecture":
     writeFile(root / "Main.eido", "function main() returns Int { return helper(); }")
     writeFile(root / "contract/Value.eido", "interface Value { function value() returns Int; }")
     writeFile(root / "logic/Impl.eido", "class Impl implements Value { behavior operations { Int n; function value() returns Int { return self.operations.n + Root.operations.value(); } } }")
-    writeFile(root / "logic/Functions.eido", "function helper() returns Int { var v = Impl { operations.n = 1; }; return v.value(); }")
+    writeFile(root / "logic/Functions.eido", "function helper() returns Int { var v = Impl { operations.n = 1; }; return v.operations.value(); }")
     let denied = checkModule(root)
     check not denied.success
     if not denied.success: check "adopts: Root" in denied.diagnostics[0].message

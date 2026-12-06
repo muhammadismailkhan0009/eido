@@ -184,11 +184,11 @@ suite "Compiler-standard Eido memory metadata":
         "runtime_bindings.nim"
     )
 
-    check "MemoryMetadataBuilder.build();" in runner
+    check "MemoryMetadataBuilder.operations.build();" in runner
     check "fieldCount" notin runner
     check "StorageInfo" notin runner
-    check "MemoryMetadata.root(" notin builder
-    check "MemoryMetadata.trace(" notin builder
+    check "MemoryMetadata.operations.root(" notin builder
+    check "MemoryMetadata.operations.trace(" notin builder
     check "safepoint(" notin builder.toLowerAscii()
     check "collect(" notin builder.toLowerAscii()
 

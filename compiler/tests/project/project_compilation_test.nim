@@ -16,7 +16,7 @@ suite "Project compilation":
       class Account { behavior operations { Int balance; } }
     """)
     let functionsSource = initSourceUnit(2, "src/functions.eido", """
-      function readBalance(Account account) returns Int { return account.balance; }
+      function readBalance(Account account) returns Int { return account.operations.balance; }
     """)
     let forwardProject = initProject(ptExecutable, @[mainSource, accountSource, functionsSource])
     let reverseProject = initProject(ptExecutable, @[functionsSource, accountSource, mainSource])

@@ -4,9 +4,9 @@ import stdlib/builtin_sources
 
 suite "Layered Eido aligned allocation":
   test "Storage is independent of AlignedHeapBacking, which uses raw Storage":
-    check "AlignedHeapBacking.allocate(" notin BuiltinStorageSource
-    check "Storage<Byte>.allocateRaw" in BuiltinAlignedHeapBackingSource
-    check "Storage<Byte>.compilerRebaseOwned" in BuiltinAlignedHeapBackingSource
+    check "AlignedHeapBacking.memory.allocate(" notin BuiltinStorageSource
+    check "Storage<Byte>.memory.allocateRaw" in BuiltinAlignedHeapBackingSource
+    check "Storage<Byte>.memory.compilerRebaseOwned" in BuiltinAlignedHeapBackingSource
     check "function releaseAddress(" in BuiltinAlignedHeapBackingSource
 
   test "private SDK heap backing cannot be invoked from user code":

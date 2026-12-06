@@ -101,7 +101,7 @@ suite "Compiler pipeline":
         class Account { behavior operations { Int balance; } }
       """),
       initSourceUnit(2, "src/functions.eido", """
-        function read(Account account) returns Int { return account.balance; }
+        function read(Account account) returns Int { return account.operations.balance; }
       """)
     ])
 

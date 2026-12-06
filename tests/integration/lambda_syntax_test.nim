@@ -4,8 +4,7 @@ import project/modules/loader
 import pipeline/options
 import tooling/compiler_service
 import semantic/effects/suspension/inference
-import backend/nim/toolchain/compiler as nimCompiler
-
+import fixture_native
 const
   fixture = "tests/integration/lambda_syntax/module.yaml"
   trust = @["lambda_example.lambdas"]
@@ -38,7 +37,7 @@ suite "Scoped lambda syntax":
     let source = compileProject(project, CompilationOptions(memoryPolicy: DefaultMemoryPolicy, trustedSyntaxModules: trust))
     check "Syntax_scopedAdapter" notin source
     let output = directory / ("app" & ExeExt)
-    nimCompiler.compileWithNim(source, output)
+    compileFeatureNative(source, output)
     let result = execCmdEx(quoteShell(output))
     checkpoint(result.output)
     check result.exitCode == 0

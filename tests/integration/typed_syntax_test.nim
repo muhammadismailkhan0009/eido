@@ -3,8 +3,7 @@ import project/model
 import project/modules/loader
 import pipeline/options
 import tooling/compiler_service
-import backend/nim/toolchain/compiler as nimCompiler
-
+import fixture_native
 const
   fixture = "tests/integration/typed_syntax/module.yaml"
   trust = @["typed_example.reflect"]
@@ -22,7 +21,7 @@ suite "Typed syntax expansion":
     check "MacroHost" notin source
     check "Semantic_typeName" notin source
     let output = directory / ("app" & ExeExt)
-    nimCompiler.compileWithNim(source, output)
+    compileFeatureNative(source, output)
     let result = execCmdEx(quoteShell(output))
     checkpoint(result.output)
     check result.exitCode == 0

@@ -359,7 +359,7 @@ class Counter {
     let mainSource = """
 function main() returns Int {
     var counter = Counter { operations.value = 41; };
-    return counter.read(1);
+    return counter.operations.read(1);
 }
 """
     writeFile(root / "module.yaml", """
@@ -647,7 +647,7 @@ function main() returns Int {
       "method": "textDocument/definition",
       "params": {
         "textDocument": {"uri": uri},
-        "position": {"line": 2, "character": 20}
+        "position": {"line": 2, "character": 32}
       }
     })
 
@@ -655,7 +655,7 @@ function main() returns Int {
     check messages[0]["result"].kind == JObject
     check messages[0]["result"]["uri"].getStr ==
       pathToFileUri(factoryPath)
-    check messages[0]["result"]["range"]["start"]["line"].getInt == 1
+    check messages[0]["result"]["range"]["start"]["line"].getInt == 2
 
     let imported = server.handleMessage(%*{
       "jsonrpc": "2.0",

@@ -1,8 +1,8 @@
-## Reuses identical feature-test native binaries, not test results.
+## Reuses identical runtime-fixture native binaries, not test results.
 ## Full Eido semantic analysis and execution still occur on every invocation.
 ## Dedicated compiler/toolchain tests continue to perform real compilations.
 import std/[os, osproc, sha1, times]
-import backend/nim/toolchain/[compiler, native_support]
+import backend/nim/toolchain/[artifacts, compiler, native_support]
 
 var toolchainIdentity = ""
 const compilerInvocation = staticRead("../../src/backend/nim/toolchain/compiler.nim")
@@ -71,6 +71,14 @@ proc compileFeatureNative*(source, outputPath: string,
   createDir(cacheDir)
   let cached = cacheDir / (key & ExeExt)
   if fileExists(cached):
+    # Reproduce the generated-source artifact even when the binary is reused.
+    # Runtime/integration fixtures can inspect it just as after a fresh build.
+    let directory = outputPath.parentDir
+    if directory.len > 0: createDir(directory)
+    if generatedSourcePath.len > 0:
+      discard writeGeneratedNimAt(generatedSourcePath, source)
+    else:
+      discard writeGeneratedNim(outputPath, source)
     copyFileWithPermissions(cached, outputPath)
     return
   compileWithNim(source, outputPath, generatedSourcePath = generatedSourcePath,

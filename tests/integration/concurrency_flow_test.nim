@@ -1,12 +1,12 @@
 import std/[os, osproc, streams, strutils, unittest]
-import cli/build_command
+import fixture_native
 import pipeline/options
 
 proc runFlow(fixture: string): tuple[output: string, exitCode: int] =
   let outputPath = getTempDir() / ("eido_flow_" & fixture & "_" & $getCurrentProcessId() & ExeExt)
   let generatedPath = outputPath & "_generated.nim"
   try:
-    buildModuleFile("tests/integration/" & fixture & "/module.yaml", outputPath, generatedPath, DefaultMemoryPolicy)
+    buildFixtureModule("tests/integration/" & fixture & "/module.yaml", outputPath, generatedPath, DefaultMemoryPolicy)
     let process = startProcess(outputPath, options = {poStdErrToStdOut})
     try:
       result.exitCode = process.waitForExit(30000)

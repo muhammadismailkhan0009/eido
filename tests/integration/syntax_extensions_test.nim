@@ -3,8 +3,7 @@ import project/model
 import project/modules/loader
 import pipeline/options
 import tooling/compiler_service
-import backend/nim/toolchain/compiler as nimCompiler
-
+import fixture_native
 const
   fixture = "tests/integration/syntax_extensions/module.yaml"
   trust = @["syntax_example.pipeline", "syntax_example.arithmetic", "syntax_example.forms"]
@@ -23,7 +22,7 @@ suite "Library-defined syntax":
     let directory = createTempDir("eido-syntax-test-", "")
     defer: removeDir(directory)
     let output = directory / ("app" & ExeExt)
-    nimCompiler.compileWithNim(source, output)
+    compileFeatureNative(source, output)
     let result = execCmdEx(quoteShell(output))
     checkpoint(result.output)
     check result.exitCode == 0

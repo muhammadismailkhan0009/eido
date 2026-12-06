@@ -1,5 +1,5 @@
 import std/[os, osproc, strutils, unittest]
-import cli/build_command
+import fixture_native
 import pipeline/options
 
 suite "Concurrency tasks":
@@ -8,7 +8,7 @@ suite "Concurrency tasks":
     let outputPath = getTempDir() / ("eido_concurrency_tasks_" & $getCurrentProcessId() & ExeExt)
     let generatedPath = outputPath & "_generated.nim"
     try:
-      buildModuleFile(manifest, outputPath, generatedPath, DefaultMemoryPolicy)
+      buildFixtureModule(manifest, outputPath, generatedPath, DefaultMemoryPolicy)
       let result = execCmdEx(quoteShell(outputPath))
       checkpoint(result.output)
       check result.exitCode == 0

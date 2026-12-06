@@ -3,6 +3,9 @@
 
 {.warning[UnusedImport]: off.}
 
+when defined(eidoTestReporter):
+  import support/test_reporter
+
 import architecture/compiler_architecture_test
 import frontend/lexer/scanner_test
 import frontend/lexer/keywords/boolean_operator_keyword_test
@@ -49,6 +52,9 @@ import semantic/analysis/local_binding_analysis_test
 import semantic/analysis/function_analysis_test
 import semantic/analysis/contract_analysis_test
 import semantic/analysis/contract_effect_analysis_test
+import semantic/analysis/behavior_effect_analysis_test
+import semantic/analysis/concurrency_safety_test
+import semantic/analysis/lifetime_analysis_test
 import semantic/analysis/suspension_analysis_test
 import semantic/analysis/continuation_lowering_test
 import semantic/analysis/native_function_analysis_test
@@ -83,6 +89,7 @@ import semantic/analysis/expression/boolean_operator_analysis_test
 import backend/nim/toolchain/artifacts_test
 import backend/nim/toolchain/native_support_test
 import backend/nim/toolchain/native_storage_test
+import backend/nim/toolchain/storage_bit_primitives_test
 import backend/nim/toolchain/feature_batch_support_test
 import backend/nim/toolchain/managed_gc_runtime_test
 import backend/nim/emitter/nim_emitter_test
@@ -143,6 +150,7 @@ import features/classes/self_receiver_variants_test
 import features/classes/class_copy_ref_variants_test
 import features/classes/gc_management_variants_test
 import features/storage/storage_variants_test
+import features/storage/storage_range_equality_test
 import features/storage/storage_class_test
 import features/storage/reserve_at_variants_test
 import features/storage/aligned_heap_backing_variants_test
@@ -161,12 +169,7 @@ import features/optional_variants_test
 
 import project/reachable_emission_test
 
-import backend/nim/toolchain/storage_bit_primitives_test
-
-import features/storage/storage_range_equality_test
-
-import semantic/analysis/behavior_effect_analysis_test
-
-import semantic/analysis/concurrency_safety_test
-
-import semantic/analysis/lifetime_analysis_test
+import semantic/modules/layout_module_test
+import semantic/analysis/layout_declaration_analysis_test
+import compile_time/layout_builder_test
+import frontend/parser/layout_declaration_parser_test

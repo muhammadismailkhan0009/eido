@@ -1,5 +1,5 @@
 import std/[os, osproc, strutils, unittest]
-import backend/nim/toolchain/compiler as nimCompiler
+import fixture_native
 import project/[model]
 import project/modules/loader
 import pipeline/options
@@ -25,7 +25,7 @@ suite "Concurrent memory":
     let outputPath = getTempDir() / ("eido_concurrent_memory_" & $getCurrentProcessId() & ExeExt)
     let generatedPath = outputPath & "_generated.nim"
     try:
-      nimCompiler.compileWithNim(generated, outputPath, generatedPath)
+      compileFeatureNative(generated, outputPath, generatedPath)
       let execution = execCmdEx(quoteShell(outputPath))
       checkpoint(execution.output)
       check execution.exitCode == 0

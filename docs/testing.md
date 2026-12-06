@@ -164,26 +164,28 @@ nimble test
 
 The canonical test task is parallel and CPU-adaptive:
 
-1. The runner discovers compiler suites and individual feature selectors, compiles the aggregate once, and runs independent processes.
-2. The default worker count is half the logical CPUs (at least one). `EIDO_TEST_JOBS` may explicitly raise concurrency to the detected logical processor count. Aggregate compilation uses the same worker limit.
-3. Selectors are ordered by previously observed durations, longest first; timings are scheduling hints only. Unknown selectors use deterministic alphabetical order.
-4. Each child writes to a separate temporary log, preventing output-pipe backpressure. Successful logs are suppressed, failed logs are replayed, and periodic progress identifies active tests.
-5. The four cross-component integration suites run in parallel as a separate stage after the compiler/feature pool drains.
-6. Compatible successful cases share one native compilation or Nim VM invocation; expected crashes remain isolated. Case names and expected results remain individually checked.
+1. The runner discovers individual compiler, feature and integration tests (including standalone tests) and builds one shared test host. Compiler-only filters can use the smaller compiler host.
+2. The default worker count is the detected logical CPU count (at least one). `EIDO_TEST_JOBS` can reduce concurrency. Host compilation uses the same worker limit.
+3. The host uses checked, optimized Nim code (O1; assertions and runtime checks enabled). Nim's incremental object cache is retained between runs. `EIDO_TEST_DEBUG=1` selects an unoptimized host. Concurrent runners avoid sharing a writable host build directory.
+4. Individual selectors are ordered by observed durations, longest first, with deterministic tie breaking. Compiler and integration cases share the worker pool instead of waiting at a separate integration-stage barrier.
+5. Each case executes in a separate process with its own log. A machine-readable unittest result must identify exactly the requested case; an empty selection or mismatched result is a failure, even if the child exits successfully.
+6. Compatible successful runtime fixtures can share a native compilation or Nim VM invocation. Expected crashes remain isolated, and case names and expected results remain individually checked.
 
 ```bash
 nimble test
 EIDO_TEST_JOBS=4 nimble test
 EIDO_TEST_FILTER='While execution' nimble test
+EIDO_TEST_FILTER='Integration::Value representations' nimble test
+EIDO_TEST_DEBUG=1 nimble test
 EIDO_TEST_NO_CACHE=1 nimble test
 ```
 
-The filter is a case-insensitive substring of selector names. Without a filter, all selectors and integration suites execute. The default worker count is intentionally conservative because native compiler subprocesses also consume CPU resources.
+The filter is a case-insensitive substring of the suite/test selector or integration group label. Without a filter, all discovered cases run. Reduce the worker count if nested native builds saturate the machine or increase memory pressure. `EIDO_TEST_NO_CACHE=1` isolates the test host build and bypasses the runtime-fixture binary cache; it does not purge the compiler's ordinary production caches.
 
 The executable pipeline validates the full source project, then removes unreachable declarations before code generation. Pure arithmetic, control flow and Alignment-only programs no longer pull in the native Storage SDK; compatible feature fixtures execute through the Nim VM. The compiler retains native execution for real Storage, managed objects and String support.
 
-Native feature tests cache compiled executables by generated Nim source, all batch modules, SDK native support, compiler invocation and ordinary toolchain/configuration identity. Every run still compiles Eido to Nim and executes the resulting program; assertions/results are never cached. Dedicated native-toolchain tests still compile directly. Custom compiler/SDK overrides bypass the feature artifact cache; `EIDO_TEST_NO_CACHE=1` requests fresh native feature compilation. This local development cache is not a hermetic build-system cache for arbitrary external toolchain configuration. The cache is under the Eido user cache directory (typically `~/.cache/eido/native-feature-tests` on Linux).
+Native feature and runtime-focused integration tests cache compiled executables by generated Nim source, all batch modules, SDK native support, compiler invocation and ordinary toolchain/configuration identity. Every run still compiles Eido to Nim and executes the resulting program; assertions/results are never cached. Dedicated native-toolchain, compiler pipeline and CLI build tests still perform real native builds. On a fixture cache hit, requested generated-source artifacts are still written. Custom compiler/SDK overrides bypass the feature artifact cache; `EIDO_TEST_NO_CACHE=1` requests fresh native feature compilation. This local development cache is not a hermetic build-system cache for arbitrary external toolchain configuration. The cache is under the Eido user cache directory (typically `~/.cache/eido/native-feature-tests` on Linux).
 
 Independent native application builds use Nim object caches scoped by full generated-source/output paths, not module basename. Native batches use temporary, isolated Nim object directories. Embedded native support is content-versioned and atomically published.
 
-The runner prints aggregate build time, execution time, active selectors, completion counts, and a final failure summary.
+The runner prints aggregate build time, execution time, active selectors, individual durations, pass/fail/skip counts, the 15 slowest cases, and a final failure summary. Cold builds and warm-cache runs should be timed separately; wall-clock case durations include compiler work and contention and are not function-level CPU profiles.

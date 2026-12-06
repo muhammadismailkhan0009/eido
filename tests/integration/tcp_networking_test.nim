@@ -1,5 +1,5 @@
 import std/[os, osproc, strutils, unittest]
-import cli/build_command
+import fixture_native
 import pipeline/options
 
 suite "TCP networking":
@@ -9,7 +9,7 @@ suite "TCP networking":
       let outputPath = getTempDir() / ("eido_tcp_networking_" & $getCurrentProcessId())
       let generatedPath = outputPath & "_generated.nim"
       try:
-        buildModuleFile(manifest, outputPath, generatedPath, DefaultMemoryPolicy)
+        buildFixtureModule(manifest, outputPath, generatedPath, DefaultMemoryPolicy)
         let result = execCmdEx("python3 tests/integration/tcp_networking/loopback.py " & quoteShell(outputPath))
         checkpoint(result.output)
         check result.exitCode == 0

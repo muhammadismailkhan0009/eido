@@ -4,11 +4,11 @@ import stdlib/builtin_sources
 
 suite "Class copy emission":
   test "copy memo runtime owns scratch backing through Storage":
-    check "Storage<Byte>.allocateRaw(" in BuiltinCopyRuntimeSource
-    check "Storage<Int>.view(" in BuiltinCopyRuntimeSource
-    check "Storage<Byte>.compilerReleaseNativeAddress(" in BuiltinCopyRuntimeSource
+    check "Storage<Byte>.memory.allocateRaw(" in BuiltinCopyRuntimeSource
+    check "Storage<Int>.memory.view(" in BuiltinCopyRuntimeSource
+    check "Storage<Byte>.memory.compilerReleaseNativeAddress(" in BuiltinCopyRuntimeSource
     check "seq[" notin BuiltinCopyRuntimeSource
-    check "CopyRuntime.memoAddress" notin BuiltinCopyRuntimeSource
+    check "CopyRuntime.memo.memoAddress" notin BuiltinCopyRuntimeSource
 
   test "emits a generated copier and copy call":
     let source = """

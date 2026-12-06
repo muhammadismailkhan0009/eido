@@ -29,8 +29,8 @@ proc writePolicyFixture(root: string, runtimeSource, policySource: string) =
   writeFile(root / "Box.eido", "class Box { behavior operations { Int value; } }")
   writeFile(root / "Main.eido", """
     function main() returns Int {
-      var box = Box { value = 7; };
-      return box.value;
+      var box = Box { operations.value = 7; };
+      return box.operations.value;
     }
   """)
   writeFile(root / "policy" / "module.yaml", """
@@ -120,8 +120,8 @@ suite "User-selectable Eido memory policy modules":
     writeFile(root / "Main.eido", """
       function main() returns Int {
         var boxes = Storage<Box>.memory.allocate(1);
-        Storage<Box>.memory.write(boxes, 0, Box { value = 7; });
-        var value = Storage<Box>.memory.read(boxes, 0).value;
+        Storage<Box>.memory.write(boxes, 0, Box { operations.value = 7; });
+        var value = Storage<Box>.memory.read(boxes, 0).operations.value;
         Storage<Box>.memory.release(boxes);
         return value;
       }

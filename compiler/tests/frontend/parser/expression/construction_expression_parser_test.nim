@@ -30,9 +30,9 @@ suite "Construction expression parsing":
     check construction.kind == ekConstruct
     check construction.constructionTypeRef.name == "Point"
     check construction.fields.len == 2
-    check construction.fields[0].name == "x"
+    check construction.fields[0].name == "operations.x"
     check construction.fields[0].value.kind == ekInteger
-    check construction.fields[1].name == "y"
+    check construction.fields[1].name == "operations.y"
 
   test "parses nested construction":
     # Given

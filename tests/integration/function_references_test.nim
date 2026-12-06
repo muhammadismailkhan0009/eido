@@ -4,8 +4,7 @@ import project/modules/loader
 import pipeline/options
 import tooling/compiler_service
 import semantic/effects/suspension/inference
-import backend/nim/toolchain/compiler as nimCompiler
-
+import fixture_native
 const fixture = "tests/integration/function_references/module.yaml"
 
 ## Replace the entry source for a negative test without modifying the fixture.
@@ -39,7 +38,7 @@ suite "First-class function references":
     defer: removeDir(directory)
     let source = compileProject(project, CompilationOptions(memoryPolicy: DefaultMemoryPolicy))
     let output = directory / ("app" & ExeExt)
-    nimCompiler.compileWithNim(source, output)
+    compileFeatureNative(source, output)
     let result = execCmdEx(quoteShell(output))
     checkpoint(result.output)
     check result.exitCode == 0
