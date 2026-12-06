@@ -3,9 +3,23 @@
 
 import ../semantic/symbols/ids
 import declarations
+import expressions
+import ../source/span
 
 type
+  ## Source-level provenance for a lowered structured-flow submission.
+  ## IDs are lexical within owner, never runtime task identities.
+  FlowSubmission* = object
+    owner*, adapterName*, targetName*: string
+    span*: SourceSpan
+    scopeId*, taskId*: int
+    dependencies*: seq[int]
+    repeated*: bool
+    functionCall*: HirCall
+    methodCall*: HirMethodCall
+
   HirProgram* = object
+    flowSubmissions*: seq[FlowSubmission]
     interfaces*: seq[HirInterface]
     classes*: seq[HirClass]
     layouts*: seq[HirLayout]

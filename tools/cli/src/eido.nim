@@ -3,6 +3,7 @@
 import std/os
 import ../../../compiler/src/diagnostics/[errors, formatting]
 import ../../../compiler/src/project/discovery
+import ../../../compiler/src/tooling/compiler_service
 import cli/[
   arguments, build_command, check_command, clean_command, doc_command,
   project_layout, run_command, test_command, version
@@ -54,6 +55,13 @@ when isMainModule:
       if not checkResult.success:
         quit(1)
 
+      if options.concurrencySafety:
+        let safety = analyzeConcurrencySafety(checkResult)
+        for diagnostic in safety.diagnostics:
+          stderr.writeLine(formatDiagnostic(diagnostic))
+        echo "Flow safety inspection: ", safety.tasks.len, " task sites, ",
+          safety.conflicts.len, " potential field conflicts, ",
+          safety.orderedPairs, " ordered pairs; not a race-freedom proof"
       echo "Check passed"
 
     of ccDoc:

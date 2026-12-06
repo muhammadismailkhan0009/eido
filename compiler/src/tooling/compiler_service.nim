@@ -7,6 +7,10 @@ import ../project/model
 import ../pipeline/compiler
 import ../pipeline/options
 import ../pipeline/project_compiler
+import ../semantic/effects/behavior_effects
+import ../semantic/lifetime/lifetime_analysis
+import ../semantic/concurrency/safety_analysis
+export behavior_effects, lifetime_analysis, safety_analysis
 
 type
   ProjectCheckResult* = object
@@ -44,3 +48,21 @@ proc compileSourceToNim*(
   options: CompilationOptions = DefaultCompilationOptions
 ): string =
   compileToNim(source, options)
+
+## Compute conservative field/behavior effects on demand for a checked program.
+proc analyzeBehaviorEffects*(checked: ProjectCheckResult): BehavioralEffectAnalysis =
+  if not checked.success:
+    raise newException(ValueError, "behavior effects require a valid checked project")
+  inferBehaviorEffects(checked.program)
+
+## Inspect nominal identity escape and binding liveness without changing code generation.
+proc analyzeLifetime*(checked: ProjectCheckResult): LifetimeAnalysis =
+  if not checked.success:
+    raise newException(ValueError, "lifetime analysis requires a valid checked project")
+  inferLifetime(checked.program)
+
+## Advisory structured-flow safety inspection; no automatic race-freedom claim.
+proc analyzeConcurrencySafety*(checked: ProjectCheckResult): ConcurrencySafetyReport =
+  if not checked.success:
+    raise newException(ValueError, "concurrency safety requires a valid checked project")
+  inspectConcurrency(checked.program)

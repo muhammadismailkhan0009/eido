@@ -164,3 +164,9 @@ import project/reachable_emission_test
 import backend/nim/toolchain/storage_bit_primitives_test
 
 import features/storage/storage_range_equality_test
+
+import semantic/analysis/behavior_effect_analysis_test
+
+import semantic/analysis/concurrency_safety_test
+
+import semantic/analysis/lifetime_analysis_test

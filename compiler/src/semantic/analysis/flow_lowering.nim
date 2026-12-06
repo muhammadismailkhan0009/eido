@@ -23,10 +23,12 @@ type
   FlowLowerer = object
     methods: Table[string, Table[string, HirMethod]]
     generated: seq[HirClass]
+    submissions: seq[FlowSubmission]
     nextMethod: int
   BodyLowerer = object
     owner: string
     nextLocal: int
+    invalidDependencies: HashSet[int]
   Captures = object
     adapterType: EidoType
     fields: seq[HirField]
@@ -245,7 +247,7 @@ proc taskId(handle: HirExpr): HirExpr =
 
 ## Lowers a marked call into an adapter, dependency registration and task submission.
 proc submit(ctx: var FlowLowerer, body: var BodyLowerer, stmt: HirStmt,
-    pending: Deferreds, scope: HirExpr): tuple[code: seq[HirStmt], value: Deferred] =
+    pending: Deferreds, scope: HirExpr, repeated: bool): tuple[code: seq[HirStmt], value: Deferred] =
   let typ = submissionType(stmt)
   let key = body.owner & ":" & stmt.span.sourcePath & ":" & $stmt.span.startOffset &
     ":" & $stmt.span.endOffset & ":" & flowKey(typ) & ":" & $stmt.flowPolicy & ":" & $body.nextLocal
@@ -310,6 +312,16 @@ proc submit(ctx: var FlowLowerer, body: var BodyLowerer, stmt: HirStmt,
   let task = body.freshLocal(asValue(ctx.staticCall(opsName(typ), submission, args, stmt.span)), "task")
   result.code.add task
   result.value = Deferred(handle: localValue(task), valueType: typ)
+  var submissionInfo = FlowSubmission(owner: body.owner, adapterName: name,
+    span: stmt.span, scopeId: scope.localId.value, taskId: task.localId.value,
+    repeated: repeated, functionCall: call, methodCall: meth)
+  if not call.isNil: submissionInfo.targetName = call.functionName
+  else: submissionInfo.targetName = meth.ownerType.displayName & "." & meth.methodName
+  for dependency in c.dependencies:
+    let id = dependency.localId.value
+    if id notin body.invalidDependencies:
+      submissionInfo.dependencies.add id
+  ctx.submissions.add submissionInfo
 
 ## Builds scope-draining operations in reverse lexical nesting order.
 proc closeScopes(ctx: FlowLowerer, scopes: seq[HirExpr], fromDepth: int,
@@ -331,7 +343,7 @@ proc alwaysReturns(stmts: seq[HirStmt]): bool =
 
 ## Rewrites a lexical block, propagating deferred bindings and draining scopes on exits.
 proc lowerBlock(ctx: var FlowLowerer, body: var BodyLowerer, stmts: seq[HirStmt],
-    inherited: Deferreds, scopes: seq[HirExpr], loopDepth: int): seq[HirStmt] =
+    inherited: Deferreds, scopes: seq[HirExpr], loopDepth: int, repeated = false): seq[HirStmt] =
   var pending = inherited
   for stmt in stmts:
     if stmt.isNil:
@@ -346,14 +358,14 @@ proc lowerBlock(ctx: var FlowLowerer, body: var BodyLowerer, stmts: seq[HirStmt]
       let scope = body.freshLocal(asValue(ctx.staticCall(sdk & "FlowScopes", "requireOpen", @[opened], stmt.span)), "scope")
       var region = @[scope]
       let nested = scopes & @[localValue(scope)]
-      region.add ctx.lowerBlock(body, stmt.thenBranch, pending, nested, loopDepth)
+      region.add ctx.lowerBlock(body, stmt.thenBranch, pending, nested, loopDepth, repeated)
       if not alwaysReturns(stmt.thenBranch):
         region.add ctx.closeScopes(nested, scopes.len, stmt.span)
       result.add HirStmt(kind: hskIf, span: stmt.span, condition: boolValue(stmt.span, true), thenBranch: region)
       continue
     if stmt.flowPolicy != 0:
       if scopes.len == 0: failAt(stmt.span, "flow submission requires an enclosing flow")
-      let lowered = ctx.submit(body, stmt, pending, scopes[^1])
+      let lowered = ctx.submit(body, stmt, pending, scopes[^1], repeated)
       result.add lowered.code
       if stmt.kind == hskVar: pending[stmt.localId.value] = lowered.value
       continue
@@ -366,6 +378,7 @@ proc lowerBlock(ctx: var FlowLowerer, body: var BodyLowerer, stmts: seq[HirStmt]
     of hskAssign:
       if stmt.targetId.value in pending:
         let item = pending[stmt.targetId.value]
+        body.invalidDependencies.incl item.handle.localId.value
         let value = ctx.demand(stmt.assignedValue, pending)
         result.add HirStmt(kind: hskAssign, span: stmt.span, targetId: item.handle.localId,
           targetName: item.handle.sourceName,
@@ -392,23 +405,23 @@ proc lowerBlock(ctx: var FlowLowerer, body: var BodyLowerer, stmts: seq[HirStmt]
         result.add ctx.closeScopes(scopes, 0, stmt.span)
     of hskIf:
       rewritten.condition = ctx.demand(stmt.condition, pending)
-      rewritten.thenBranch = ctx.lowerBlock(body, stmt.thenBranch, pending, scopes, loopDepth)
-      rewritten.elseBranch = ctx.lowerBlock(body, stmt.elseBranch, pending, scopes, loopDepth)
+      rewritten.thenBranch = ctx.lowerBlock(body, stmt.thenBranch, pending, scopes, loopDepth, repeated)
+      rewritten.elseBranch = ctx.lowerBlock(body, stmt.elseBranch, pending, scopes, loopDepth, repeated)
     of hskExists:
       rewritten.existsValue = ctx.demand(stmt.existsValue, pending)
-      rewritten.existsBody = ctx.lowerBlock(body, stmt.existsBody, pending, scopes, loopDepth)
+      rewritten.existsBody = ctx.lowerBlock(body, stmt.existsBody, pending, scopes, loopDepth, repeated)
     of hskWhile:
       rewritten.whileCondition = ctx.demand(stmt.whileCondition, pending)
-      rewritten.body = ctx.lowerBlock(body, stmt.body, pending, scopes, scopes.len)
+      rewritten.body = ctx.lowerBlock(body, stmt.body, pending, scopes, scopes.len, true)
     of hskFor:
-      let init = ctx.lowerBlock(body, @[stmt.forInitializer], pending, scopes, scopes.len)
-      let update = ctx.lowerBlock(body, @[stmt.forUpdate], pending, scopes, scopes.len)
+      let init = ctx.lowerBlock(body, @[stmt.forInitializer], pending, scopes, scopes.len, true)
+      let update = ctx.lowerBlock(body, @[stmt.forUpdate], pending, scopes, scopes.len, true)
       if init.len != 1 or update.len != 1:
         failAt(stmt.span, "flow submission in a for header is unsupported")
       rewritten.forInitializer = init[0]
       rewritten.forCondition = ctx.demand(stmt.forCondition, pending)
       rewritten.forUpdate = update[0]
-      rewritten.forBody = ctx.lowerBlock(body, stmt.forBody, pending, scopes, scopes.len)
+      rewritten.forBody = ctx.lowerBlock(body, stmt.forBody, pending, scopes, scopes.len, true)
     of hskBreak, hskContinue:
       result.add ctx.closeScopes(scopes, loopDepth, stmt.span)
     of hskTrap: discard
@@ -463,3 +476,4 @@ proc lowerFlows*(program: var HirProgram) =
       meth.body = ctx.lowerBody(cls.sourceName & "." & meth.sourceName, meth.body, meth.parameters,
         (if meth.kind == mkInstance: meth.receiverLocalId.value else: -1), meth.ensureResultLocalId.value)
   program.classes.add ctx.generated
+  program.flowSubmissions = ctx.submissions

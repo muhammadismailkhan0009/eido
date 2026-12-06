@@ -132,3 +132,39 @@ proc computeLiveness*(graph: ContinuationGraph): ContinuationLiveness =
   for id in result.frameSlots:
     if id notin graph.slots:
       raise newException(ValueError, "unknown live continuation slot " & $id)
+
+type
+  InstructionLiveness* = object
+    liveBefore*, liveAfter*: HashSet[int]
+    uses*, definitions*: HashSet[int]
+  BlockInstructionLiveness* = object
+    instructions*: seq[InstructionLiveness]
+    beforeTerminal*: HashSet[int]
+  InstructionLivenessReport* = object
+    blocks*: seq[BlockInstructionLiveness]
+    entryContractUses*: HashSet[int]
+
+## Reports syntactic binding liveness at instruction boundaries using the
+## same normalized control flow and transfer functions as continuation frames.
+## It does not imply that an object is unreachable when its binding is dead.
+proc computeInstructionLiveness*(graph: ContinuationGraph,
+    live: ContinuationLiveness): InstructionLivenessReport =
+  var preconditions: BlockFacts
+  for clause in graph.requires: preconditions.scan(clause)
+  if graph.invariantReceiverSlot >= 0:
+    preconditions.uses.incl graph.invariantReceiverSlot
+  result.entryContractUses = preconditions.uses
+  for index, node in graph.blocks:
+    let tail = facts(graph, ContinuationBlock(
+      lexicalExits: node.lexicalExits, terminal: node.terminal))
+    var next = tail.uses + (live.blocks[index].liveOut - tail.defs)
+    var report = BlockInstructionLiveness(beforeTerminal: next)
+    report.instructions.setLen(node.instructions.len)
+    for i in countdown(node.instructions.high, 0):
+      var instruction: BlockFacts
+      instruction.scan(node.instructions[i])
+      let before = instruction.uses + (next - instruction.defs)
+      report.instructions[i] = InstructionLiveness(liveBefore: before,
+        liveAfter: next, uses: instruction.uses, definitions: instruction.defs)
+      next = before
+    result.blocks.add report

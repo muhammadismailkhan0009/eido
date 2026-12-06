@@ -568,3 +568,7 @@ requireFinish; demand waits normally; readyValue is only for a dependency
 already proven ready by the task admission mechanism. These are expert
 lexical primitives, not automatic cleanup for arbitrary misuses. The existing
 hardcoded flow compiler path remains pending full migration.
+
+## Optional safety inspection
+
+`eido check module.yaml --concurrency-safety` reports potential effects conflicts between unordered structured-flow submissions. See [advisory structured-flow safety](concurrency-safety.md) for the guarantees and limitations. Warnings do not change scheduling or establish race freedom.

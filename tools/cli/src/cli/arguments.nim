@@ -26,6 +26,7 @@ type
     applicationArgs*: seq[string]
     memoryPolicy*: MemoryPolicySelection
     documentStdlib*: bool
+    concurrencySafety*: bool
     trustedSyntaxModules*: seq[string]
 
 const
@@ -36,7 +37,7 @@ proc usage*(): string =
   "Eido compiler and project tool\n\n" &
   "Usage:\n" &
   "  eido build [module.yaml] [--memory=gc|manual|none|<policy-module>] [--trust-syntax=<module>] [-o <output>]\n" &
-  "  eido check [module.yaml] [--trust-syntax=<module>]\n" &
+  "  eido check [module.yaml] [--trust-syntax=<module>] [--concurrency-safety]\n" &
   "  eido doc [module.yaml] [-o <directory>]\n" &
   "  eido doc --stdlib [-o <directory>]\n" &
   "  eido run [module.yaml] [--memory=gc|manual|none|<policy-module>] [--trust-syntax=<module>] [-- <application args...>]\n" &
@@ -114,7 +115,10 @@ proc parseManifestOnly(args: seq[string], command: CliCommand): CliOptions =
   result.memoryPolicy = DefaultMemoryPolicy
   var index = 1
   parseOptionalManifest(args, index, result)
-  while command == ccCheck and index < args.len and parseSyntaxTrust(args[index], result):
+  while command == ccCheck and index < args.len:
+    if args[index] == "--concurrency-safety":
+      result.concurrencySafety = true
+    elif not parseSyntaxTrust(args[index], result): break
     inc index
   if index != args.len:
     raise newException(ValueError, usage())
