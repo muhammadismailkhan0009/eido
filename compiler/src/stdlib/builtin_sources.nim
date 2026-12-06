@@ -60,6 +60,7 @@ const
 
   BuiltinProcessSourcePath* = "eido://stdlib/process/process.eido"
   BuiltinConsoleSourcePath* = "eido://stdlib/io/console.eido"
+  BuiltinRawStorageAlgorithmsSourcePath* = "eido://stdlib/storage/raw_algorithms.eido"
   BuiltinStorageSourcePath* = "eido://stdlib/storage/storage.eido"
   BuiltinAlignmentSourcePath* = "eido://stdlib/storage/alignment.eido"
   BuiltinAlignedHeapBackingSourcePath* = "eido://stdlib/storage/aligned_heap_backing.eido"
@@ -88,6 +89,9 @@ const
   )
   BuiltinConsoleSource* = staticRead(
     "../../../stdlib/io/console.eido"
+  )
+  BuiltinRawStorageAlgorithmsSource* = staticRead(
+    "../../../stdlib/storage/raw_algorithms.eido"
   )
   BuiltinStorageSource* = staticRead(
     "../../../stdlib/storage/storage.eido"

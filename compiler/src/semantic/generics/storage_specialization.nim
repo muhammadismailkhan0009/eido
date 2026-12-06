@@ -193,6 +193,7 @@ proc specializeRawStorageClass*(
   methods.add makeMethod("fillBits", @[arg("storage", rawType), arg("offset", intRef), arg("count", intRef), arg("value", boolRef)], noResult)
   methods.add makeMethod("copyBits", @[arg("source", rawType), arg("sourceOffset", intRef), arg("destination", rawType), arg("destinationOffset", intRef), arg("count", intRef)], noResult)
 
+
   ClassDecl(
     behaviors: @[BehaviorDecl(span: span, name: "memory")],
     span: span,

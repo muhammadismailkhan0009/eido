@@ -2,6 +2,7 @@ module: storage
 
 sources:
   - storage.eido
+  - raw_algorithms.eido
   - alignment.eido
   - aligned_heap_backing.eido
 

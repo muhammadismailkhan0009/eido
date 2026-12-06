@@ -1,0 +1,27 @@
+// Eido-written algorithms attached to the compiler-provided Storage<Byte>.
+// This is an SDK source fragment, not a separately allocated object.
+class RawStorageAlgorithms {
+    behavior memory {
+        function equalRange(Storage<Byte> left, Int leftOffset,
+            Storage<Byte> right, Int rightOffset, Int count) returns Bool {
+            require {
+                leftOffset >= 0;
+                rightOffset >= 0;
+                count >= 0;
+                leftOffset <= Storage<Byte>.memory.capacity(left);
+                rightOffset <= Storage<Byte>.memory.capacity(right);
+                count <= Storage<Byte>.memory.capacity(left) - leftOffset;
+                count <= Storage<Byte>.memory.capacity(right) - rightOffset;
+            }
+            var i = 0;
+            while (i < count) {
+                if (Storage<Byte>.memory.read(left, leftOffset + i) !=
+                    Storage<Byte>.memory.read(right, rightOffset + i)) {
+                    return false;
+                }
+                set i = i + 1;
+            }
+            return true;
+        }
+    }
+}

@@ -252,3 +252,21 @@ The hosted Nim implementation lives in `stdlib/native/nim/eido_storage.nim`. It 
 The public typed allocation/view/slice/capacity/address/read/write/release algorithms are Eido methods. Generated real-project code calls those Eido methods; it does not lower public typed operations directly to `eidoStorageAllocate[T]`, `eidoStorageView[T]`, `eidoStorageSlice[T]`, or `eidoStorageRelease[T]`.
 
 Because memory-management policies are themselves implemented above Storage, the compiler does not inject selected-policy lifetime or execution-boundary instrumentation inside `stdlib/storage/storage.eido` method bodies. Instrumenting Storage would make a policy recursively re-enter itself while allocating, reading, writing, or releasing its own bookkeeping storage.
+
+## Byte range comparison
+
+`Storage<Byte>.memory.equalRange(left, leftOffset, right, rightOffset, count)` compares logical byte slots. Both descriptors must be live, offsets and count nonnegative, and each range within its capacity. Empty ranges are allowed at the end of a descriptor. The implementation is ordinary Eido code in `stdlib/storage/raw_algorithms.eido`, using checked logical byte reads for every layout. Its preconditions validate both full ranges before comparison; invalid ranges fail a require contract. Overlapping inputs are allowed; neither input is modified or retained. This operation does not prove backing-memory liveness beyond the existing Storage capability rules or synchronize concurrent access.
+
+### Exact-width bit-transfer optimization
+
+The existing LSB-first raw bit access API preserves arbitrary offsets,
+widths 0–64, value-width and range validation, packed layout semantics,
+and surrounding bits on writes. The Nim substrate uses exact-size
+portable memory transfers for byte spans and masks partial edge bytes;
+64-bit unaligned reads may span nine bytes. No bytes outside the requested
+span are accessed. Big-endian hosts use the canonical byte-order fallback.
+This does not make operations atomic or change synchronization requirements.
+The specialized native equalRange has been removed. Optimization of the Eido algorithm is deferred. See
+`benchmarks/storage_bits/README.md`.
+
+The embedded raw Storage algorithm source supplies ordinary methods to the compiler-provided Storage<Byte> specialization. Additional algorithms in that source do not need individual compiler-native declarations or backend bindings. The raw capability primitives themselves remain compiler-provided.

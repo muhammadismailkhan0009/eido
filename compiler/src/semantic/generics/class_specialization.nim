@@ -898,6 +898,13 @@ proc specializeLayout(
     bodySource: source.bodySource
   )
 
+## The SDK may supply ordinary Eido algorithms for the raw byte capability.
+## Identify the source fragment by trusted provenance, never by a user name.
+proc isRawStorageAlgorithmSource(source: ClassDecl): bool =
+  source.span.embeddedSdk and
+    source.span.sourcePath == "eido://stdlib/storage/raw_algorithms.eido" and
+    source.moduleName == StorageSdkModuleName
+
 ## Lowers generic source templates/applications into concrete nominal declarations.
 ## Example: Box<Int> and Readable<Int> become ordinary specialized nominals before normal semantics.
 proc specializeGenericClasses*(source: Program, extraTypes: seq[TypeRef] = @[]): Program =
@@ -947,6 +954,7 @@ proc specializeGenericClasses*(source: Program, extraTypes: seq[TypeRef] = @[]):
       )
 
   for classDecl in source.classes:
+    if classDecl.isRawStorageAlgorithmSource: continue
     if classDecl.typeParameters.len == 0:
       result.classes.add specializeClass(
         context, classDecl, @[], classDecl.name
@@ -977,11 +985,28 @@ proc specializeGenericClasses*(source: Program, extraTypes: seq[TypeRef] = @[]):
           context.templates[request.templateName].moduleName
         else:
           ""
-      result.classes.add specializeRawStorageClass(
+      var raw = specializeRawStorageClass(
         request.concreteName,
         request.arguments[0],
         moduleName
       )
+      # Attach SDK algorithms as ordinary source methods. New algorithms
+      # require no additional compiler-native declarations or backend glue.
+      for fragment in source.classes:
+        if not fragment.isRawStorageAlgorithmSource: continue
+        if fragment.typeParameters.len != 0 or fragment.fields.len != 0 or
+            fragment.invariants.len != 0 or fragment.implements.len != 0 or
+            fragment.representationBody.len != 0 or fragment.layoutConfigMethods.len != 0:
+          failAt(fragment.span, "raw Storage algorithms must be stateless source methods")
+        for methodDecl in fragment.methods:
+          if methodDecl.isNative or methodDecl.behaviorName != "memory":
+            failAt(methodDecl.span, "raw Storage algorithms must be Eido methods in memory")
+          for primitive in raw.methods:
+            if primitive.name == methodDecl.name:
+              failAt(methodDecl.span, "raw Storage algorithm conflicts with primitive '" &
+                methodDecl.name & "'")
+          raw.methods.add specializeFunction(context, methodDecl, emptyBindings)
+      result.classes.add raw
     elif request.templateName in context.interfaceTemplates:
       result.interfaces.add specializeInterface(
         context,

@@ -31,6 +31,11 @@ proc storageSdkProgram(): Program =
     BuiltinStorageModuleName, embeddedSdk = true
   )))
   result.classes.add alignmentSdk.classes
+  let rawAlgorithms = parseProgram(lexAll(initSourceUnit(
+    3, BuiltinRawStorageAlgorithmsSourcePath, BuiltinRawStorageAlgorithmsSource,
+    BuiltinStorageModuleName, embeddedSdk = true
+  )))
+  result.classes.add rawAlgorithms.classes
   for classIndex in 0 ..< result.classes.len:
     result.classes[classIndex].moduleName = BuiltinStorageModuleName
     for methodIndex in 0 ..< result.classes[classIndex].methods.len:

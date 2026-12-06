@@ -157,6 +157,13 @@ proc withSdkStorageSource(project: EidoProject): EidoProject =
     )
     inc nextSourceId
 
+  if BuiltinRawStorageAlgorithmsSourcePath notin existingPaths:
+    result.sources.add initSourceUnit(
+      nextSourceId, BuiltinRawStorageAlgorithmsSourcePath,
+      BuiltinRawStorageAlgorithmsSource, BuiltinStorageModuleName, embeddedSdk = true
+    )
+    inc nextSourceId
+
   if BuiltinAlignmentSourcePath notin existingPaths:
     result.sources.add initSourceUnit(
       nextSourceId,

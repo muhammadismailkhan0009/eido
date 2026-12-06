@@ -211,7 +211,7 @@ suite "Module project loading":
       "eido://stdlib/io/Writer.eido"]
     check project.modules[5].canonicalName == BuiltinStorageModuleName
     check project.modules[5].sourcePaths == @[
-      BuiltinStorageSourcePath, BuiltinAlignmentSourcePath, BuiltinAlignedHeapBackingSourcePath
+      BuiltinStorageSourcePath, BuiltinRawStorageAlgorithmsSourcePath, BuiltinAlignmentSourcePath, BuiltinAlignedHeapBackingSourcePath
     ]
     check project.modules[5].exports == @["Storage", "Alignment"]
     check project.modules[5].dependencies.len == 0
@@ -249,7 +249,7 @@ suite "Module project loading":
     check project.modules[8].policySources.len == 1
     check project.modules[8].policySources[0].entry == "policy.eido"
     check project.modules[8].policySources[0].path == BuiltinManagedPolicySourcePath
-    check "MemoryPolicy.objectAcquire" in project.modules[8].policySources[0].text
+    check "MemoryPolicy.operations.objectAcquire" in project.modules[8].policySources[0].text
     check project.modules[9].canonicalName == BuiltinTextModuleName
     check project.modules[9].sourcePaths == @[BuiltinStringRuntimeSourcePath]
     check project.modules[9].exports.len == 0
@@ -425,7 +425,7 @@ suite "Module project loading":
       "eido://stdlib/filesystem/TextResult.eido",
       "eido://stdlib/filesystem/WriteBytesBody.eido",
       "eido://stdlib/filesystem/WriteTextBody.eido"]
-    check project.sources.len == 224
+    check project.sources.len == 225
     check project.sources[0].moduleName == "shop"
     check project.sources[1].moduleName == "shop.payments"
     var sourceIndex = 2

@@ -81,6 +81,7 @@ proc isSdkStorageUtilityClass*(name: string, span: SourceSpan): bool =
 proc isStorageSdkSource*(span: SourceSpan): bool =
   span.embeddedSdk and span.sourcePath in [
     "eido://stdlib/storage/storage.eido",
+    "eido://stdlib/storage/raw_algorithms.eido",
     "eido://stdlib/storage/alignment.eido",
     "eido://stdlib/storage/aligned_heap_backing.eido"
   ]

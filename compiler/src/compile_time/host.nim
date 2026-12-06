@@ -122,13 +122,17 @@ proc lowerPhaseModuleToNim(
     sourceUnits.len, BuiltinAlignmentSourcePath,
     BuiltinAlignmentSource, BuiltinStorageModuleName, embeddedSdk = true
   )
+  sourceUnits.add initSourceUnit(
+    sourceUnits.len, BuiltinRawStorageAlgorithmsSourcePath,
+    BuiltinRawStorageAlgorithmsSource, BuiltinStorageModuleName, embeddedSdk = true
+  )
   let storageModule = moduleModel.ModuleSpec(
     name: "storage",
     canonicalName: BuiltinStorageModuleName,
     parentName: "",
     manifestPath: BuiltinStorageManifestPath,
     directory: "<eido-sdk>/stdlib/storage",
-    sourcePaths: @[BuiltinStorageSourcePath, BuiltinAlignmentSourcePath],
+    sourcePaths: @[BuiltinStorageSourcePath, BuiltinAlignmentSourcePath, BuiltinRawStorageAlgorithmsSourcePath],
     children: @[],
     dependencies: @[],
     exports: @["Storage", "Alignment"],
@@ -172,7 +176,7 @@ proc phaseFingerprint(
   for phaseSource in phaseSources:
     content.add "\n" & phaseSource.entry & "\n" & phaseSource.text
   $hash(content & "\n" & nativeSupport & "\n" &
-    BuiltinStorageSource & BuiltinAlignmentSource & BuiltinStringRuntimeSource &
+    BuiltinStorageSource & BuiltinRawStorageAlgorithmsSource & BuiltinAlignmentSource & BuiltinStringRuntimeSource &
     BuiltinStorageSupportSource & "\n" & BuiltinNativeSupportSource &
     BuiltinSocketSupportSource & BuiltinConcurrencySupportSource & BuiltinFileSupportSource)
 

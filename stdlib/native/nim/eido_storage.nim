@@ -418,35 +418,85 @@ proc eidoBitMask(width: int64): uint64 {.inline.} =
   if width == 64: high(uint64)
   else: (1'u64 shl int(width)) - 1'u64
 
+# Exact-width byte transfers: no unaligned typed pointer dereference, no
+# padding/guard-page overread. copyMem with constant size lowers to ordinary
+# machine loads/stores on targets that support them. The canonical bit order
+# is little endian even when the host is not.
+proc loadBitBytes(bytes: ptr UncheckedArray[uint8], index, count: int): uint64 {.inline.} =
+  when cpuEndian == littleEndian:
+    case count
+    of 1: result = uint64(bytes[index])
+    of 2: copyMem(addr result, addr bytes[index], 2)
+    of 3: copyMem(addr result, addr bytes[index], 3)
+    of 4: copyMem(addr result, addr bytes[index], 4)
+    of 5: copyMem(addr result, addr bytes[index], 5)
+    of 6: copyMem(addr result, addr bytes[index], 6)
+    of 7: copyMem(addr result, addr bytes[index], 7)
+    of 8: copyMem(addr result, addr bytes[index], 8)
+    else: discard
+  else:
+    for i in 0..<count:
+      result = result or (uint64(bytes[index+i]) shl (i*8))
+
+proc storeBitBytes(bytes: ptr UncheckedArray[uint8], index, count: int,
+    value: uint64) {.inline.} =
+  when cpuEndian == littleEndian:
+    case count
+    of 1: bytes[index] = uint8(value and 255)
+    of 2: copyMem(addr bytes[index], unsafeAddr value, 2)
+    of 3: copyMem(addr bytes[index], unsafeAddr value, 3)
+    of 4: copyMem(addr bytes[index], unsafeAddr value, 4)
+    of 5: copyMem(addr bytes[index], unsafeAddr value, 5)
+    of 6: copyMem(addr bytes[index], unsafeAddr value, 6)
+    of 7: copyMem(addr bytes[index], unsafeAddr value, 7)
+    of 8: copyMem(addr bytes[index], unsafeAddr value, 8)
+    else: discard
+  else:
+    for i in 0..<count:
+      bytes[index+i] = uint8((value shr (i*8)) and 255)
+
 proc readBitRangeUnchecked(storage: EidoStorage[int8], offset,count: int64): uint64 =
+  if count == 0: return 0
   let bytes = cast[ptr UncheckedArray[uint8]](storage.data)
-  var cursor = offset
-  var left = count
-  var shift = 0'i64
-  while left > 0:
-    let bit = cursor mod 8
-    let take = min(8-bit, left)
-    let chunk = (uint64(bytes[int(cursor div 8)]) shr int(bit)) and eidoBitMask(take)
-    result = result or (chunk shl int(shift))
-    cursor += take
-    shift += take
-    left -= take
+  let index = int(offset div 8)
+  let shift = int(offset mod 8)
+  # A <=64-bit range spans at most nine bytes. Read only the bytes
+  # intersecting the requested range, including the last partial byte.
+  let needed = (shift + int(count) + 7) div 8
+  if needed == 9:
+    result = (loadBitBytes(bytes,index,8) shr shift) or
+      (uint64(bytes[index+8]) shl (64-shift))
+  else:
+    result = loadBitBytes(bytes,index,needed) shr shift
+  result = result and eidoBitMask(count)
 
 proc writeBitRangeUnchecked(storage: EidoStorage[int8], offset,count: int64, bits: uint64) =
+  if count == 0: return
   let bytes = cast[ptr UncheckedArray[uint8]](storage.data)
-  var cursor = offset
+  var index = int(offset div 8)
+  let shift = offset mod 8
   var left = count
-  var shift = 0'i64
-  while left > 0:
-    let bit = cursor mod 8
-    let take = min(8-bit, left)
-    let mask = uint8(eidoBitMask(take) shl int(bit))
-    let chunk = uint8(((bits shr int(shift)) and eidoBitMask(take)) shl int(bit))
-    let index = int(cursor div 8)
+  var value = bits
+  # Preserve only the surrounding bits in partially covered edge bytes.
+  # Fully covered bytes never need a read-modify-write.
+  if shift != 0:
+    let take = min(8-shift,left)
+    let mask = uint8(eidoBitMask(take) shl int(shift))
+    let chunk = uint8((value and eidoBitMask(take)) shl int(shift))
     bytes[index] = (bytes[index] and not mask) or chunk
-    cursor += take
-    shift += take
+    value = value shr int(take)
     left -= take
+    inc index
+  let whole = int(left div 8)
+  if whole > 0:
+    storeBitBytes(bytes,index,whole,value)
+    if whole == 8: return # Avoid a shift by 64.
+    value = value shr (whole*8)
+    inc index,whole
+  let tail = left mod 8
+  if tail > 0:
+    let mask = uint8(eidoBitMask(tail))
+    bytes[index] = (bytes[index] and not mask) or uint8(value and uint64(mask))
 
 proc eidoStorageReadBits*(storage: EidoStorage[int8], offset,count: int64): int64 =
   requireEidoBitRange(storage, offset, count)

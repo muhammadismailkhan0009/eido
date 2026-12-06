@@ -74,10 +74,19 @@ suite "Storage semantics":
       if classDecl.typ == classType("Storage<Byte>"):
         byteStorage = classDecl
     check byteStorage.typ == classType("Storage<Byte>")
-    check byteStorage.methods.len == 30
+    check byteStorage.methods.len == 31
     var rawStrideFound = false
+    var sourceEqualityFound = false
     for methodDecl in byteStorage.methods:
-      check methodDecl.isNative
+      if methodDecl.sourceName == "equalRange":
+        sourceEqualityFound = true
+        check not methodDecl.isNative
+        check methodDecl.kind == mkStatic
+        check methodDecl.parameters.len == 5
+        check methodDecl.result.typ == etBool
+        check methodDecl.body.len > 0
+      else:
+        check methodDecl.isNative
       if methodDecl.sourceName == "strideBytes":
         rawStrideFound = true
         check methodDecl.kind == mkStatic
@@ -85,6 +94,7 @@ suite "Storage semantics":
         check methodDecl.parameters[0].typ == classType("Storage<Byte>")
         check methodDecl.result.typ == etInt
     check rawStrideFound
+    check sourceEqualityFound
 
   test "supports nominal class payloads in typed Storage":
     let source = """

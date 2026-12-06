@@ -83,4 +83,9 @@ proc fixtureProject*(
     BuiltinStorageModuleName, embeddedSdk = true
   )
 
+  sources.add initSourceUnit(
+    sources.len, BuiltinRawStorageAlgorithmsSourcePath,
+    BuiltinRawStorageAlgorithmsSource, BuiltinStorageModuleName, embeddedSdk = true
+  )
+
   initProject(target, sources)

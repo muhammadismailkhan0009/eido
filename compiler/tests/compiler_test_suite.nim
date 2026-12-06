@@ -160,3 +160,7 @@ import features/set_variants_test
 import features/optional_variants_test
 
 import project/reachable_emission_test
+
+import backend/nim/toolchain/storage_bit_primitives_test
+
+import features/storage/storage_range_equality_test
