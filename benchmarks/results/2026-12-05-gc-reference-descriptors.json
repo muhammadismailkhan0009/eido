@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-05",
+  "workload": "benchmarks/gc/trace_descriptors",
+  "retained_graph_nodes": 30000,
+  "temporary_allocations": 100000,
+  "node_fields": 9,
+  "identity_fields": 1,
+  "root_shortening_enabled": false,
+  "warmups_per_variant": 1,
+  "repeats_per_variant": 7,
+  "build": "Nim native release, threads:on; same fixture and compiler",
+  "measurement": "External elapsed milliseconds, alternating order, unpinned; no timing counters in measured binaries",
+  "baseline": {
+    "runs_ms": [
+      301.5,
+      312.1,
+      358.2,
+      307.6,
+      296.3,
+      299.6,
+      367.2
+    ],
+    "median_ms": 307.6,
+    "trace_object_visits": 150724,
+    "descriptor_visits": 1356516
+  },
+  "reference_only": {
+    "runs_ms": [
+      296.7,
+      294.7,
+      325.7,
+      288.3,
+      358.8,
+      299.1,
+      297.6
+    ],
+    "median_ms": 297.6,
+    "trace_object_visits": 150724,
+    "descriptor_visits": 150724
+  },
+  "limitations": "Trace visit counts from separate instrumented native binaries. Timing ranges overlap; single workload and host. No evidence of behavior-specific speedup or general memory reduction."
+}

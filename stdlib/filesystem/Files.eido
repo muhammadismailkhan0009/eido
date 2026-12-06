@@ -17,10 +17,10 @@ class Files {
             var appendMode = options.operations.appendMode;
             var handle = NativeFiles.operations.open(path, access, creation, appendMode);
             if (handle < 0) { return FileOpenResult { operations.status = handle; operations.handle = none; }; }
-            var file = OsFile { operations.descriptor = handle; operations.access = access; operations.appendMode = appendMode; operations.busy = false; operations.closing = false; operations.closeStatus = 0; };
+            var file = OsFile { descriptorState.descriptor = handle; descriptorState.access = access; descriptorState.appendMode = appendMode; descriptorState.busy = false; descriptorState.closing = false; descriptorState.closeStatus = 0; };
             var registered = group.register(FileResource { operations.handle = file; });
             if (registered != 0) {
-                file.operations.close();
+                file.descriptorState.close();
                 return FileOpenResult { operations.status = registered; operations.handle = none; };
             }
             return FileOpenResult { operations.status = 0; operations.handle = file; };

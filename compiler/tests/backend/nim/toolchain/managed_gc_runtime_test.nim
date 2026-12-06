@@ -21,7 +21,7 @@ suite "Managed GC runtime":
     check "Storage<Byte>.memory.compilerReleaseNativeAddress(" in BuiltinAlignedHeapBackingSource
 
     check "AlignedHeapBacking.memory.allocate(" in BuiltinMemoryValueRegistrySource
-    check "NativeMemoryLocal.operations.slot(" in BuiltinMemoryValueRegistrySource
+    check "NativeMemoryLocal.workerSlots.slot(" in BuiltinMemoryValueRegistrySource
     check "function enterAddress(" in BuiltinMemoryValueRegistrySource
     check "function enter(" in BuiltinMemoryValueRegistrySource
     check "function update(" in BuiltinMemoryValueRegistrySource
@@ -30,19 +30,20 @@ suite "Managed GC runtime":
     check "Storage<Int>.memory.allocate(" in BuiltinMemoryTypeRegistrySource
     check "function registerType(" in BuiltinMemoryTypeRegistrySource
     check "function setField(" in BuiltinMemoryTypeRegistrySource
-    check "fieldContainsIdentity" in BuiltinMemoryTypeRegistrySource
+    check "function referenceCount(" in BuiltinMemoryTypeRegistrySource
+    check "function referenceOffsetAt(" in BuiltinMemoryTypeRegistrySource
 
     check "function memoryValueEnter(" in BuiltinMemoryRuntimeSource
     check "function memoryTypeRegister(" in BuiltinMemoryRuntimeSource
     check "function memoryObjectAllocate(" in BuiltinMemoryRuntimeSource
     check "function memoryExecutionBoundary(" in BuiltinMemoryRuntimeSource
 
-    check "MemoryValueRegistry.operations.firstChunk()" in BuiltinManagedGcRuntimeSource
-    check "ManagedHeapAllocator.operations.firstRegion()" in BuiltinManagedGcRuntimeSource
-    check "MemoryTypeRegistry.operations.fieldContainsIdentity(" in BuiltinManagedGcRuntimeSource
-    check "MemoryTypeRegistry.operations.fieldOffset(" in BuiltinManagedGcRuntimeSource
-    check "ManagedHeapAllocator.operations.allocate(" in BuiltinManagedGcRuntimeSource
-    check "ManagedHeapAllocator.operations.release(" in BuiltinManagedGcRuntimeSource
+    check "MemoryValueRegistry.chunksState.firstChunk()" in BuiltinManagedGcRuntimeSource
+    check "ManagedHeapAllocator.regionsState.firstRegion()" in BuiltinManagedGcRuntimeSource
+    check "MemoryTypeRegistry.tracing.referenceCount(" in BuiltinManagedGcRuntimeSource
+    check "MemoryTypeRegistry.tracing.referenceOffsetAt(" in BuiltinManagedGcRuntimeSource
+    check "ManagedHeapAllocator.allocation.allocate(" in BuiltinManagedGcRuntimeSource
+    check "ManagedHeapAllocator.reclamation.release(" in BuiltinManagedGcRuntimeSource
     check "function mark(" in BuiltinManagedGcRuntimeSource
     check "function sweep()" in BuiltinManagedGcRuntimeSource
     check "function collect()" in BuiltinManagedGcRuntimeSource

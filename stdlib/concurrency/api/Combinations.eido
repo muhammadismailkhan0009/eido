@@ -2,7 +2,7 @@ class Combinations<A, B, R> {
  behavior operations {
   function combine(TaskScope scope, Task<A> first, Task<B> second, Combiner<A, B, R> combiner, TaskOptions options) returns TaskStartResult<R> {
    var body = CombineTask<A, B, R> { operations.first = first; operations.second = second; operations.combiner = combiner; };
-   return TaskSubmission<R>.operations.start(scope, body, options, first.id(), second.id());
+   return TaskSubmission<R>.admission.start(scope, body, options, first.id(), second.id());
   }
  }
 }

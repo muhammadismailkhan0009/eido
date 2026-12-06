@@ -2,7 +2,7 @@ class Events {
     behavior operations {
         function create(Bool initiallySignalled) returns Event {
 
-            return ManualEvent { operations.signalled = initiallySignalled; operations.generation = 0; operations.closed = false; };
+            return ManualEvent { state.signalled = initiallySignalled; state.generation = 0; state.closed = false; };
         }
     }
 }

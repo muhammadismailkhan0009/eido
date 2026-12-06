@@ -5,14 +5,14 @@ class BufferWriteBody implements ResourceBody<IoResult> {
         OwnedByteBuffer buffer;
         Writer writer;
         function run(ResourceGroup group) returns IoResult {
-            var started = self.operations.buffer.operations.beginLease(false);
+            var started = self.operations.buffer.lease.beginLease(false);
             if (started != 0) { return IoResult { operations.status = started; operations.bytesTransferred = 0; }; }
             var registered = group.register(BufferLease { operations.owner = ref self.operations.buffer; operations.released = false; });
             if (registered != 0) {
-                self.operations.buffer.operations.endLease();
+                self.operations.buffer.lease.endLease();
                 return IoResult { operations.status = registered; operations.bytesTransferred = 0; };
             }
-            return self.operations.buffer.operations.sendLeased(self.operations.writer);
+            return self.operations.buffer.transfer.sendLeased(self.operations.writer);
         }
     }
 }

@@ -5,6 +5,7 @@ import ../../../types/model
 import ../../../types/storage
 import names
 
+## Selects the Nim carrier for a defined value representation.
 proc representationCarrier*(representation: ValueRepresentation): string =
   let bytes = valueCarrierBytes(representation)
   case representation.kind

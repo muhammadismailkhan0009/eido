@@ -11,10 +11,10 @@ class TemporaryFiles {
                 if (path == "") { return TemporaryFileResult { operations.status = IoStatus.operations.invalidPath(); operations.path = ""; operations.handle = none; }; }
                 var handle = NativeFiles.operations.tempOpen(path);
                 if (handle >= 0) {
-                    var file = OsFile { operations.descriptor = handle; operations.access = 2; operations.appendMode = false; operations.busy = false; operations.closing = false; operations.closeStatus = 0; };
+                    var file = OsFile { descriptorState.descriptor = handle; descriptorState.access = 2; descriptorState.appendMode = false; descriptorState.busy = false; descriptorState.closing = false; descriptorState.closeStatus = 0; };
                     var registered = group.register(FileResource { operations.handle = file; });
                     if (registered != 0) {
-                        file.operations.close();
+                        file.descriptorState.close();
                         return TemporaryFileResult { operations.status = registered; operations.path = path; operations.handle = none; };
                     }
                     return TemporaryFileResult { operations.status = 0; operations.path = path; operations.handle = file; };

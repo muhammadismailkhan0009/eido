@@ -1,58 +1,78 @@
 class LogicalMutex implements Mutex {
-    behavior operations {
+    behavior ownership {
         Int owner;
         Bool closed;
-
         function attempt(Int context) returns Int {
             NativeScheduler.operations.acquire();
-            var status = -6;
-            if (self.operations.closed) { set status = -5; }
-            else if (self.operations.owner == context) { set status = -7; }
-            else if (self.operations.owner == 0) {
-                set self.operations.owner = context;
+            var status = - 6;
+            if (self.ownership.closed) {
+                set status = - 5;
+            } else if (self.ownership.owner == context) {
+                set status = - 7;
+            } else if (self.ownership.owner == 0) {
+                set self.ownership.owner = context;
                 set status = 0;
             }
             NativeScheduler.operations.release();
             return status;
         }
-
         function tryLock() returns Bool {
-            return self.operations.attempt(Execution.operations.currentId()) == 0;
+            return self.ownership.attempt(Execution.operations.currentId()) == 0;
         }
-        function lock() returns Int { return self.operations.waitForLock(-1); }
+        function unlockOwner(Int context) {
+            require {
+                self.ownership.owner == context;
+                self.ownership.owner != 0;
+            }
+            set self.ownership.owner = 0;
+            NativeScheduler.operations.notifyChange();
+        }
+        function unlock() {
+            var context = Execution.operations.currentId();
+            NativeScheduler.operations.acquire();
+            self.ownership.unlockOwner(context);
+            NativeScheduler.operations.release();
+        }
+        function close() returns Int {
+            NativeScheduler.operations.acquire();
+            if (self.ownership.owner != 0) {
+                NativeScheduler.operations.release();
+                return - 10;
+            }
+            set self.ownership.closed = true;
+            NativeScheduler.operations.notifyChange();
+            NativeScheduler.operations.release();
+            return 0;
+        }
+    }
+    behavior waiting uses ownership {
+        function lock() returns Int {
+            return self.waiting.waitForLock( - 1);
+        }
         function lockFor(Int timeoutMs) returns Int {
-            if (timeoutMs < 0) { return -7; }
-            return self.operations.waitForLock(timeoutMs);
+            if (timeoutMs < 0) {
+                return - 7;
+            }
+            return self.waiting.waitForLock(timeoutMs);
         }
         function waitForLock(Int timeoutMs) returns Int {
             var started = SyncWait.operations.now();
             var context = Execution.operations.currentId();
             while (true) {
                 var change = NativeScheduler.operations.generation();
-                if (Execution.operations.isCancellationRequested()) { return -2; }
-                var status = self.operations.attempt(context);
-                if (status != -6) { return status; }
+                if (Execution.operations.isCancellationRequested()) {
+                    return - 2;
+                }
+                var status = self.ownership.attempt(context);
+                if (status != - 6) {
+                    return status;
+                }
                 set status = SyncWait.operations.retry(started, timeoutMs, change);
-                if (status != 0) { return status; }
+                if (status != 0) {
+                    return status;
+                }
             }
-            return -7;
-        }
-        function unlockOwner(Int context) {
-            require { self.operations.owner == context; self.operations.owner != 0; }
-            set self.operations.owner = 0; NativeScheduler.operations.notifyChange();
-        }
-        function unlock() {
-            var context = Execution.operations.currentId();
-            NativeScheduler.operations.acquire();
-            self.operations.unlockOwner(context);
-            NativeScheduler.operations.release();
-        }
-        function close() returns Int {
-            NativeScheduler.operations.acquire();
-            if (self.operations.owner != 0) { NativeScheduler.operations.release(); return -10; }
-            set self.operations.closed = true; NativeScheduler.operations.notifyChange();
-            NativeScheduler.operations.release();
-            return 0;
+            return - 7;
         }
     }
 }

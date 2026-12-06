@@ -1,22 +1,22 @@
 class Tasks<T> {
  behavior operations {
   function start(TaskScope scope, TaskBody<T> body, TaskOptions options) returns TaskStartResult<T> {
-   return TaskSubmission<T>.operations.start(scope, body, options, 0, 0);
+   return TaskSubmission<T>.admission.start(scope, body, options, 0, 0);
   }
   function startAfter(TaskScope scope, TaskBody<T> body, TaskOptions options, TaskDependencies dependencies) returns TaskStartResult<T> {
-   return TaskSubmission<T>.operations.startAfter(scope, body, options, dependencies, false);
+   return TaskSubmission<T>.admission.startAfter(scope, body, options, dependencies, false);
   }
   function cpu(ExecutionRuntime runtime, TaskBody<T> body) returns Task<T> {
-   return TaskSubmission<T>.operations.startRuntime(runtime, body, ExecutionPolicy.operations.compute());
+   return TaskSubmission<T>.admission.startRuntime(runtime, body, ExecutionPolicy.operations.compute());
   }
   function io(ExecutionRuntime runtime, TaskBody<T> body) returns Task<T> {
-   return TaskSubmission<T>.operations.startRuntime(runtime, body, ExecutionPolicy.operations.io());
+   return TaskSubmission<T>.admission.startRuntime(runtime, body, ExecutionPolicy.operations.io());
   }
   function blocking(ExecutionRuntime runtime, TaskBody<T> body) returns Task<T> {
-   return TaskSubmission<T>.operations.startRuntime(runtime, body, ExecutionPolicy.operations.blocking());
+   return TaskSubmission<T>.admission.startRuntime(runtime, body, ExecutionPolicy.operations.blocking());
   }
   function dedicated(ExecutionRuntime runtime, TaskBody<T> body) returns Task<T> {
-   return TaskSubmission<T>.operations.startRuntime(runtime, body, ExecutionPolicy.operations.dedicated());
+   return TaskSubmission<T>.admission.startRuntime(runtime, body, ExecutionPolicy.operations.dedicated());
   }
  }
 }

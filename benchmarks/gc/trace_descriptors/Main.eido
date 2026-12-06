@@ -1,0 +1,21 @@
+function main() returns Int {
+    var head = Node { data.a = 0; data.b = 1; data.c = 2; data.d = 3; data.e = 4; data.f = 5; data.g = 6; data.h = 7; links.next = none; };
+    var i = 1;
+    while (i < 30000) {
+        set head = Node { data.a = i; data.b = 1; data.c = 2; data.d = 3; data.e = 4; data.f = 5; data.g = 6; data.h = 7; links.next = ref head; };
+        set i = i + 1;
+    }
+    set i = 0;
+    while (i < 100000) {
+        var trash = Node { data.a = i; data.b = 1; data.c = 2; data.d = 3; data.e = 4; data.f = 5; data.g = 6; data.h = 7; links.next = none; };
+        set i = i + 1;
+    }
+    var cursor = ref head.links.next;
+    var total = 1;
+    var present = true;
+    while (present) {
+        set present = false;
+        if cursor exists { set present = true; set total = total + 1; set cursor = ref cursor.links.next; }
+    }
+    return total;
+}

@@ -7,7 +7,7 @@ import ../types/method_kind
 import ../semantic/symbols/ids
 import statements
 import expressions
-import ../frontend/ast/declarations as astDeclarations
+import ../types/behavior
 
 type
   HirField* = object
@@ -89,7 +89,7 @@ type
     bodySource*: string
 
   HirClass* = object
-    behaviors*: seq[astDeclarations.BehaviorDecl]
+    behaviors*: seq[BehaviorDecl]
     representation*: ValueRepresentation
     compilerPrivate*: bool
     span*: SourceSpan

@@ -8,7 +8,7 @@ class FlowOps<T> {
    return FlowCompleted<T> { operations.outcome = FlowOps<T>.operations.complete(value); };
   }
   function submitIndependent(TaskScope scope, TaskBody<FlowValue<T>> body, Int policy) returns Task<FlowValue<T>> {
-   var started = TaskSubmission<FlowValue<T>>.operations.startIndependentFlow(scope, body, policy);
+   var started = TaskSubmission<FlowValue<T>>.admission.startIndependentFlow(scope, body, policy);
    if started.operations.task exists { return started.operations.task; }
    if (scope.isCancellationRequested()) { FlowScopes.operations.abort(TaskStatus.operations.cancelled(), 0); }
    FlowScopes.operations.abort(started.operations.status, started.operations.status);
@@ -16,7 +16,7 @@ class FlowOps<T> {
   }
   function submit(TaskScope scope, TaskBody<FlowValue<T>> body, Int policy, TaskDependencies dependencies) returns Task<FlowValue<T>> {
    var options = TaskOptions.operations.defaults(); options.operations.setPolicy(policy);
-   var started = TaskSubmission<FlowValue<T>>.operations.startAfter(scope, body, options, dependencies, true);
+   var started = TaskSubmission<FlowValue<T>>.admission.startAfter(scope, body, options, dependencies, true);
    if started.operations.task exists { return started.operations.task; }
    if (scope.isCancellationRequested()) { FlowScopes.operations.abort(TaskStatus.operations.cancelled(), 0); }
    FlowScopes.operations.abort(started.operations.status, started.operations.status);

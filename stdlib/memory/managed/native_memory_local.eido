@@ -1,17 +1,23 @@
 // Internal, generic native TLS, atomic epoch, and raw Storage operations.
 class NativeMemoryLocal {
-    behavior operations {
+    behavior workerSlots {
         native function slot(Int index) returns Int;
         native function setSlot(Int index, Int value);
+    }
+    behavior coordination {
         native function lock();
         native function unlock();
         native function epoch() returns Int;
         native function requested() returns Bool;
         native function charge(Int bytes);
         native function advanceEpoch(Int budget);
+    }
+    behavior memory {
         native function countAt(Int address) returns Int;
         native function addAt(Int address, Int delta);
         native function zeroBytes(Int address, Int bytes);
+    }
+    behavior invariants {
         native function pushInvariant(Int identity);
         native function popInvariant(Int identity);
         native function hasInvariant(Int identity) returns Bool;

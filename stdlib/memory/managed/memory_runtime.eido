@@ -2,49 +2,61 @@
 // Compiler-generated code reports semantic memory facts here; the selected
 // Eido implementation decides how those facts drive allocation and lifetime.
 class MemoryRuntime {
-    behavior operations {
+    behavior bindings {
         function memoryValueEnter(Int identity) returns Int {
-            return MemoryValueRegistry.operations.enter(identity);
+            return MemoryValueRegistry.bindings.enter(identity);
         }
         function memoryAddressEnter(Int address) returns Int {
-            return MemoryValueRegistry.operations.enterAddress(address);
-        }
-        function memoryCollectionRequested() returns Bool {
-            return NativeMemoryLocal.operations.requested();
+            return MemoryValueRegistry.bindings.enterAddress(address);
         }
         function memoryValueUpdate(Int valueId, Int identity) {
-            MemoryValueRegistry.operations.update(valueId, identity);
+            MemoryValueRegistry.bindings.update(valueId, identity);
         }
         function memoryValueLeave(Int valueId) {
-            MemoryValueRegistry.operations.leave(valueId);
+            MemoryValueRegistry.bindings.leave(valueId);
         }
-
+    }
+    behavior metadata {
         function memoryTypeRegister(Int typeId, Int fieldCount) {
-            MemoryTypeRegistry.operations.registerType(typeId, fieldCount);
+            MemoryTypeRegistry.descriptors.registerType(typeId, fieldCount);
         }
-        function memoryTypeSetField(
-            Int typeId,
-            Int index,
-            Int offset,
-            Bool containsIdentity
-        ) {
-            MemoryTypeRegistry.operations.setField(typeId, index, offset, containsIdentity);
+        function memoryTypeSetField(Int typeId, Int index, Int offset, Bool containsIdentity) {
+            MemoryTypeRegistry.descriptors.setField(typeId, index, offset, containsIdentity);
         }
-
+    }
+    behavior allocation {
         function memoryObjectAllocate(Int payloadSize, Int payloadAlignment, Int typeId) returns Int {
             return ManagedGcRuntime.allocation.allocate(payloadSize, payloadAlignment, typeId);
         }
-
-        function memoryTemporaryEnter() { ManagedGcRuntime.contexts.temporaryEnter(); }
-        function memoryTemporaryLeave() { ManagedGcRuntime.contexts.temporaryLeave(); }
-        function memoryExecutionBoundary() { ManagedGcRuntime.collection.executionBoundary(); }
-
-        function memoryObjectInvariantEnter(Int identity) { ManagedGcRuntime.contexts.invariantEnter(identity); }
-        function memoryObjectInvariantLeave(Int identity) { ManagedGcRuntime.contexts.invariantLeave(identity); }
+    }
+    behavior temporaries {
+        function memoryTemporaryEnter() {
+            ManagedGcRuntime.contexts.temporaryEnter();
+        }
+        function memoryTemporaryLeave() {
+            ManagedGcRuntime.contexts.temporaryLeave();
+        }
+    }
+    behavior collection {
+        function memoryCollectionRequested() returns Bool {
+            return NativeMemoryLocal.coordination.requested();
+        }
+        function memoryExecutionBoundary() {
+            ManagedGcRuntime.collection.executionBoundary();
+        }
+        function memoryShutdown() {
+            ManagedGcRuntime.collection.shutdown();
+        }
+    }
+    behavior invariants {
+        function memoryObjectInvariantEnter(Int identity) {
+            ManagedGcRuntime.contexts.invariantEnter(identity);
+        }
+        function memoryObjectInvariantLeave(Int identity) {
+            ManagedGcRuntime.contexts.invariantLeave(identity);
+        }
         function memoryObjectInvariantClear(Int identity) returns Bool {
             return ManagedGcRuntime.contexts.invariantClear(identity);
         }
-
-        function memoryShutdown() { ManagedGcRuntime.collection.shutdown(); }
     }
 }

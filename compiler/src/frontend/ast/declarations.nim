@@ -2,6 +2,8 @@
 ## Functions are reused as the source shape of class-owned methods.
 
 import ../../source/span
+import ../../types/behavior
+export behavior
 import type_references
 export type_references
 import statements
@@ -12,11 +14,6 @@ type
     span*: SourceSpan
     name*: string
     typeRef*: TypeRef
-
-  BehaviorDecl* = object
-    span*: SourceSpan
-    name*: string
-    uses*: seq[string]
 
   FieldDecl* = object
     behaviorName*: string

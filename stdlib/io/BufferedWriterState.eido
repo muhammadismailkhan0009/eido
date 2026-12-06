@@ -1,42 +1,83 @@
 import eido.stdlib.storage.Storage;
+
 class BufferedWriterState implements BufferedWriter, Writer {
-    behavior operations {
+    behavior buffering uses lifecycle {
         Writer destination;
         ByteBuffer buffer;
-        Bool closed;
-        Int closeStatus;
-        function writer() returns Writer { return self; }
+        function writer() returns Writer {
+            return self;
+        }
         function flush() returns Int {
-            if (self.operations.closed) { return IoStatus.operations.closed(); }
-            if (self.operations.buffer.length() == 0) { return 0; }
-            var sent = self.operations.buffer.writeTo(self.operations.destination);
-            var consumed = self.operations.buffer.consume(sent.operations.bytesTransferred);
-            if (consumed != 0) { return consumed; }
+            if (self.lifecycle.closed) {
+                return IoStatus.operations.closed();
+            }
+            if (self.buffering.buffer.length() == 0) {
+                return 0;
+            }
+            var sent = self.buffering.buffer.writeTo(self.buffering.destination);
+            var consumed = self.buffering.buffer.consume(sent.operations.bytesTransferred);
+            if (consumed != 0) {
+                return consumed;
+            }
             return sent.operations.status;
         }
         function write(Storage<Byte> source) returns IoResult {
-            if (self.operations.closed) { return IoResult { operations.status = IoStatus.operations.closed(); operations.bytesTransferred = 0; }; }
-            if (Storage<Byte>.memory.strideBytes(source) != 1) { return IoResult { operations.status = IoStatus.operations.invalidBuffer(); operations.bytesTransferred = 0; }; }
+            if (self.lifecycle.closed) {
+                return IoResult {
+                    operations.status = IoStatus.operations.closed();
+                    operations.bytesTransferred = 0;
+                };
+            }
+            if (Storage<Byte>.memory.strideBytes(source) != 1) {
+                return IoResult {
+                    operations.status = IoStatus.operations.invalidBuffer();
+                    operations.bytesTransferred = 0;
+                };
+            }
             var requested = Storage<Byte>.memory.capacity(source);
-            if (requested == 0) { return IoResult { operations.status = 0; operations.bytesTransferred = 0; }; }
-            if (self.operations.buffer.length() == self.operations.buffer.capacity()) {
-                var status = self.operations.flush();
-                if (status != 0) { return IoResult { operations.status = status; operations.bytesTransferred = 0; }; }
+            if (requested == 0) {
+                return IoResult {
+                    operations.status = 0;
+                    operations.bytesTransferred = 0;
+                };
+            }
+            if (self.buffering.buffer.length() == self.buffering.buffer.capacity()) {
+                var status = self.buffering.flush();
+                if (status != 0) {
+                    return IoResult {
+                        operations.status = status;
+                        operations.bytesTransferred = 0;
+                    };
+                }
             }
             var amount = requested + 0;
-            var available = self.operations.buffer.capacity() - self.operations.buffer.length();
-            if (amount > available) { set amount = available; }
-            return self.operations.buffer.writeAt(self.operations.buffer.length(), Storage<Byte>.memory.slice(source, 0, amount));
+            var available = self.buffering.buffer.capacity() - self.buffering.buffer.length();
+            if (amount > available) {
+                set amount = available;
+            }
+            return self.buffering.buffer.writeAt(self.buffering.buffer.length(), Storage<Byte>.memory.slice(source, 0, amount));
         }
+    }
+    behavior lifecycle uses buffering {
+        Bool closed;
+        Int closeStatus;
         function close() returns Int {
-            if (self.operations.closed) { return self.operations.closeStatus; }
-            var status = self.operations.flush();
-            if (status == IoStatus.operations.busy()) { return status; }
-            var released = self.operations.buffer.close();
-            if (released == IoStatus.operations.busy()) { return released; }
-            if (status == 0) { set status = released; }
-            set self.operations.closeStatus = status;
-            set self.operations.closed = true;
+            if (self.lifecycle.closed) {
+                return self.lifecycle.closeStatus;
+            }
+            var status = self.buffering.flush();
+            if (status == IoStatus.operations.busy()) {
+                return status;
+            }
+            var released = self.buffering.buffer.close();
+            if (released == IoStatus.operations.busy()) {
+                return released;
+            }
+            if (status == 0) {
+                set status = released;
+            }
+            set self.lifecycle.closeStatus = status;
+            set self.lifecycle.closed = true;
             return status;
         }
     }

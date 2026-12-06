@@ -1,0 +1,7 @@
+class Node {
+    behavior data {
+        Int a; Int b; Int c; Int d;
+        Int e; Int f; Int g; Int h;
+    }
+    behavior links { Node? next; }
+}

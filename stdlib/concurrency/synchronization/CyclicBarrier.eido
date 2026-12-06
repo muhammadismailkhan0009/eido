@@ -1,28 +1,50 @@
 class CyclicBarrier implements Barrier {
-    behavior operations {
+    behavior round {
         Int participants;
         Int arrived;
         Int departing;
         Bool released;
         Bool broken;
         Bool closed;
-
-        function arriveAndWait() returns Int { return self.operations.awaitRound(-1); }
-        function arriveAndWaitFor(Int timeoutMs) returns Int {
-            if (timeoutMs < 0) { return -7; }
-            return self.operations.awaitRound(timeoutMs);
-        }
         function depart() returns Int {
-            require { self.operations.released; self.operations.departing > 0; }
+            require {
+                self.round.released;
+                self.round.departing > 0;
+            }
             var status = 0;
-            if (self.operations.broken) { set status = -8; }
-            set self.operations.departing = self.operations.departing - 1;
-            if (self.operations.departing == 0) {
-                set self.operations.arrived = 0;
-                set self.operations.released = false; NativeScheduler.operations.notifyChange();
-                set self.operations.broken = false;
+            if (self.round.broken) {
+                set status = - 8;
+            }
+            set self.round.departing = self.round.departing - 1;
+            if (self.round.departing == 0) {
+                set self.round.arrived = 0;
+                set self.round.released = false;
+                NativeScheduler.operations.notifyChange();
+                set self.round.broken = false;
             }
             return status;
+        }
+        function close() returns Int {
+            NativeScheduler.operations.acquire();
+            if (self.round.arrived != 0) {
+                NativeScheduler.operations.release();
+                return - 10;
+            }
+            set self.round.closed = true;
+            NativeScheduler.operations.notifyChange();
+            NativeScheduler.operations.release();
+            return 0;
+        }
+    }
+    behavior waiting uses round {
+        function arriveAndWait() returns Int {
+            return self.waiting.awaitRound( - 1);
+        }
+        function arriveAndWaitFor(Int timeoutMs) returns Int {
+            if (timeoutMs < 0) {
+                return - 7;
+            }
+            return self.waiting.awaitRound(timeoutMs);
         }
         function awaitRound(Int timeoutMs) returns Int {
             var started = SyncWait.operations.now();
@@ -30,28 +52,36 @@ class CyclicBarrier implements Barrier {
             // A new round cannot overwrite the old outcome while participants remain.
             while (not admitted) {
                 var change = NativeScheduler.operations.generation();
-                if (Execution.operations.isCancellationRequested()) { return -2; }
+                if (Execution.operations.isCancellationRequested()) {
+                    return - 2;
+                }
                 NativeScheduler.operations.acquire();
-                if (self.operations.closed) { NativeScheduler.operations.release(); return -5; }
-                if (not self.operations.released) {
-                    set self.operations.arrived = self.operations.arrived + 1;
+                if (self.round.closed) {
+                    NativeScheduler.operations.release();
+                    return - 5;
+                }
+                if (not self.round.released) {
+                    set self.round.arrived = self.round.arrived + 1;
                     set admitted = true;
-                    if (self.operations.arrived == self.operations.participants) {
-                        set self.operations.released = true; NativeScheduler.operations.notifyChange();
-                        set self.operations.departing = self.operations.arrived;
+                    if (self.round.arrived == self.round.participants) {
+                        set self.round.released = true;
+                        NativeScheduler.operations.notifyChange();
+                        set self.round.departing = self.round.arrived;
                     }
                 }
                 NativeScheduler.operations.release();
                 if (not admitted) {
                     var retry = SyncWait.operations.retry(started, timeoutMs, change);
-                    if (retry != 0) { return retry; }
+                    if (retry != 0) {
+                        return retry;
+                    }
                 }
             }
             while (true) {
                 var change = NativeScheduler.operations.generation();
                 NativeScheduler.operations.acquire();
-                if (self.operations.released) {
-                    var outcome = self.operations.depart();
+                if (self.round.released) {
+                    var outcome = self.round.depart();
                     NativeScheduler.operations.release();
                     return outcome;
                 }
@@ -59,27 +89,21 @@ class CyclicBarrier implements Barrier {
                 var retry = SyncWait.operations.retry(started, timeoutMs, change);
                 if (retry != 0) {
                     NativeScheduler.operations.acquire();
-                    if (self.operations.released) {
-                        var outcome = self.operations.depart();
+                    if (self.round.released) {
+                        var outcome = self.round.depart();
                         NativeScheduler.operations.release();
                         return outcome;
                     }
-                    set self.operations.released = true; NativeScheduler.operations.notifyChange();
-                    set self.operations.broken = true;
-                    set self.operations.departing = self.operations.arrived;
-                    self.operations.depart();
+                    set self.round.released = true;
+                    NativeScheduler.operations.notifyChange();
+                    set self.round.broken = true;
+                    set self.round.departing = self.round.arrived;
+                    self.round.depart();
                     NativeScheduler.operations.release();
                     return retry;
                 }
             }
-            return -7;
-        }
-        function close() returns Int {
-            NativeScheduler.operations.acquire();
-            if (self.operations.arrived != 0) { NativeScheduler.operations.release(); return -10; }
-            set self.operations.closed = true; NativeScheduler.operations.notifyChange();
-            NativeScheduler.operations.release();
-            return 0;
+            return - 7;
         }
     }
 }

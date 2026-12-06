@@ -2,7 +2,7 @@ class Maps<A, B> {
  behavior operations {
   function map(TaskScope scope, Task<A> source, Mapper<A, B> mapper, TaskOptions options) returns TaskStartResult<B> {
    var body = MapTask<A, B> { operations.source = source; operations.mapper = mapper; };
-   return TaskSubmission<B>.operations.start(scope, body, options, source.id(), 0);
+   return TaskSubmission<B>.admission.start(scope, body, options, source.id(), 0);
   }
  }
 }

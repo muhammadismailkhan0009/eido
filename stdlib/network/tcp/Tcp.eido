@@ -21,7 +21,7 @@ class Tcp {
             }
             var handle = NativeSockets.operations.listen(address.operations.host, address.operations.port, options.operations.backlog);
             if (handle < 0) { return TcpListenerResult.operations.failed(handle); }
-            return OsTcpListener.operations.open(handle, options);
+            return OsTcpListener.transport.open(handle, options);
         }
     }
 }

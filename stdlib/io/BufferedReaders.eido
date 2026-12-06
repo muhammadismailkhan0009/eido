@@ -7,7 +7,7 @@ class BufferedReaders {
             if (capacity <= 0) { return BufferedReaderResult { operations.status = IoStatus.operations.invalidBuffer(); operations.reader = none; }; }
             var allocated = ByteBuffers.operations.create(group, capacity);
             if allocated.operations.buffer exists {
-                return BufferedReaderResult { operations.status = 0; operations.reader = BufferedReaderState { operations.source = source; operations.buffer = allocated.operations.buffer; operations.cursor = 0; operations.pending = 0; }; };
+                return BufferedReaderResult { operations.status = 0; operations.reader = BufferedReaderState { buffering.source = source; buffering.buffer = allocated.operations.buffer; buffering.cursor = 0; buffering.pending = 0; }; };
             }
             return BufferedReaderResult { operations.status = allocated.operations.status; operations.reader = none; };
         }

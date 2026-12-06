@@ -3,6 +3,7 @@ import std/sets
 import ../../diagnostics/errors
 import ../../frontend/ast/declarations
 
+## Checks unique behavior declarations, valid direct dependencies and member membership.
 proc validateBehaviorShape*(source: ClassDecl) =
   var behaviorNames = initHashSet[string]()
   for behavior in source.behaviors:

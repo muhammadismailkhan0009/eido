@@ -11,7 +11,7 @@ class FlowScopes {
    var running = true;
    while (running) {
     NativeScheduler.operations.acquire();
-    var current = ScopeRegistry.operations.current(Execution.operations.currentId());
+    var current = ScopeRegistry.registry.current(Execution.operations.currentId());
     NativeScheduler.operations.release();
     set running = false;
     if current exists {
@@ -48,23 +48,23 @@ class FlowScopes {
   }
   function open(ExecutionRuntime runtime, ScopeOptions options) returns FlowScopeStart {
    if (options.operations.maxChildren < 1) { return FlowScopeStart { operations.status = TaskStatus.operations.invalid(); operations.scope = none; }; }
-   var state = RuntimeRegistry.operations.find(runtime);
+   var state = RuntimeRegistry.registry.find(runtime);
    if state exists {
     NativeScheduler.operations.acquire();
     if (state.lifecycle.closing) { NativeScheduler.operations.release(); return FlowScopeStart { operations.status = TaskStatus.operations.closed(); operations.scope = none; }; }
     var owner = Execution.operations.currentId();
-    var parent = ScopeRegistry.operations.current(owner);
+    var parent = ScopeRegistry.registry.current(owner);
     var parentTask = ScopeLink.operations.noTask();
-    var execution = ExecutionRegistry.operations.find(owner);
+    var execution = ExecutionRegistry.registry.find(owner);
     if execution exists {
      set parentTask = execution.operations.item;
      var hasParent = false; if parent exists { set hasParent = true; }
      if (not hasParent) { set parent = ref execution.operations.scope; }
     }
-    var scope = ScopeState { operations.identity = RuntimeRegistry.operations.nextId(); operations.owner = owner; operations.runtime = ref state; operations.active = 0;
-     operations.limit = options.operations.maxChildren; operations.cancelled = false; operations.closing = false; operations.failed = false; operations.failure = 0; operations.parent = ref parent; operations.parentTask = parentTask; operations.tasks = none; };
-    var link = ScopeLink { operations.state = ref scope; operations.next = ref ScopeRegistry.operations.head; };
-    set ScopeRegistry.operations.head = ref link; state.lifecycle.putScopes(state.lifecycle.scopes + 1);
+    var scope = ScopeState { identityState.identity = RuntimeRegistry.identities.nextId(); identityState.owner = owner; identityState.runtime = ref state; admission.active = 0;
+     admission.limit = options.operations.maxChildren; lifecycle.cancelled = false; lifecycle.closing = false; lifecycle.failed = false; lifecycle.failure = 0; ancestry.parent = ref parent; ancestry.parentTask = parentTask; dependencies.tasks = none; };
+    var link = ScopeLink { operations.state = ref scope; operations.next = ref ScopeRegistry.registry.head; };
+    set ScopeRegistry.registry.head = ref link; state.lifecycle.putScopes(state.lifecycle.scopes + 1);
     NativeScheduler.operations.release();
     return FlowScopeStart { operations.status = 0; operations.scope = scope; };
    }
@@ -77,27 +77,27 @@ class FlowScopes {
    var identity = handle.id();
    NativeScheduler.operations.acquire();
    var owner = Execution.operations.currentId();
-   var scope = ScopeRegistry.operations.current(owner);
+   var scope = ScopeRegistry.registry.current(owner);
    if scope exists {
-    if (scope.operations.identity != identity or scope.operations.closing) {
+    if (scope.identityState.identity != identity or scope.lifecycle.closing) {
      NativeScheduler.operations.release(); return TaskResults<Bool>.operations.failed(TaskStatus.operations.invalid());
     }
-    var state = ref scope.operations.runtime;
-    scope.operations.putClosing(true);
-    if (status == -1 and not scope.operations.failed) { scope.operations.putFailure(errorCode); }
-    if (status != 0) { scope.operations.putCancelled(true); }
+    var state = ref scope.identityState.runtime;
+    scope.lifecycle.putClosing(true);
+    if (status == -1 and not scope.lifecycle.failed) { scope.lifecycle.putFailure(errorCode); }
+    if (status != 0) { scope.lifecycle.putCancelled(true); }
     NativeScheduler.operations.release();
     while (true) {
      var observed = NativeScheduler.operations.generation();
-     if (scope.operations.activeTasks() == 0) { break; }
+     if (scope.admission.activeTasks() == 0) { break; }
      NativeScheduler.operations.waitChange(observed, -1);
     }
     NativeScheduler.operations.acquire();
-    scope.operations.clearTasks();
-    ScopeRegistry.operations.remove(scope.operations.identity); state.lifecycle.putScopes(state.lifecycle.scopes - 1);
-    var failed = scope.operations.failed;
-    var cancelled = scope.operations.cancellation();
-    var error = scope.operations.failure;
+    scope.dependencies.clearTasks();
+    ScopeRegistry.registry.remove(scope.identityState.identity); state.lifecycle.putScopes(state.lifecycle.scopes - 1);
+    var failed = scope.lifecycle.failed;
+    var cancelled = scope.lifecycle.cancellation();
+    var error = scope.lifecycle.failure;
     NativeScheduler.operations.release();
     if (failed) { return TaskResults<Bool>.operations.failed(error); }
     if (cancelled) { return TaskResults<Bool>.operations.cancelled(); }

@@ -1,33 +1,46 @@
 // Builder of scope-local completion dependencies. IDs are checked at submission.
 class TaskDependencySetState implements TaskDependencies {
- behavior operations {
-  TaskDependencyId? head;
-  Int count;
-  function first() returns TaskDependencyCursor? {
-   if self.operations.head exists { return self.operations.head; }
-   return none;
-  }
-  // Internal flow lowering can also pass a completed replacement (ID zero).
-  function addIfPending(Int identity) returns Int {
-   if (identity == 0) { return self.operations.count - self.operations.count; }
-   return self.operations.add(identity);
-  }
-  function add(Int identity) returns Int {
-   if (identity <= 0) { return TaskStatus.operations.invalid(); }
-   var node = ref self.operations.head;
-   while (true) {
-    var present = false;
-    if node exists {
-     set present = true;
-     if (node.operations.identity == identity) { return 0; }
-     set node = ref node.operations.next;
+    behavior dependencies {
+        TaskDependencyId?head;
+        Int count;
+        function first() returns TaskDependencyCursor? {
+            if self.dependencies.head exists {
+                return self.dependencies.head;
+            }
+            return none;
+        }
+        // Internal flow lowering can also pass a completed replacement (ID zero).
+        function addIfPending(Int identity) returns Int {
+            if (identity == 0) {
+                return self.dependencies.count - self.dependencies.count;
+            }
+            return self.dependencies.add(identity);
+        }
+        function add(Int identity) returns Int {
+            if (identity <= 0) {
+                return TaskStatus.operations.invalid();
+            }
+            var node = ref self.dependencies.head;
+            while (true) {
+                var present = false;
+                if node exists {
+                    set present = true;
+                    if (node.operations.identity == identity) {
+                        return 0;
+                    }
+                    set node = ref node.operations.next;
+                }
+                if (not present) {
+                    break;
+                }
+            }
+            var entry = TaskDependencyId {
+                operations.identity = identity;
+                operations.next = ref self.dependencies.head;
+            };
+            set self.dependencies.head = ref entry;
+            set self.dependencies.count = self.dependencies.count + 1;
+            return 0;
+        }
     }
-    if (not present) { break; }
-   }
-   var entry = TaskDependencyId { operations.identity = identity; operations.next = ref self.operations.head; };
-   set self.operations.head = ref entry;
-   set self.operations.count = self.operations.count + 1;
-   return 0;
-  }
- }
 }

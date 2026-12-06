@@ -176,7 +176,7 @@ require explicit trust and are not sandboxed. See
 
 ### Classes and object semantics
 
-- Nominal classes with fields and methods.
+- Nominal classes with mandatory [behavior compartments](docs/features/behaviors.md), explicit `uses` dependencies and behavior-qualified concrete members.
 - Named-field construction.
 - Explicit `self` receiver semantics.
 - Static/type-associated methods inferred when `self` is not required; no `static` keyword.
@@ -231,7 +231,7 @@ Implemented contract semantics include:
 - `require` for legal invocation state.
 - `ensure` for the complete observable successful post-state, including zero-result methods.
 - Contextual `result` inside value-returning `ensure` blocks.
-- Continuously enforced class invariants: construction, method entry/normal exit, and immediately after `set self.field = ...`.
+- Continuously enforced class invariants: construction, method entry/normal exit, and immediately after `set self.behaviorName.field = ...`.
 - Compiler-inferred contract safety for calls used inside contracts; no source-level `pure` keyword.
 - Interface `require`/`ensure` propagation into concrete implementations with separate provenance from implementation-declared contracts.
 
@@ -269,7 +269,10 @@ Console.writeLine(value)
 Console.errorLine(value)
 Storage<T>
 Array<T>
-Arrays<T>.create(length)
+Arrays<T>.operations.create(length)
+Map<K,V>
+Maps<K,V>.operations.create() (explicit collections.Maps import)
+HashMaps<K,V>.operations.withPolicy(expectedEntries, hash, equality)
 ```
 
 The public Eido source does not reference Nim symbols. Backend-specific support remains an implementation detail of the current Nim backend.
@@ -334,7 +337,7 @@ The v0 syntax/core surface is now frozen for application dogfooding. The followi
 - static interface-contract compatibility reasoning;
 - source-level contract failure diagnostics without generated Nim stack frames;
 - a finalized constructor/initialization model;
-- the broader collection family (dynamic lists, maps, sets) and `for-each` iteration; fixed-size `Array<T>` is implemented;
+- the broader collection family (dynamic lists, sets, managed-reference maps) and `for-each` iteration; fixed-size `Array<T>` and flat `Map<K,V>` are implemented;
 - enums and constants;
 - a larger String/collection standard library;
 - finalized class/interface equality semantics;

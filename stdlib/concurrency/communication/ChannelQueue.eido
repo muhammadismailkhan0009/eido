@@ -1,49 +1,61 @@
 // All operations require the scheduler lock. Optional interface identities
 // retain queued payloads in the managed object graph.
 class ChannelQueue<T> {
-    behavior operations {
-        ChannelEntry<T>? head;
-        ChannelEntry<T>? tail;
+    behavior queue {
+        ChannelEntry<T>?head;
+        ChannelEntry<T>?tail;
         Int entries;
-
         function push(ChannelEntry<T> node) {
             node.link(none);
-            var last = self.operations.tail;
-            if (self.operations.entries == 0) { set self.operations.head = node; }
-            else { if last exists { last.link(node); } }
-            set self.operations.tail = node;
-            set self.operations.entries = self.operations.entries + 1;
+            var last = self.queue.tail;
+            if (self.queue.entries == 0) {
+                set self.queue.head = node;
+            } else {
+                if last exists {
+                    last.link(node);
+                }
+            }
+            set self.queue.tail = node;
+            set self.queue.entries = self.queue.entries + 1;
         }
-
         function pop() returns ChannelEntry<T>? {
-            var first = self.operations.head;
+            var first = self.queue.head;
             if first exists {
-                set self.operations.head = first.next();
-                set self.operations.entries = self.operations.entries - 1;
-                if (self.operations.entries == 0) { set self.operations.tail = none; }
+                set self.queue.head = first.next();
+                set self.queue.entries = self.queue.entries - 1;
+                if (self.queue.entries == 0) {
+                    set self.queue.tail = none;
+                }
                 first.link(none);
                 return first;
             }
             return none;
         }
-
         function remove(Int ticket) returns Bool {
-            var current = self.operations.head;
-            var previous = self.operations.tail;
+            var current = self.queue.head;
+            var previous = self.queue.tail;
             set previous = none;
             var scanning = true;
             while (scanning) {
                 if current exists {
                     var successor = current.next();
                     if (current.ticket() == ticket) {
-                        if (ChannelQueue<T>.operations.isAbsent(previous)) { set self.operations.head = successor; }
-                        else { if previous exists { previous.link(successor); } }
-                        set self.operations.entries = self.operations.entries - 1;
-                        if (self.operations.entries == 0) { set self.operations.tail = none; }
-                        else {
+                        if (ChannelQueue<T>.queue.isAbsent(previous)) {
+                            set self.queue.head = successor;
+                        } else {
+                            if previous exists {
+                                previous.link(successor);
+                            }
+                        }
+                        set self.queue.entries = self.queue.entries - 1;
+                        if (self.queue.entries == 0) {
+                            set self.queue.tail = none;
+                        } else {
                             // No else on an optional proof block: the helper checks
                             // presence by returning a primitive Bool.
-                            if (ChannelQueue<T>.operations.isAbsent(successor)) { set self.operations.tail = previous; }
+                            if (ChannelQueue<T>.queue.isAbsent(successor)) {
+                                set self.queue.tail = previous;
+                            }
                         }
                         current.link(none);
                         return true;
@@ -51,20 +63,24 @@ class ChannelQueue<T> {
                     set previous = current;
                     set current = successor;
                 }
-                if (ChannelQueue<T>.operations.isAbsent(current)) { set scanning = false; }
+                if (ChannelQueue<T>.queue.isAbsent(current)) {
+                    set scanning = false;
+                }
             }
             return false;
         }
-
-        function isAbsent(ChannelEntry<T>? node) returns Bool {
-            if node exists { return false; }
+        function isAbsent(ChannelEntry<T>?node) returns Bool {
+            if node exists {
+                return false;
+            }
             return true;
         }
-
         function failAll(Int status) {
-            while (self.operations.entries > 0) {
-                var first = self.operations.pop();
-                if first exists { first.finish(status); }
+            while (self.queue.entries > 0) {
+                var first = self.queue.pop();
+                if first exists {
+                    first.finish(status);
+                }
             }
         }
     }

@@ -5,12 +5,12 @@ eido.stdlib
 ├── process                  Process
 ├── io                       Console
 ├── storage                  Storage<T>
-├── collections              Array<T>, Arrays<T>
+├── collections              Array<T>, Arrays<T>, Map<K,V>, Maps<K,V>, HashMaps<K,V>
 └── memory                   memory-policy namespace
     └── managed              selectable default tracing GC
 ```
 
-The umbrella re-exports ordinary public roots from these children. Stateful collection implementations remain internal: `Array<T>` is an exported interface, while `Arrays<T>` is the exported static factory and the backing `StorageArray<T>` class stays module-internal.
+The umbrella re-exports ordinary public roots from these children. Internal stateful classes use responsibility-based behaviors; cohesive public factories, result records and primitive façades retain their qualifiers. See [SDK behavior organization](../docs/features/sdk-behavior-organization.md). Stateful collection implementations remain internal: `Array<T>` is an exported interface, while `Arrays<T>` is the exported static factory and the backing `StorageArray<T>` class stays module-internal. Maps use the exported Map and MapCursor contracts, default Maps and explicit HashMaps factories; their state classes are internal. See docs/features/collections.md.
 
 `Storage<T>` is ordinary SDK Eido layered over compiler/backend raw `Storage<Byte>` and private representation bridges. It is the physical dynamic-memory substrate used by collections, language runtimes, and memory-policy runtimes. `memory.managed` is the SDK default policy selected by `--memory=gc`; It is the only bundled automatic policy. Custom project modules declaring `policySources` use the same compiler path.
 

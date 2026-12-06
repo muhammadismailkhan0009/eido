@@ -1,56 +1,61 @@
 class OwnedResourceGroup implements ResourceGroup {
-    behavior operations {
-        ResourceEntry? head;
+    behavior registry {
+        ResourceEntry?head;
         Bool closing;
         Bool draining;
         Int failure;
-
         function register(Resource resource) returns Int {
             NativeResources.operations.acquire();
-            if (self.operations.closing) {
+            if (self.registry.closing) {
                 NativeResources.operations.release();
-                return -3;
+                return - 3;
             }
-            var entry = ResourceEntry { operations.resource = resource; operations.next = ref self.operations.head; };
-            set self.operations.head = ref entry;
+            var entry = ResourceEntry {
+                operations.resource = resource;
+                operations.next = ref self.registry.head;
+            };
+            set self.registry.head = ref entry;
             NativeResources.operations.release();
             return 0;
         }
-
+    }
+    behavior cleanup uses registry {
         /// Never invoke resource implementations while the state lock is held.
         function close() returns Int {
             NativeResources.operations.acquire();
-            set self.operations.closing = true;
-            if (self.operations.draining) {
+            set self.registry.closing = true;
+            if (self.registry.draining) {
                 NativeResources.operations.release();
-                return -18;
+                return - 18;
             }
-            set self.operations.draining = true;
+            set self.registry.draining = true;
             NativeResources.operations.release();
             while (true) {
                 NativeResources.operations.acquire();
-                var entry = ref self.operations.head;
+                var entry = ref self.registry.head;
                 NativeResources.operations.release();
                 if entry exists {
                     var status = entry.operations.resource.close();
                     NativeResources.operations.acquire();
-                    if (status == -18) {
-                        set self.operations.draining = false;
+                    if (status == - 18) {
+                        set self.registry.draining = false;
                         NativeResources.operations.release();
                         return status;
                     }
-                    if (status != 0 and self.operations.failure == 0) { set self.operations.failure = status; }
-                    set self.operations.head = ref entry.operations.next;
+                    if (status != 0 and self.registry.failure == 0) {
+                        set self.registry.failure = status;
+                    }
+                    set self.registry.head = ref entry.operations.next;
                     NativeResources.operations.release();
                     continue;
                 }
                 NativeResources.operations.acquire();
-                var outcome = self.operations.failure + 0;
-                set self.operations.draining = false;
+                var outcome = self.registry.failure + 0;
+                set self.registry.draining = false;
                 NativeResources.operations.release();
                 return outcome;
             }
-            return -16;
+            return - 16;
         }
     }
 }

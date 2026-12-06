@@ -1,100 +1,247 @@
 class TaskSubmission<T> {
- behavior operations {
-  function start(TaskScope scope, TaskBody<T> body, TaskOptions options, Int first, Int second) returns TaskStartResult<T> {
-   NativeScheduler.operations.acquire();
-   var state = ScopeRegistry.operations.find(scope.id());
-   if state exists {
-    if (state.operations.closing or state.operations.cancellation()) { NativeScheduler.operations.release();
-     return TaskStartResult<T> { operations.status = -5; operations.task = none; }; }
-    if (state.operations.owner != Execution.operations.currentId()) { NativeScheduler.operations.release();
-     return TaskStartResult<T> { operations.status = -7; operations.task = none; }; }
-    if (state.operations.active >= state.operations.limit) { NativeScheduler.operations.release();
-     return TaskStartResult<T> { operations.status = -4; operations.task = none; }; }
-    var a = state.operations.findTask(first); var b = state.operations.findTask(second);
-    if (first != 0) {
-     var foundA = false; if a exists { set foundA = true; }
-     if (not foundA) { NativeScheduler.operations.release(); return TaskStartResult<T> { operations.status = -7; operations.task = none; }; }
+    behavior admission uses publication {
+        function start(TaskScope scope, TaskBody<T> body, TaskOptions options, Int first, Int second) returns TaskStartResult<T> {
+            NativeScheduler.operations.acquire();
+            var state = ScopeRegistry.registry.find(scope.id());
+            if state exists {
+                if (state.lifecycle.closing or state.lifecycle.cancellation()) {
+                    NativeScheduler.operations.release();
+                    return TaskStartResult<T> {
+                        operations.status = - 5;
+                        operations.task = none;
+                    };
+                }
+                if (state.identityState.owner != Execution.operations.currentId()) {
+                    NativeScheduler.operations.release();
+                    return TaskStartResult<T> {
+                        operations.status = - 7;
+                        operations.task = none;
+                    };
+                }
+                if (state.admission.active >= state.admission.limit) {
+                    NativeScheduler.operations.release();
+                    return TaskStartResult<T> {
+                        operations.status = - 4;
+                        operations.task = none;
+                    };
+                }
+                var a = state.dependencies.findTask(first);
+                var b = state.dependencies.findTask(second);
+                if (first != 0) {
+                    var foundA = false;
+                    if a exists {
+                        set foundA = true;
+                    }
+                    if (not foundA) {
+                        NativeScheduler.operations.release();
+                        return TaskStartResult<T> {
+                            operations.status = - 7;
+                            operations.task = none;
+                        };
+                    }
+                }
+                if (second != 0) {
+                    var foundB = false;
+                    if b exists {
+                        set foundB = true;
+                    }
+                    if (not foundB) {
+                        NativeScheduler.operations.release();
+                        return TaskStartResult<T> {
+                            operations.status = - 7;
+                            operations.task = none;
+                        };
+                    }
+                }
+                return TaskSubmission<T>.publication.publish(state, body, options.operations.policy, a, b, none, false);
+            }
+            NativeScheduler.operations.release();
+            return TaskStartResult<T> {
+                operations.status = - 5;
+                operations.task = none;
+            };
+        }
+        function startIndependentFlow(TaskScope scope, TaskBody<T> body, Int policy) returns TaskStartResult<T> {
+            NativeScheduler.operations.acquire();
+            var state = ScopeRegistry.registry.find(scope.id());
+            if state exists {
+                if (state.lifecycle.closing or state.lifecycle.cancellation()) {
+                    NativeScheduler.operations.release();
+                    return TaskStartResult<T> {
+                        operations.status = TaskStatus.operations.closed();
+                        operations.task = none;
+                    };
+                }
+                if (state.identityState.owner != Execution.operations.currentId()) {
+                    NativeScheduler.operations.release();
+                    return TaskStartResult<T> {
+                        operations.status = TaskStatus.operations.invalid();
+                        operations.task = none;
+                    };
+                }
+                if (state.admission.active >= state.admission.limit) {
+                    NativeScheduler.operations.release();
+                    return TaskStartResult<T> {
+                        operations.status = TaskStatus.operations.rejected();
+                        operations.task = none;
+                    };
+                }
+                return TaskSubmission<T>.publication.publish(state, body, policy, none, none, none, true);
+            }
+            NativeScheduler.operations.release();
+            return TaskStartResult<T> {
+                operations.status = TaskStatus.operations.closed();
+                operations.task = none;
+            };
+        }
+        // Validate the complete dependency set while holding the publication lock.
+        // The submitted task keeps a private immutable snapshot, not the mutable builder.
+        function startAfter(TaskScope scope, TaskBody<T> body, TaskOptions options, TaskDependencies dependencies, Bool flowOwned) returns TaskStartResult<T> {
+            NativeScheduler.operations.acquire();
+            var state = ScopeRegistry.registry.find(scope.id());
+            if state exists {
+                if (state.lifecycle.closing or state.lifecycle.cancellation()) {
+                    NativeScheduler.operations.release();
+                    return TaskStartResult<T> {
+                        operations.status = TaskStatus.operations.closed();
+                        operations.task = none;
+                    };
+                }
+                if (state.identityState.owner != Execution.operations.currentId()) {
+                    NativeScheduler.operations.release();
+                    return TaskStartResult<T> {
+                        operations.status = TaskStatus.operations.invalid();
+                        operations.task = none;
+                    };
+                }
+                if (state.admission.active >= state.admission.limit) {
+                    NativeScheduler.operations.release();
+                    return TaskStartResult<T> {
+                        operations.status = TaskStatus.operations.rejected();
+                        operations.task = none;
+                    };
+                }
+                var snapshot = TaskPrerequisites.operations.empty();
+                var node = dependencies.first();
+                while (true) {
+                    var present = false;
+                    if node exists {
+                        set present = true;
+                        var record = state.dependencies.findVisibleTask(node.taskId());
+                        var found = false;
+                        if record exists {
+                            set found = true;
+                            var entry = TaskPrerequisite {
+                                operations.record = ref record;
+                                operations.next = ref snapshot;
+                            };
+                            set snapshot = ref entry;
+                        }
+                        if (not found) {
+                            NativeScheduler.operations.release();
+                            return TaskStartResult<T> {
+                                operations.status = TaskStatus.operations.invalid();
+                                operations.task = none;
+                            };
+                        }
+                        set node = node.nextDependency();
+                    }
+                    if (not present) {
+                        break;
+                    }
+                }
+                return TaskSubmission<T>.publication.publish(state, body, options.operations.policy, none, none, snapshot, flowOwned);
+            }
+            NativeScheduler.operations.release();
+            return TaskStartResult<T> {
+                operations.status = TaskStatus.operations.closed();
+                operations.task = none;
+            };
+        }
+        function startRuntime(ExecutionRuntime runtime, TaskBody<T> body, Int policy) returns Task<T> {
+            var state = RuntimeRegistry.registry.find(runtime);
+            if state exists {
+                NativeScheduler.operations.acquire();
+                if (state.lifecycle.closing or state.lifecycle.closed) {
+                    NativeScheduler.operations.release();
+                    return RejectedTask<T> {
+                        operations.status = TaskStatus.operations.closed();
+                    };
+                }
+                // This independent lifetime is retained by its task, not by the lexical scope registry.
+                var owner = ScopeState {
+                    identityState.identity = RuntimeRegistry.identities.nextId();
+                    identityState.owner = Execution.operations.currentId();
+                    identityState.runtime = ref state;
+                    admission.active = 0;
+                    admission.limit = 1;
+                    lifecycle.cancelled = false;
+                    lifecycle.closing = false;
+                    lifecycle.failed = false;
+                    lifecycle.failure = 0;
+                    ancestry.parent = none;
+                    ancestry.parentTask = none;
+                    dependencies.tasks = none;
+                };
+                var started = TaskSubmission<T>.publication.publish(owner, body, policy, none, none, none, false);
+                if started.operations.task exists {
+                    return started.operations.task;
+                }
+                return RejectedTask<T> {
+                    operations.status = started.operations.status;
+                };
+            }
+            return RejectedTask<T> {
+                operations.status = TaskStatus.operations.closed();
+            };
+        }
     }
-    if (second != 0) {
-     var foundB = false; if b exists { set foundB = true; }
-     if (not foundB) { NativeScheduler.operations.release(); return TaskStartResult<T> { operations.status = -7; operations.task = none; }; }
+    behavior publication {
+        function publish(ScopeState state, TaskBody<T> body, Int policy, TaskDependency?a, TaskDependency?b, TaskPrerequisite?prerequisites, Bool flowOwned) returns TaskStartResult<T> {
+            if ((policy == 2 or policy == 3) and NativeTaskRunner<T>.operations.canSuspend(body)) {
+                NativeScheduler.operations.release();
+                return TaskStartResult<T> {
+                    operations.status = TaskStatus.operations.unsupported();
+                    operations.task = none;
+                };
+            }
+            var identity = RuntimeRegistry.identities.nextId();
+            var record = TaskDependency {
+                identityState.identity = identity;
+                completion.done = false;
+                linkage.next = ref state.dependencies.tasks;
+            };
+            var cell = TaskCell<T> {
+                submission.identity = identity;
+                submission.policy = policy;
+                submission.scope = ref state;
+                submission.body = body;
+                completion.done = false;
+                completion.cancelled = false;
+                completion.outcome = none;
+                continuation.runner = 0;
+                continuation.wakeAt = 0;
+                prerequisite.record = ref record;
+                prerequisite.first = ref a;
+                prerequisite.second = ref b;
+                prerequisite.prerequisites = ref prerequisites;
+                completion.flowOwned = flowOwned;
+            };
+            var status = state.identityState.runtime.scheduling.enqueue(cell, policy);
+            if (status == 0) {
+                state.dependencies.addTask(record);
+                state.admission.putActive(state.admission.active + 1);
+                NativeScheduler.operations.release();
+                return TaskStartResult<T> {
+                    operations.status = 0;
+                    operations.task = cell;
+                };
+            }
+            NativeScheduler.operations.release();
+            return TaskStartResult<T> {
+                operations.status = status;
+                operations.task = none;
+            };
+        }
     }
-    return TaskSubmission<T>.operations.publish(state, body, options.operations.policy, a, b, none, false);
-   }
-   NativeScheduler.operations.release(); return TaskStartResult<T> { operations.status = -5; operations.task = none; };
-  }
-
-  function startIndependentFlow(TaskScope scope, TaskBody<T> body, Int policy) returns TaskStartResult<T> {
-   NativeScheduler.operations.acquire();
-   var state = ScopeRegistry.operations.find(scope.id());
-   if state exists {
-    if (state.operations.closing or state.operations.cancellation()) { NativeScheduler.operations.release(); return TaskStartResult<T> { operations.status = TaskStatus.operations.closed(); operations.task = none; }; }
-    if (state.operations.owner != Execution.operations.currentId()) { NativeScheduler.operations.release(); return TaskStartResult<T> { operations.status = TaskStatus.operations.invalid(); operations.task = none; }; }
-    if (state.operations.active >= state.operations.limit) { NativeScheduler.operations.release(); return TaskStartResult<T> { operations.status = TaskStatus.operations.rejected(); operations.task = none; }; }
-    return TaskSubmission<T>.operations.publish(state, body, policy, none, none, none, true);
-   }
-   NativeScheduler.operations.release(); return TaskStartResult<T> { operations.status = TaskStatus.operations.closed(); operations.task = none; };
-  }
-  // Validate the complete dependency set while holding the publication lock.
-  // The submitted task keeps a private immutable snapshot, not the mutable builder.
-  function startAfter(TaskScope scope, TaskBody<T> body, TaskOptions options, TaskDependencies dependencies, Bool flowOwned) returns TaskStartResult<T> {
-   NativeScheduler.operations.acquire();
-   var state = ScopeRegistry.operations.find(scope.id());
-   if state exists {
-    if (state.operations.closing or state.operations.cancellation()) { NativeScheduler.operations.release(); return TaskStartResult<T> { operations.status = TaskStatus.operations.closed(); operations.task = none; }; }
-    if (state.operations.owner != Execution.operations.currentId()) { NativeScheduler.operations.release(); return TaskStartResult<T> { operations.status = TaskStatus.operations.invalid(); operations.task = none; }; }
-    if (state.operations.active >= state.operations.limit) { NativeScheduler.operations.release(); return TaskStartResult<T> { operations.status = TaskStatus.operations.rejected(); operations.task = none; }; }
-    var snapshot = TaskPrerequisites.operations.empty();
-    var node = dependencies.first();
-    while (true) {
-     var present = false;
-     if node exists {
-      set present = true;
-      var record = state.operations.findVisibleTask(node.taskId());
-      var found = false;
-      if record exists {
-       set found = true;
-       var entry = TaskPrerequisite { operations.record = ref record; operations.next = ref snapshot; };
-       set snapshot = ref entry;
-      }
-      if (not found) { NativeScheduler.operations.release(); return TaskStartResult<T> { operations.status = TaskStatus.operations.invalid(); operations.task = none; }; }
-      set node = node.nextDependency();
-     }
-     if (not present) { break; }
-    }
-    return TaskSubmission<T>.operations.publish(state, body, options.operations.policy, none, none, snapshot, flowOwned);
-   }
-   NativeScheduler.operations.release(); return TaskStartResult<T> { operations.status = TaskStatus.operations.closed(); operations.task = none; };
-  }
-  function startRuntime(ExecutionRuntime runtime, TaskBody<T> body, Int policy) returns Task<T> {
-   var state = RuntimeRegistry.operations.find(runtime);
-   if state exists {
-    NativeScheduler.operations.acquire();
-    if (state.lifecycle.closing or state.lifecycle.closed) {
-     NativeScheduler.operations.release(); return RejectedTask<T> { operations.status = TaskStatus.operations.closed(); };
-    }
-    // This independent lifetime is retained by its task, not by the lexical scope registry.
-    var owner = ScopeState { operations.identity = RuntimeRegistry.operations.nextId(); operations.owner = Execution.operations.currentId();
-     operations.runtime = ref state; operations.active = 0; operations.limit = 1; operations.cancelled = false; operations.closing = false;
-     operations.failed = false; operations.failure = 0; operations.parent = none; operations.parentTask = none; operations.tasks = none; };
-    var started = TaskSubmission<T>.operations.publish(owner, body, policy, none, none, none, false);
-    if started.operations.task exists { return started.operations.task; }
-    return RejectedTask<T> { operations.status = started.operations.status; };
-   }
-   return RejectedTask<T> { operations.status = TaskStatus.operations.closed(); };
-  }
-  function publish(ScopeState state, TaskBody<T> body, Int policy, TaskDependency? a, TaskDependency? b, TaskPrerequisite? prerequisites, Bool flowOwned) returns TaskStartResult<T> {
-    if ((policy == 2 or policy == 3) and NativeTaskRunner<T>.operations.canSuspend(body)) {
-     NativeScheduler.operations.release(); return TaskStartResult<T> { operations.status = TaskStatus.operations.unsupported(); operations.task = none; };
-    }
-    var identity = RuntimeRegistry.operations.nextId();
-    var record = TaskDependency { operations.identity = identity; operations.done = false; operations.next = ref state.operations.tasks; };
-    var cell = TaskCell<T> { operations.identity = identity; operations.policy = policy; operations.scope = ref state; operations.body = body;
-     operations.done = false; operations.cancelled = false; operations.outcome = none; operations.runner = 0; operations.wakeAt = 0; operations.record = ref record; operations.first = ref a; operations.second = ref b; operations.prerequisites = ref prerequisites; operations.flowOwned = flowOwned; };
-    var status = state.operations.runtime.scheduling.enqueue(cell, policy);
-    if (status == 0) { state.operations.addTask(record); state.operations.putActive(state.operations.active + 1); NativeScheduler.operations.release();
-     return TaskStartResult<T> { operations.status = 0; operations.task = cell; }; }
-    NativeScheduler.operations.release(); return TaskStartResult<T> { operations.status = status; operations.task = none; };
-  }
- }
 }

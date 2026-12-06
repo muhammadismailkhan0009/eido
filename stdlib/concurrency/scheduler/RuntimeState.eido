@@ -31,7 +31,7 @@ class RuntimeState implements ExecutionRuntime {
    }
    Storage<Byte>.memory.release(self.workers.workers);
    NativeScheduler.operations.acquire(); set self.lifecycle.closed = true; NativeScheduler.operations.release();
-   RuntimeRegistry.operations.remove(self.workers.identity);
+   RuntimeRegistry.registry.remove(self.workers.identity);
    return 0;
   }
   function putScopes(Int value) { set self.lifecycle.scopes = value; }
@@ -45,17 +45,17 @@ class RuntimeState implements ExecutionRuntime {
   // Terminal tasks never acquire the scheduler lock again on their worker.
   function reapDedicated() {
    var node = ref self.dedicated.dedicatedSlots;
-   var previous = DedicatedSlot.operations.absent();
+   var previous = DedicatedSlot.linkage.absent();
    while (true) {
     var present = false;
     if node exists {
      set present = true;
-     var next = ref node.operations.next;
-     if (node.operations.item.terminal()) {
-      NativeWorkers.operations.join(node.operations.address); NativeWorkers.operations.destroy(node.operations.address);
-      node.operations.releaseBacking();
+     var next = ref node.linkage.next;
+     if (node.execution.item.terminal()) {
+      NativeWorkers.operations.join(node.worker.address); NativeWorkers.operations.destroy(node.worker.address);
+      node.worker.releaseBacking();
       var hasPrevious = false;
-      if previous exists { set hasPrevious = true; previous.operations.putNext(next); }
+      if previous exists { set hasPrevious = true; previous.linkage.putNext(next); }
       if (not hasPrevious) { set self.dedicated.dedicatedSlots = ref next; }
      } else { set previous = ref node; }
      set node = ref next;
@@ -64,11 +64,11 @@ class RuntimeState implements ExecutionRuntime {
    }
   }
   function launchDedicated(WorkItem item) {
-   var slot = DedicatedSlot { operations.item = item; operations.backing = Storage<Byte>.memory.allocateRaw(1, self.workers.stride + NativeWorkers.operations.alignment()); operations.address = 0; operations.next = ref self.dedicated.dedicatedSlots; };
-   slot.operations.initialize();
-   if (NativeWorkers.operations.start(slot.operations.address, slot)) { set self.dedicated.dedicatedSlots = ref slot; }
+   var slot = DedicatedSlot { execution.item = item; worker.backing = Storage<Byte>.memory.allocateRaw(1, self.workers.stride + NativeWorkers.operations.alignment()); worker.address = 0; linkage.next = ref self.dedicated.dedicatedSlots; };
+   slot.worker.initialize();
+   if (NativeWorkers.operations.start(slot.worker.address, slot)) { set self.dedicated.dedicatedSlots = ref slot; }
    else {
-    NativeWorkers.operations.destroy(slot.operations.address); slot.operations.releaseBacking();
+    NativeWorkers.operations.destroy(slot.worker.address); slot.worker.releaseBacking();
     item.failStart();
    }
   }
@@ -90,7 +90,7 @@ class RuntimeState implements ExecutionRuntime {
   }
   function makeRunnable(WorkNode node) {
    var queue = self.queues.readyQueue(node.operations.policy);
-   queue.operations.push(node);
+   queue.queue.push(node);
    NativeScheduler.operations.notifyPolicy(node.operations.policy);
   }
   function requeue(WorkItem item, Int policy) {
@@ -101,7 +101,7 @@ class RuntimeState implements ExecutionRuntime {
    if (not node.operations.item.ready()) { node.operations.item.pollIo(); }
    if (node.operations.item.ready()) { self.queues.makeRunnable(node); }
    else {
-    self.queues.waitingQueue.operations.push(node);
+    self.queues.waitingQueue.queue.push(node);
     NativeScheduler.operations.notifyPolicy(4);
    }
   }
@@ -123,7 +123,7 @@ class RuntimeState implements ExecutionRuntime {
     NativeScheduler.operations.acquire();
     set running = not self.lifecycle.closing;
     var timed = false;
-    var node = ref self.queues.waitingQueue.operations.head;
+    var node = ref self.queues.waitingQueue.queue.head;
     var previous = WorkNode.operations.absent();
     while (true) {
      var present = false;
@@ -132,7 +132,7 @@ class RuntimeState implements ExecutionRuntime {
       var next = ref node.operations.next;
       var ioWait = node.operations.item.pollIo();
       if (node.operations.item.ready()) {
-       self.queues.waitingQueue.operations.remove(previous, node);
+       self.queues.waitingQueue.queue.remove(previous, node);
        self.queues.makeRunnable(node);
       } else {
        var deadline = node.operations.item.deadline();
@@ -156,7 +156,7 @@ class RuntimeState implements ExecutionRuntime {
    while (running) {
     NativeScheduler.operations.acquire();
     if (policy == 3) { self.dedicated.reapDedicated(); }
-    var node = queue.operations.pop();
+    var node = queue.queue.pop();
     var present = false;
     if node exists {
      set present = true;

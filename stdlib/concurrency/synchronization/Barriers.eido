@@ -2,8 +2,8 @@ class Barriers {
     behavior operations {
         function create(Int participants) returns Barrier {
             require { participants > 0; }
-            return CyclicBarrier { operations.participants = participants; operations.arrived = 0; operations.departing = 0;
-                operations.released = false; operations.broken = false; operations.closed = false; };
+            return CyclicBarrier { round.participants = participants; round.arrived = 0; round.departing = 0;
+                round.released = false; round.broken = false; round.closed = false; };
         }
     }
 }

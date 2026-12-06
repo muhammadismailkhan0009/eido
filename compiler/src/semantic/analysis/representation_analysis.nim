@@ -8,6 +8,7 @@ import ../../types/[model, function_result, method_kind, numeric]
 import type_resolution
 import ../symbols/[model, nominals]
 
+## Resolves a class source representation declaration into semantic metadata.
 proc representationOf*(source: ClassDecl): ValueRepresentation =
   let body = source.representationBody
   if body.len == 0: return
@@ -88,6 +89,7 @@ proc representationOf*(source: ClassDecl): ValueRepresentation =
   if result.kind notin {vrOpaque, vrComposite} and result.operations.len > 0:
     failAt(source.span, "custom operator bindings currently require an opaque representation")
 
+## Resolves composite value representations against the registered field types.
 proc resolveCompositeRepresentations*(sources: seq[ClassDecl], classes: var NominalSymbols) =
   var byName = initTable[string, ClassDecl]()
   for source in sources: byName[source.name] = source
@@ -119,6 +121,7 @@ proc resolveCompositeRepresentations*(sources: seq[ClassDecl], classes: var Nomi
     if classes.getClass(source.name).representation.kind == vrComposite:
       discard resolve(source.name, classes, visiting)
 
+## Checks method bindings declared by a value representation.
 proc validateRepresentationMethods*(owner: ClassSymbol) =
   if owner.representation.kind == vrNone: return
   let typ = definedValueType(owner.name, owner.representation)

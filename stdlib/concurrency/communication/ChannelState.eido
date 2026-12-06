@@ -1,130 +1,191 @@
 class ChannelState<T> implements Channel<T> {
-    behavior operations {
+    behavior lifecycle uses queues {
         Int limit;
         Bool closed;
         Int sequence;
+        function nextTicket() returns Int {
+            set self.lifecycle.sequence = self.lifecycle.sequence + 1;
+            return self.lifecycle.sequence;
+        }
+        function capacity() returns Int {
+            return self.lifecycle.limit;
+        }
+        function close() returns Int {
+            NativeScheduler.operations.acquire();
+            set self.lifecycle.closed = true;
+            self.queues.senders.queue.failAll( - 5);
+            self.queues.receivers.queue.failAll( - 5);
+            NativeScheduler.operations.notifyChange();
+            NativeScheduler.operations.release();
+            return 0;
+        }
+    }
+    behavior queues {
         ChannelQueue<T> buffered;
         ChannelQueue<T> senders;
         ChannelQueue<T> receivers;
-
-        function nextTicket() returns Int {
-            set self.operations.sequence = self.operations.sequence + 1;
-            return self.operations.sequence;
-        }
-        function capacity() returns Int { return self.operations.limit; }
         function size() returns Int {
             NativeScheduler.operations.acquire();
-            var count = self.operations.buffered.operations.entries + 0;
+            var count = self.queues.buffered.queue.entries + 0;
             NativeScheduler.operations.release();
             return count;
         }
-        function send(T value) returns Int { return self.operations.sendWithin(value, -1, false); }
-        function sendFor(T value, Int timeoutMs) returns Int {
-            if (timeoutMs < 0) { return -7; }
-            return self.operations.sendWithin(value, timeoutMs, false);
+    }
+    behavior sending uses lifecycle, queues {
+        function send(T value) returns Int {
+            return self.sending.sendWithin(value, - 1, false);
         }
-        function trySend(T value) returns Int { return self.operations.sendWithin(value, 0, true); }
-
+        function sendFor(T value, Int timeoutMs) returns Int {
+            if (timeoutMs < 0) {
+                return - 7;
+            }
+            return self.sending.sendWithin(value, timeoutMs, false);
+        }
+        function trySend(T value) returns Int {
+            return self.sending.sendWithin(value, 0, true);
+        }
         function sendWithin(T value, Int timeoutMs, Bool immediate) returns Int {
             var started = SyncWait.operations.now();
-            if (not immediate and Execution.operations.isCancellationRequested()) { return -2; }
+            if (not immediate and Execution.operations.isCancellationRequested()) {
+                return - 2;
+            }
             NativeScheduler.operations.acquire();
-            if (self.operations.closed) { NativeScheduler.operations.release(); return -5; }
-            var receiver = self.operations.receivers.operations.pop();
+            if (self.lifecycle.closed) {
+                NativeScheduler.operations.release();
+                return - 5;
+            }
+            var receiver = self.queues.receivers.queue.pop();
             if receiver exists {
-                receiver.deliver(TaskResults<T>.operations.success(value)); NativeScheduler.operations.notifyChange();
+                receiver.deliver(TaskResults<T>.operations.success(value));
+                NativeScheduler.operations.notifyChange();
                 NativeScheduler.operations.release();
                 return 0;
             }
-            if (self.operations.buffered.operations.entries < self.operations.limit) {
+            if (self.queues.buffered.queue.entries < self.lifecycle.limit) {
                 var bufferedNode = ChannelRecord<T> {
-                    operations.ticketNumber = self.operations.nextTicket(); operations.statusCode = 0;
-                    operations.payload = TaskResults<T>.operations.success(value); operations.following = none;
+                    identityState.ticketNumber = self.lifecycle.nextTicket();
+                    completion.statusCode = 0;
+                    completion.payload = TaskResults<T>.operations.success(value);
+                    linkage.following = none;
                 };
-                self.operations.buffered.operations.push(bufferedNode); NativeScheduler.operations.notifyChange();
+                self.queues.buffered.queue.push(bufferedNode);
+                NativeScheduler.operations.notifyChange();
                 NativeScheduler.operations.release();
                 return 0;
             }
-            if (immediate) { NativeScheduler.operations.release(); return -6; }
+            if (immediate) {
+                NativeScheduler.operations.release();
+                return - 6;
+            }
             var pending = ChannelRecord<T> {
-                operations.ticketNumber = self.operations.nextTicket(); operations.statusCode = -6;
-                operations.payload = TaskResults<T>.operations.success(value); operations.following = none;
+                identityState.ticketNumber = self.lifecycle.nextTicket();
+                completion.statusCode = - 6;
+                completion.payload = TaskResults<T>.operations.success(value);
+                linkage.following = none;
             };
-            self.operations.senders.operations.push(pending); NativeScheduler.operations.notifyChange();
+            self.queues.senders.queue.push(pending);
+            NativeScheduler.operations.notifyChange();
             NativeScheduler.operations.release();
             while (true) {
                 var change = NativeScheduler.operations.generation();
                 NativeScheduler.operations.acquire();
-                var status = pending.operations.outcome();
+                var status = pending.completion.outcome();
                 NativeScheduler.operations.release();
-                if (status != -6) { return status; }
+                if (status != - 6) {
+                    return status;
+                }
                 set status = SyncWait.operations.retry(started, timeoutMs, change);
                 if (status != 0) {
                     NativeScheduler.operations.acquire();
-                    var outcome = pending.operations.outcome();
-                    if (outcome == -6) {
-                        self.operations.senders.operations.remove(pending.operations.ticket());
-                        pending.operations.finish(status); NativeScheduler.operations.notifyChange();
+                    var outcome = pending.completion.outcome();
+                    if (outcome == - 6) {
+                        self.queues.senders.queue.remove(pending.identityState.ticket());
+                        pending.completion.finish(status);
+                        NativeScheduler.operations.notifyChange();
                         set outcome = status;
                     }
                     NativeScheduler.operations.release();
                     return outcome;
                 }
             }
-            return -7;
+            return - 7;
         }
-
-        function receive() returns ReceiveResult<T> { return self.operations.receiveWithin(-1, false); }
+    }
+    behavior receiving uses lifecycle, queues {
+        function receive() returns ReceiveResult<T> {
+            return self.receiving.receiveWithin( - 1, false);
+        }
         function receiveFor(Int timeoutMs) returns ReceiveResult<T> {
-            if (timeoutMs < 0) { return ReceiveResult<T> { operations.status = -7; operations.value = none; }; }
-            return self.operations.receiveWithin(timeoutMs, false);
+            if (timeoutMs < 0) {
+                return ReceiveResult<T> {
+                    operations.status = - 7;
+                    operations.value = none;
+                };
+            }
+            return self.receiving.receiveWithin(timeoutMs, false);
         }
-        function tryReceive() returns ReceiveResult<T> { return self.operations.receiveWithin(0, true); }
+        function tryReceive() returns ReceiveResult<T> {
+            return self.receiving.receiveWithin(0, true);
+        }
         function receiveWithin(Int timeoutMs, Bool immediate) returns ReceiveResult<T> {
             var started = SyncWait.operations.now();
             if (not immediate and Execution.operations.isCancellationRequested()) {
-                return ReceiveResult<T> { operations.status = -2; operations.value = none; };
+                return ReceiveResult<T> {
+                    operations.status = - 2;
+                    operations.value = none;
+                };
             }
             NativeScheduler.operations.acquire();
-            var first = self.operations.buffered.operations.pop();
+            var first = self.queues.buffered.queue.pop();
             if first exists {
                 NativeScheduler.operations.notifyChange();
-                var replacement = self.operations.senders.operations.pop();
+                var replacement = self.queues.senders.queue.pop();
                 if replacement exists {
-                    replacement.finish(0); NativeScheduler.operations.notifyChange();
-                    self.operations.buffered.operations.push(replacement);
+                    replacement.finish(0);
+                    NativeScheduler.operations.notifyChange();
+                    self.queues.buffered.queue.push(replacement);
                 }
                 var result = first.snapshot();
                 NativeScheduler.operations.release();
                 return result;
             }
-            var sender = self.operations.senders.operations.pop();
+            var sender = self.queues.senders.queue.pop();
             if sender exists {
-                sender.finish(0); NativeScheduler.operations.notifyChange();
+                sender.finish(0);
+                NativeScheduler.operations.notifyChange();
                 var result = sender.snapshot();
                 NativeScheduler.operations.release();
                 return result;
             }
-            if (self.operations.closed) {
+            if (self.lifecycle.closed) {
                 NativeScheduler.operations.release();
-                return ReceiveResult<T> { operations.status = -5; operations.value = none; };
+                return ReceiveResult<T> {
+                    operations.status = - 5;
+                    operations.value = none;
+                };
             }
             if (immediate) {
                 NativeScheduler.operations.release();
-                return ReceiveResult<T> { operations.status = -6; operations.value = none; };
+                return ReceiveResult<T> {
+                    operations.status = - 6;
+                    operations.value = none;
+                };
             }
             var pending = ChannelRecord<T> {
-                operations.ticketNumber = self.operations.nextTicket(); operations.statusCode = -6;
-                operations.payload = none; operations.following = none;
+                identityState.ticketNumber = self.lifecycle.nextTicket();
+                completion.statusCode = - 6;
+                completion.payload = none;
+                linkage.following = none;
             };
-            self.operations.receivers.operations.push(pending); NativeScheduler.operations.notifyChange();
+            self.queues.receivers.queue.push(pending);
+            NativeScheduler.operations.notifyChange();
             NativeScheduler.operations.release();
             while (true) {
                 var change = NativeScheduler.operations.generation();
                 NativeScheduler.operations.acquire();
-                var status = pending.operations.outcome();
-                if (status != -6) {
-                    var result = pending.operations.snapshot();
+                var status = pending.completion.outcome();
+                if (status != - 6) {
+                    var result = pending.completion.snapshot();
                     NativeScheduler.operations.release();
                     return result;
                 }
@@ -132,25 +193,20 @@ class ChannelState<T> implements Channel<T> {
                 set status = SyncWait.operations.retry(started, timeoutMs, change);
                 if (status != 0) {
                     NativeScheduler.operations.acquire();
-                    if (pending.operations.outcome() == -6) {
-                        self.operations.receivers.operations.remove(pending.operations.ticket());
-                        pending.operations.finish(status); NativeScheduler.operations.notifyChange();
+                    if (pending.completion.outcome() == - 6) {
+                        self.queues.receivers.queue.remove(pending.identityState.ticket());
+                        pending.completion.finish(status);
+                        NativeScheduler.operations.notifyChange();
                     }
-                    var result = pending.operations.snapshot();
+                    var result = pending.completion.snapshot();
                     NativeScheduler.operations.release();
                     return result;
                 }
             }
-            return ReceiveResult<T> { operations.status = -7; operations.value = none; };
-        }
-
-        function close() returns Int {
-            NativeScheduler.operations.acquire();
-            set self.operations.closed = true;
-            self.operations.senders.operations.failAll(-5);
-            self.operations.receivers.operations.failAll(-5); NativeScheduler.operations.notifyChange();
-            NativeScheduler.operations.release();
-            return 0;
+            return ReceiveResult<T> {
+                operations.status = - 7;
+                operations.value = none;
+            };
         }
     }
 }

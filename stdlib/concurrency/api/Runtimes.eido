@@ -5,15 +5,15 @@ class Runtimes {
   function current() returns ExecutionRuntime? {
    NativeScheduler.operations.acquire();
    var owner = Execution.operations.currentId();
-   var scope = ScopeRegistry.operations.current(owner);
+   var scope = ScopeRegistry.registry.current(owner);
    if scope exists {
-    var runtime = ref scope.operations.runtime;
+    var runtime = ref scope.identityState.runtime;
     NativeScheduler.operations.release();
     return TaskValues<ExecutionRuntime>.operations.present(runtime);
    }
-   var execution = ExecutionRegistry.operations.find(owner);
+   var execution = ExecutionRegistry.registry.find(owner);
    if execution exists {
-    var runtime = ref execution.operations.scope.operations.runtime;
+    var runtime = ref execution.operations.scope.identityState.runtime;
     NativeScheduler.operations.release();
     return TaskValues<ExecutionRuntime>.operations.present(runtime);
    }
@@ -33,8 +33,8 @@ class Runtimes {
    var state = RuntimeState { configuration.compute = options.operations.computeWorkers; configuration.io = options.operations.ioWorkers;
     configuration.blocking = options.operations.blockingWorkers; configuration.limit = options.operations.maxPendingTasks; lifecycle.outstanding = 0;
     lifecycle.scopes = 0; lifecycle.closing = false; lifecycle.closed = false;
-    queues.computeQueue = WorkQueue.operations.create(); queues.ioQueue = WorkQueue.operations.create();
-    queues.blockingQueue = WorkQueue.operations.create(); queues.dedicatedQueue = WorkQueue.operations.create(); queues.waitingQueue = WorkQueue.operations.create();
+    queues.computeQueue = WorkQueue.queue.create(); queues.ioQueue = WorkQueue.queue.create();
+    queues.blockingQueue = WorkQueue.queue.create(); queues.dedicatedQueue = WorkQueue.queue.create(); queues.waitingQueue = WorkQueue.queue.create();
     dedicated.dedicatedLimit = options.operations.maxDedicatedThreads; dedicated.dedicatedActive = 0; dedicated.dedicatedSlots = none;
     workers.workers = Storage<Byte>.memory.allocateRaw(1, count * stride + NativeWorkers.operations.alignment()); workers.base = 0;
     workers.stride = stride; workers.started = 0; workers.identity = 0; };
@@ -58,7 +58,7 @@ class Runtimes {
    }
    var runtime = ref state;
    state.workers.putIdentity(NativeRuntimeIdentity.operations.identity(runtime));
-   RuntimeRegistry.operations.register(runtime, state);
+   RuntimeRegistry.registry.register(runtime, state);
    return RuntimeResult { operations.status = 0; operations.runtime = runtime; };
   }
  }

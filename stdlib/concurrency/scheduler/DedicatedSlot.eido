@@ -1,14 +1,29 @@
 // One stable worker record per dedicated task. The supervisor joins before free.
 class DedicatedSlot implements WorkerEntry {
- behavior operations {
-  WorkItem item; Storage<Byte> backing; Int address; DedicatedSlot? next;
-  function absent() returns DedicatedSlot? { return none; }
-  function putNext(DedicatedSlot? value) { set self.operations.next = ref value; }
-  function initialize() {
-   set self.operations.address = Alignment.alignmentOps.alignUp(Storage<Byte>.memory.address(self.operations.backing), NativeWorkers.operations.alignment());
-   NativeWorkers.operations.initialize(self.operations.address);
-  }
-  function releaseBacking() { Storage<Byte>.memory.release(self.operations.backing); }
-  function run() returns Int { return self.operations.item.execute(); }
- }
+    behavior execution {
+        WorkItem item;
+        function run() returns Int {
+            return self.execution.item.execute();
+        }
+    }
+    behavior worker {
+        Storage<Byte> backing;
+        Int address;
+        function initialize() {
+            set self.worker.address = Alignment.alignmentOps.alignUp(Storage<Byte>.memory.address(self.worker.backing), NativeWorkers.operations.alignment());
+            NativeWorkers.operations.initialize(self.worker.address);
+        }
+        function releaseBacking() {
+            Storage<Byte>.memory.release(self.worker.backing);
+        }
+    }
+    behavior linkage {
+        DedicatedSlot?next;
+        function absent() returns DedicatedSlot? {
+            return none;
+        }
+        function putNext(DedicatedSlot?value) {
+            set self.linkage.next = ref value;
+        }
+    }
 }

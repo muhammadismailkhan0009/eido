@@ -4,10 +4,10 @@ class ByteBuffers {
     behavior operations {
         function create(ResourceGroup group, Int capacity) returns ByteBufferResult {
             if (capacity < 0) { return ByteBufferResult { operations.status = IoStatus.operations.invalidBuffer(); operations.buffer = none; }; }
-            var buffer = OwnedByteBuffer { operations.backing = Storage<Byte>.memory.allocate(capacity); operations.extent = capacity; operations.used = 0; operations.busy = false; operations.closing = false; operations.closed = false; };
+            var buffer = OwnedByteBuffer { contents.backing = Storage<Byte>.memory.allocate(capacity); contents.extent = capacity; contents.used = 0; lease.busy = false; lease.closing = false; lease.closed = false; };
             var status = group.register(BufferResource { operations.buffer = buffer; });
             if (status != 0) {
-                buffer.operations.close();
+                buffer.lease.close();
                 return ByteBufferResult { operations.status = status; operations.buffer = none; };
             }
             return ByteBufferResult { operations.status = 0; operations.buffer = buffer; };

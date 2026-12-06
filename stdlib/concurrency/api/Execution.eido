@@ -2,11 +2,11 @@ class Execution {
  behavior operations {
   function currentId() returns Int { return NativeScheduler.operations.currentId(); }
   function isCancellationRequested() returns Bool {
-   NativeScheduler.operations.acquire(); var link = ExecutionRegistry.operations.find(Execution.operations.currentId());
+   NativeScheduler.operations.acquire(); var link = ExecutionRegistry.registry.find(Execution.operations.currentId());
    var value = false;
    if link exists { set value = link.operations.item.isCancellationRequested(); }
-   var scope = ScopeRegistry.operations.current(Execution.operations.currentId());
-   if scope exists { set value = value or scope.operations.cancellation(); }
+   var scope = ScopeRegistry.registry.current(Execution.operations.currentId());
+   if scope exists { set value = value or scope.lifecycle.cancellation(); }
    NativeScheduler.operations.release(); return value;
   }
   function checkpoint() returns Int {

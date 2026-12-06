@@ -5,7 +5,7 @@ import ../../types/model
 import ../../types/function_result
 import ../../types/method_kind
 import ids
-import ../../frontend/ast/declarations as astDeclarations
+import ../../types/behavior
 
 type
   ClassValueProvenance* = enum
@@ -66,7 +66,7 @@ type
     span*: SourceSpan
 
   ClassSymbol* = object
-    behaviors*: seq[astDeclarations.BehaviorDecl]
+    behaviors*: seq[BehaviorDecl]
     representation*: ValueRepresentation
     name*: string
     moduleName*: string

@@ -8,11 +8,13 @@ type MemberReceiver = object
   isStatic: bool
   behaviorName: string
 
+## Checks whether a class declares the named behavior compartment.
 proc hasBehavior(owner: ClassSymbol, name: string): bool =
   for behavior in owner.behaviors:
     if behavior.name == name: return true
   false
 
+## Enforces the declaring qualifier and explicit same-class dependency rules.
 proc checkBehaviorAccess(owner: ClassSymbol, memberBehavior, qualifier: string,
     span: SourceSpan, locals: LocalScope, interfaceRebinding = false) =
   if memberBehavior.len == 0:
@@ -30,6 +32,7 @@ proc checkBehaviorAccess(owner: ClassSymbol, memberBehavior, qualifier: string,
       return
   failAt(span, "behavior '" & locals.behaviorName & "' requires uses " & memberBehavior)
 
+## Builds the nominal receiver information from a resolved expression.
 proc receiverFromValue(source: astExpressions.Expr, value: HirExpr): MemberReceiver =
   result = MemberReceiver(source: source, value: value)
   if value.typ.isDefinedValue:
@@ -37,6 +40,7 @@ proc receiverFromValue(source: astExpressions.Expr, value: HirExpr): MemberRecei
   elif value.typ.kind == etkClass:
     result.ownerName = value.typ.className
 
+## Resolves a field through its behavior-qualified receiver.
 proc resolveField(expr: astExpressions.Expr, receiver: MemberReceiver,
     locals: LocalScope, classes: NominalSymbols): HirExpr =
   if receiver.isStatic:
@@ -73,6 +77,7 @@ proc resolveField(expr: astExpressions.Expr, receiver: MemberReceiver,
       return raw
   failAt(expr.span, "class '" & owner.name & "' has no field '" & expr.fieldName & "'")
 
+## Separates the behavior qualifier from the actual receiver without creating a runtime value.
 proc resolveMemberReceiver(source: astExpressions.Expr, locals: LocalScope,
     functions: FunctionSymbols, classes: NominalSymbols): MemberReceiver =
   if source.kind == astExpressions.ekIdentifier and
@@ -89,6 +94,7 @@ proc resolveMemberReceiver(source: astExpressions.Expr, locals: LocalScope,
     return receiverFromValue(source, resolveField(source, parent, locals, classes))
   receiverFromValue(source, analyzeExpr(source, locals, functions, classes))
 
+## Resolves one field expression through the common member receiver rules.
 proc analyzeFieldAccess(expr: astExpressions.Expr, locals: LocalScope,
     functions: FunctionSymbols, classes: NominalSymbols): HirExpr =
   resolveField(expr, resolveMemberReceiver(expr.target, locals, functions, classes),

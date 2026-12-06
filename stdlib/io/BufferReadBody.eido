@@ -6,14 +6,14 @@ class BufferReadBody implements ResourceBody<IoResult> {
         Reader reader;
         Bool complete;
         function run(ResourceGroup group) returns IoResult {
-            var started = self.operations.buffer.operations.beginLease(true);
+            var started = self.operations.buffer.lease.beginLease(true);
             if (started != 0) { return IoResult { operations.status = started; operations.bytesTransferred = 0; }; }
             var registered = group.register(BufferLease { operations.owner = ref self.operations.buffer; operations.released = false; });
             if (registered != 0) {
-                self.operations.buffer.operations.endLease();
+                self.operations.buffer.lease.endLease();
                 return IoResult { operations.status = registered; operations.bytesTransferred = 0; };
             }
-            return self.operations.buffer.operations.receiveLeased(self.operations.reader, self.operations.complete);
+            return self.operations.buffer.transfer.receiveLeased(self.operations.reader, self.operations.complete);
         }
     }
 }

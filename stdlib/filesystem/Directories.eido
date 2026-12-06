@@ -8,10 +8,10 @@ class Directories {
         function open(String path, ResourceGroup group) returns DirectoryOpenResult {
             var handle = NativeFiles.operations.dirOpen(path);
             if (handle < 0) { return DirectoryOpenResult { operations.status = handle; operations.directory = none; }; }
-            var directory = OsDirectory { operations.handle = handle; operations.busy = false; operations.closing = false; operations.closeStatus = 0; };
+            var directory = OsDirectory { descriptorState.handle = handle; descriptorState.busy = false; descriptorState.closing = false; descriptorState.closeStatus = 0; };
             var registered = group.register(DirectoryResource { operations.directory = directory; });
             if (registered != 0) {
-                directory.operations.close();
+                directory.descriptorState.close();
                 return DirectoryOpenResult { operations.status = registered; operations.directory = none; };
             }
             return DirectoryOpenResult { operations.status = 0; operations.directory = directory; };

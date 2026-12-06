@@ -1,11 +1,13 @@
 # Class declarations
 
-Eido class declarations define nominal fields and may also contain instance methods.
+Eido class declarations define nominal fields and methods inside mandatory [behavior compartments](behaviors.md).
 
 ```eido
 class Point {
-    Int x;
-    Int y;
+    behavior coordinates {
+        Int x;
+        Int y;
+    }
 }
 ```
 
@@ -13,7 +15,7 @@ class Point {
 
 Class bodies use the compiler's existing statement/declaration termination rules:
 
-- fields are written as `Type name;`;
+- fields are written as `Type name;` inside a named behavior;
 - each field declaration ends with `;`;
 - the closing `}` ends the class declaration;
 - no comma or semicolon follows the class block.
@@ -31,11 +33,15 @@ Every class declaration registers one nominal semantic type.
 
 ```eido
 class Address {
-    Int zip;
+    behavior details {
+        Int zip;
+    }
 }
 
 class Employee {
-    Address address;
+    behavior details {
+        Address address;
+    }
 }
 ```
 
@@ -47,11 +53,15 @@ references are valid.
 
 ```eido
 class Employee {
-    Address address;
+    behavior details {
+        Address address;
+    }
 }
 
 class Address {
-    Int zip;
+    behavior details {
+        Int zip;
+    }
 }
 ```
 

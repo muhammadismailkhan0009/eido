@@ -1,36 +1,68 @@
 class ScopeRegistry {
- behavior operations {
-  ScopeLink? ScopeRegistry.head = none;
-  function find(Int identity) returns ScopeState? {
-   // Caller holds scheduler lock.
-   var node = ref ScopeRegistry.operations.head;
-   while (true) { var present3 = false; if node exists { set present3 = true; if (node.operations.state.operations.identity == identity) { return TaskValues<ScopeState>.operations.present(node.operations.state); } set node = ref node.operations.next; } if (not present3) { break; } }
-   return none;
-  }
-  // Scope bodies are synchronous in this implementation. The most recently
-  // registered scope owned by this logical context is its current lexical scope.
-  function current(Int owner) returns ScopeState? {
-   var node = ref ScopeRegistry.operations.head;
-   while (true) {
-    var present = false;
-    if node exists {
-     set present = true;
-     if (node.operations.state.operations.owner == owner) { return TaskValues<ScopeState>.operations.present(node.operations.state); }
-     set node = ref node.operations.next;
+    behavior registry {
+        ScopeLink?ScopeRegistry.head = none;
+        function find(Int identity) returns ScopeState? {
+            // Caller holds scheduler lock.
+            var node = ref ScopeRegistry.registry.head;
+            while (true) {
+                var present3 = false;
+                if node exists {
+                    set present3 = true;
+                    if (node.operations.state.identityState.identity == identity) {
+                        return TaskValues<ScopeState>.operations.present(node.operations.state);
+                    }
+                    set node = ref node.operations.next;
+                }
+                if (not present3) {
+                    break;
+                }
+            }
+            return none;
+        }
+        // Scope bodies are synchronous in this implementation. The most recently
+        // registered scope owned by this logical context is its current lexical scope.
+        function current(Int owner) returns ScopeState? {
+            var node = ref ScopeRegistry.registry.head;
+            while (true) {
+                var present = false;
+                if node exists {
+                    set present = true;
+                    if (node.operations.state.identityState.owner == owner) {
+                        return TaskValues<ScopeState>.operations.present(node.operations.state);
+                    }
+                    set node = ref node.operations.next;
+                }
+                if (not present) {
+                    break;
+                }
+            }
+            return none;
+        }
+        function remove(Int identity) {
+            var node = ref ScopeRegistry.registry.head;
+            var previous = ScopeLink.operations.absent();
+            while (true) {
+                var present2 = false;
+                if node exists {
+                    set present2 = true;
+                    if (node.operations.state.identityState.identity == identity) {
+                        var present1 = false;
+                        if previous exists {
+                            set present1 = true;
+                            previous.operations.putNext(node.operations.next);
+                        }
+                        if (not present1) {
+                            set ScopeRegistry.registry.head = ref node.operations.next;
+                        }
+                        return;
+                    }
+                    set previous = ref node;
+                    set node = ref node.operations.next;
+                }
+                if (not present2) {
+                    break;
+                }
+            }
+        }
     }
-    if (not present) { break; }
-   }
-   return none;
-  }
-  function remove(Int identity) {
-   var node = ref ScopeRegistry.operations.head; var previous = ScopeLink.operations.absent();
-   while (true) { var present2 = false; if node exists { set present2 = true;
-    if (node.operations.state.operations.identity == identity) {
-     var present1 = false; if previous exists { set present1 = true; previous.operations.putNext(node.operations.next); } if (not present1) { set ScopeRegistry.operations.head = ref node.operations.next; }
-     return;
-    }
-    set previous = ref node; set node = ref node.operations.next;
-   } if (not present2) { break; } }
-  }
- }
 }

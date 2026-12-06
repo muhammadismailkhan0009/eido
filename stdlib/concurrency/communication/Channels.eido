@@ -3,10 +3,10 @@ class Channels<T> {
         function create(Int capacity) returns Channel<T> {
             require { capacity >= 0; }
             return ChannelState<T> {
-                operations.limit = capacity; operations.closed = false; operations.sequence = 0;
-                operations.buffered = ChannelQueue<T> { operations.head = none; operations.tail = none; operations.entries = 0; };
-                operations.senders = ChannelQueue<T> { operations.head = none; operations.tail = none; operations.entries = 0; };
-                operations.receivers = ChannelQueue<T> { operations.head = none; operations.tail = none; operations.entries = 0; };
+                lifecycle.limit = capacity; lifecycle.closed = false; lifecycle.sequence = 0;
+                queues.buffered = ChannelQueue<T> { queue.head = none; queue.tail = none; queue.entries = 0; };
+                queues.senders = ChannelQueue<T> { queue.head = none; queue.tail = none; queue.entries = 0; };
+                queues.receivers = ChannelQueue<T> { queue.head = none; queue.tail = none; queue.entries = 0; };
             };
         }
     }

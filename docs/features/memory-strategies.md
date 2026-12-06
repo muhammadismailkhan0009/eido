@@ -167,7 +167,7 @@ managed_gc_runtime.eido
 
 ```text
 MemoryValueRegistry      Storage-backed live identity reports
-MemoryTypeRegistry       Storage-backed field/layout facts
+MemoryTypeRegistry       Storage-backed reference-only offset descriptors
 ManagedHeapAllocator     object backing over Storage<Byte>
 ManagedGcRuntime         headers, mark/sweep and collection policy
 ```

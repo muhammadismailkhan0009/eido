@@ -1,39 +1,63 @@
 import eido.stdlib.storage.Storage;
+
 class BufferedReaderState implements Reader {
-    behavior operations {
+    behavior buffering {
         Reader source;
         ByteBuffer buffer;
         Int cursor;
         Int pending;
         function read(Storage<Byte> destination) returns IoResult {
             var requested = Storage<Byte>.memory.capacity(destination);
-            if (Storage<Byte>.memory.strideBytes(destination) != 1) { return IoResult { operations.status = IoStatus.operations.invalidBuffer(); operations.bytesTransferred = 0; }; }
-            if (requested == 0) { return IoResult { operations.status = 0; operations.bytesTransferred = 0; }; }
-            if (self.operations.cursor >= self.operations.buffer.length()) {
-                if (self.operations.pending != 0) {
-                    var status = self.operations.pending + 0;
-                    set self.operations.pending = 0;
-                    return IoResult { operations.status = status; operations.bytesTransferred = 0; };
+            if (Storage<Byte>.memory.strideBytes(destination) != 1) {
+                return IoResult {
+                    operations.status = IoStatus.operations.invalidBuffer();
+                    operations.bytesTransferred = 0;
+                };
+            }
+            if (requested == 0) {
+                return IoResult {
+                    operations.status = 0;
+                    operations.bytesTransferred = 0;
+                };
+            }
+            if (self.buffering.cursor >= self.buffering.buffer.length()) {
+                if (self.buffering.pending != 0) {
+                    var status = self.buffering.pending + 0;
+                    set self.buffering.pending = 0;
+                    return IoResult {
+                        operations.status = status;
+                        operations.bytesTransferred = 0;
+                    };
                 }
-                var fill = self.operations.buffer.readFrom(self.operations.source);
-                set self.operations.cursor = 0;
-                set self.operations.pending = fill.operations.status;
+                var fill = self.buffering.buffer.readFrom(self.buffering.source);
+                set self.buffering.cursor = 0;
+                set self.buffering.pending = fill.operations.status;
                 if (fill.operations.bytesTransferred == 0) {
-                    var status = self.operations.pending + 0;
-                    set self.operations.pending = 0;
-                    if (status == 0) { set status = IoStatus.operations.noProgress(); }
-                    return IoResult { operations.status = status; operations.bytesTransferred = 0; };
+                    var status = self.buffering.pending + 0;
+                    set self.buffering.pending = 0;
+                    if (status == 0) {
+                        set status = IoStatus.operations.noProgress();
+                    }
+                    return IoResult {
+                        operations.status = status;
+                        operations.bytesTransferred = 0;
+                    };
                 }
             }
-            var copied = self.operations.buffer.readAt(self.operations.cursor, destination);
-            set self.operations.cursor = self.operations.cursor + copied.operations.bytesTransferred;
-            if (copied.operations.status != 0 and copied.operations.status != IoStatus.operations.endOfStream()) { return copied; }
-            var status = 0;
-            if (self.operations.cursor >= self.operations.buffer.length()) {
-                set status = self.operations.pending;
-                set self.operations.pending = 0;
+            var copied = self.buffering.buffer.readAt(self.buffering.cursor, destination);
+            set self.buffering.cursor = self.buffering.cursor + copied.operations.bytesTransferred;
+            if (copied.operations.status != 0 and copied.operations.status != IoStatus.operations.endOfStream()) {
+                return copied;
             }
-            return IoResult { operations.status = status; operations.bytesTransferred = copied.operations.bytesTransferred; };
+            var status = 0;
+            if (self.buffering.cursor >= self.buffering.buffer.length()) {
+                set status = self.buffering.pending;
+                set self.buffering.pending = 0;
+            }
+            return IoResult {
+                operations.status = status;
+                operations.bytesTransferred = copied.operations.bytesTransferred;
+            };
         }
     }
 }

@@ -5,10 +5,12 @@ import ../../../types/model
 import ../../../hir/declarations
 import type_emitter
 
+## Names the backend helper for a defined-value arithmetic operation.
 proc valueArithmeticName*(typ: EidoType, operation: string): string =
   "eido_value_" & (if typ.representation.kind == vrSigned: "s" else: "u") &
     $typ.representation.width & "_" & operation
 
+## Emits backend support for declared value representations.
 proc renderRepresentationSupport*(classes: seq[HirClass]): string =
   var emitted = initHashSet[string]()
   for cls in classes:

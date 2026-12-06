@@ -7,7 +7,7 @@ class BufferLease implements Resource {
         function close() returns Int {
             if (not self.operations.released) {
                 set self.operations.released = true;
-                self.operations.owner.operations.endLease();
+                self.operations.owner.lease.endLease();
             }
             return 0;
         }

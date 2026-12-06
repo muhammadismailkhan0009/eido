@@ -4,8 +4,8 @@ import eido.stdlib.concurrency.WorkerEntry;
 function main() returns Int {
     var arrived = AtomicInts.operations.create(0);
     var counter = AtomicInts.operations.create(0);
-    var firstBacking = Storage<Byte>.allocateRaw(1, NativeWorkers.operations.size() + NativeWorkers.operations.alignment());
-    var secondBacking = Storage<Byte>.allocateRaw(1, NativeWorkers.operations.size() + NativeWorkers.operations.alignment());
+    var firstBacking = Storage<Byte>.memory.allocateRaw(1, NativeWorkers.operations.size() + NativeWorkers.operations.alignment());
+    var secondBacking = Storage<Byte>.memory.allocateRaw(1, NativeWorkers.operations.size() + NativeWorkers.operations.alignment());
     var first = Alignment.alignmentOps.alignUp(Storage<Byte>.memory.address(firstBacking), NativeWorkers.operations.alignment());
     var second = Alignment.alignmentOps.alignUp(Storage<Byte>.memory.address(secondBacking), NativeWorkers.operations.alignment());
     NativeWorkers.operations.initialize(first);

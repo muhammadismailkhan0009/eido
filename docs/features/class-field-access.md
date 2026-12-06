@@ -1,23 +1,23 @@
 # Class field access
 
-Eido reads class fields with postfix dot access:
+Eido reads class fields with behavior-qualified postfix dot access:
 
 ```eido
-point.x
-employee.address.zip
+point.coordinates.x
+employee.details.address.details.zip
 ```
 
 Field access is an expression and may participate anywhere its resulting type
 is valid:
 
 ```eido
-return point.x + 2;
+return point.coordinates.x + 2;
 ```
 
 It may also read directly from a fresh construction:
 
 ```eido
-return Point { x = 10; }.x;
+return Point { coordinates.x = 10; }.coordinates.x;
 ```
 
 ## Resolution
@@ -33,9 +33,9 @@ Therefore chained access resolves one hop at a time:
 ```text
 employee
   : Employee
-      ↓ .address
+      ↓ .details.address
   : Address
-      ↓ .zip
+      ↓ .details.zip
   : Int
 ```
 
@@ -49,25 +49,25 @@ The compiler rejects:
 Field access is postfix and binds tighter than unary and binary operators.
 
 ```eido
-point.x + 1
+point.coordinates.x + 1
 ```
 
 means:
 
 ```text
-(point.x) + 1
+(point.coordinates.x) + 1
 ```
 
 Access chains associate left to right:
 
 ```eido
-employee.address.zip
+employee.details.address.details.zip
 ```
 
 means:
 
 ```text
-(employee.address).zip
+(employee.details.address).details.zip
 ```
 
 ## Copy/reference boundary
@@ -75,7 +75,7 @@ means:
 A field may itself have a class type, which is necessary for chaining:
 
 ```eido
-employee.address.zip
+employee.details.address.details.zip
 ```
 
 Eido does not silently choose whether another persistent binding should share
@@ -117,7 +117,7 @@ Postfix field access remains observational outside the owning class.
 External field mutation is not legal syntax:
 
 ```eido
-set point.x = 20; // invalid
+set point.coordinates.x = 20; // invalid
 ```
 
 Inside a class method, an own field must be accessed and replaced through

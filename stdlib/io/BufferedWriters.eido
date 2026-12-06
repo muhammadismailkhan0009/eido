@@ -7,10 +7,10 @@ class BufferedWriters {
             if (capacity <= 0) { return BufferedWriterResult { operations.status = IoStatus.operations.invalidBuffer(); operations.writer = none; }; }
             var allocated = ByteBuffers.operations.create(group, capacity);
             if allocated.operations.buffer exists {
-                var writer = BufferedWriterState { operations.destination = destination; operations.buffer = allocated.operations.buffer; operations.closed = false; operations.closeStatus = 0; };
+                var writer = BufferedWriterState { buffering.destination = destination; buffering.buffer = allocated.operations.buffer; lifecycle.closed = false; lifecycle.closeStatus = 0; };
                 var registered = group.register(BufferedWriterResource { operations.writer = writer; });
                 if (registered != 0) {
-                    writer.operations.close();
+                    writer.lifecycle.close();
                     return BufferedWriterResult { operations.status = registered; operations.writer = none; };
                 }
                 return BufferedWriterResult { operations.status = 0; operations.writer = writer; };

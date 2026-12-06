@@ -2,60 +2,67 @@ import eido.stdlib.storage.Storage;
 import eido.stdlib.storage.Alignment;
 
 class StorageAtomicInt implements AtomicInt {
-    behavior operations {
+    behavior backingState {
         Storage<Byte> backing;
         Int address;
-
         function create(Int initial) returns AtomicInt {
             var cell = StorageAtomicInt {
-                operations.backing = Storage<Byte>.memory.allocateRaw(1, NativeAtomics.operations.intSize() + NativeAtomics.operations.intAlignment() - 1);
-                operations.address = 0;
+                backingState.backing = Storage<Byte>.memory.allocateRaw(1, NativeAtomics.operations.intSize() + NativeAtomics.operations.intAlignment() - 1);
+                backingState.address = 0;
             };
-            cell.operations.initialize(initial);
+            cell.backingState.initialize(initial);
             return cell;
         }
-
         function initialize(Int initial) {
-            require { self.operations.address == 0; }
-            set self.operations.address = Alignment.alignmentOps.alignUp(Storage<Byte>.memory.address(self.operations.backing), NativeAtomics.operations.intAlignment());
-            NativeAtomics.operations.intStore(self.operations.address, initial);
-        }
-
-        function load() returns Int {
-            require { self.operations.address != 0; }
-            return NativeAtomics.operations.intLoad(self.operations.address);
-        }
-
-        function store(Int value) {
-            require { self.operations.address != 0; }
-            NativeAtomics.operations.intStore(self.operations.address, value);
-        }
-
-        function exchange(Int value) returns Int {
-            require { self.operations.address != 0; }
-            return NativeAtomics.operations.intExchange(self.operations.address, value);
-        }
-
-        function compareExchange(Int expected, Int desired) returns Bool {
-            require { self.operations.address != 0; }
-            return NativeAtomics.operations.intCompareExchange(self.operations.address, expected, desired);
-        }
-
-        function fetchAdd(Int amount) returns Int {
-            require { self.operations.address != 0; }
-            return NativeAtomics.operations.intFetchAdd(self.operations.address, amount);
-        }
-
-        function fetchSubtract(Int amount) returns Int {
-            require { self.operations.address != 0; }
-            return NativeAtomics.operations.intFetchSubtract(self.operations.address, amount);
-        }
-
-        function close() {
-            if (self.operations.address != 0) {
-                set self.operations.address = 0;
-                Storage<Byte>.memory.release(self.operations.backing);
+            require {
+                self.backingState.address == 0;
             }
+            set self.backingState.address = Alignment.alignmentOps.alignUp(Storage<Byte>.memory.address(self.backingState.backing), NativeAtomics.operations.intAlignment());
+            NativeAtomics.operations.intStore(self.backingState.address, initial);
+        }
+        function close() {
+            if (self.backingState.address != 0) {
+                set self.backingState.address = 0;
+                Storage<Byte>.memory.release(self.backingState.backing);
+            }
+        }
+    }
+    behavior atomic uses backingState {
+        function load() returns Int {
+            require {
+                self.backingState.address != 0;
+            }
+            return NativeAtomics.operations.intLoad(self.backingState.address);
+        }
+        function store(Int value) {
+            require {
+                self.backingState.address != 0;
+            }
+            NativeAtomics.operations.intStore(self.backingState.address, value);
+        }
+        function exchange(Int value) returns Int {
+            require {
+                self.backingState.address != 0;
+            }
+            return NativeAtomics.operations.intExchange(self.backingState.address, value);
+        }
+        function compareExchange(Int expected, Int desired) returns Bool {
+            require {
+                self.backingState.address != 0;
+            }
+            return NativeAtomics.operations.intCompareExchange(self.backingState.address, expected, desired);
+        }
+        function fetchAdd(Int amount) returns Int {
+            require {
+                self.backingState.address != 0;
+            }
+            return NativeAtomics.operations.intFetchAdd(self.backingState.address, amount);
+        }
+        function fetchSubtract(Int amount) returns Int {
+            require {
+                self.backingState.address != 0;
+            }
+            return NativeAtomics.operations.intFetchSubtract(self.backingState.address, amount);
         }
     }
 }

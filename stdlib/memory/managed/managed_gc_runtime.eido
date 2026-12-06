@@ -16,8 +16,8 @@ class ManagedGcRuntime {
             require { ManagedGcRuntime.contexts.concurrentContexts > 0; }
             set ManagedGcRuntime.contexts.concurrentContexts = ManagedGcRuntime.contexts.concurrentContexts - 1;
             set ManagedGcRuntime.contexts.registeredContexts = ManagedGcRuntime.contexts.registeredContexts - 1;
-            MemoryValueRegistry.operations.returnLocal();
-            ManagedHeapAllocator.operations.returnLocal();
+            MemoryValueRegistry.freeSlots.returnLocal();
+            ManagedHeapAllocator.reclamation.returnLocal();
         }
 
         function contextSuspend(Int contextId) {
@@ -29,15 +29,15 @@ class ManagedGcRuntime {
             set ManagedGcRuntime.contexts.concurrentContexts = ManagedGcRuntime.contexts.concurrentContexts + 1;
         }
 
-        function temporaryEnter() { NativeMemoryLocal.operations.setSlot(2, NativeMemoryLocal.operations.slot(2) + 1); }
+        function temporaryEnter() { NativeMemoryLocal.workerSlots.setSlot(2, NativeMemoryLocal.workerSlots.slot(2) + 1); }
 
-        function temporaryLeave() { NativeMemoryLocal.operations.setSlot(2, NativeMemoryLocal.operations.slot(2) - 1); }
+        function temporaryLeave() { NativeMemoryLocal.workerSlots.setSlot(2, NativeMemoryLocal.workerSlots.slot(2) - 1); }
 
-        function invariantEnter(Int allocation) { NativeMemoryLocal.operations.pushInvariant(allocation); }
+        function invariantEnter(Int allocation) { NativeMemoryLocal.invariants.pushInvariant(allocation); }
 
-        function invariantLeave(Int allocation) { NativeMemoryLocal.operations.popInvariant(allocation); }
+        function invariantLeave(Int allocation) { NativeMemoryLocal.invariants.popInvariant(allocation); }
 
-        function invariantClear(Int allocation) returns Bool { return not NativeMemoryLocal.operations.hasInvariant(allocation); }
+        function invariantClear(Int allocation) returns Bool { return not NativeMemoryLocal.invariants.hasInvariant(allocation); }
     }
     behavior tracing uses headers {
         Storage<Int> ManagedGcRuntime.work = Storage<Int>.memory.allocate(64);
@@ -48,7 +48,7 @@ class ManagedGcRuntime {
 
         // Worklist tracing is iterative and does not consume native stack depth.
         function mark(Int allocation) {
-            if (allocation == 0 or not ManagedIdentityIndex.operations.contains(allocation)) { return; }
+            if (allocation == 0 or not ManagedIdentityIndex.table.contains(allocation)) { return; }
             if (ManagedGcRuntime.headers.marked(allocation)) { return; }
             ManagedGcRuntime.headers.setMarked(allocation, true);
             if (ManagedGcRuntime.tracing.workCount == ManagedGcRuntime.tracing.workCapacity) {
@@ -68,14 +68,14 @@ class ManagedGcRuntime {
         }
 
         function markRoots() {
-            var chunk = MemoryValueRegistry.operations.firstChunk();
+            var chunk = MemoryValueRegistry.chunksState.firstChunk();
             while (chunk != 0) {
                 var index = 0;
                 while (index < 256) {
-                    ManagedGcRuntime.tracing.mark(MemoryValueRegistry.operations.valueAt(chunk + 16 + index * 16));
+                    ManagedGcRuntime.tracing.mark(MemoryValueRegistry.bindings.valueAt(chunk + 16 + index * 16));
                     set index = index + 1;
                 }
-                set chunk = MemoryValueRegistry.operations.nextChunk(chunk);
+                set chunk = MemoryValueRegistry.chunksState.nextChunk(chunk);
             }
         }
 
@@ -84,16 +84,15 @@ class ManagedGcRuntime {
             while (cursor < ManagedGcRuntime.tracing.workCount) {
                 var allocation = Storage<Int>.memory.read(ManagedGcRuntime.tracing.work, cursor);
                 var typeId = ManagedGcRuntime.headers.typeId(allocation);
-                var count = MemoryTypeRegistry.operations.fieldCount(typeId);
+                var count = MemoryTypeRegistry.tracing.referenceCount(typeId);
                 if (count == 0) { set cursor = cursor + 1; continue; }
                 var payload = Storage<Byte>.memory.borrowAddress(allocation, 1, ManagedGcRuntime.headers.payloadSize(allocation));
-                var index = 0;
-                while (index < count) {
-                    if (MemoryTypeRegistry.operations.fieldContainsIdentity(typeId, index)) {
-                        var offset = MemoryTypeRegistry.operations.fieldOffset(typeId, index);
-                        var slot = Storage<Int>.memory.viewAt(payload, offset);
-                        ManagedGcRuntime.tracing.mark(Storage<Int>.memory.read(slot, 0));
-                    }
+                var index = MemoryTypeRegistry.tracing.referenceStart(typeId);
+                var end = index + count;
+                while (index < end) {
+                    var offset = MemoryTypeRegistry.tracing.referenceOffsetAt(index);
+                    var slot = Storage<Int>.memory.viewAt(payload, offset);
+                    ManagedGcRuntime.tracing.mark(Storage<Int>.memory.read(slot, 0));
                     set index = index + 1;
                 }
                 set cursor = cursor + 1;
@@ -217,49 +216,49 @@ class ManagedGcRuntime {
             );
             var totalSize = payloadOffset + payloadSize;
             if (totalSize < 1) { set totalSize = 1; }
-            var backing = ManagedHeapAllocator.operations.allocate(totalSize, effectiveAlignment);
+            var backing = ManagedHeapAllocator.allocation.allocate(totalSize, effectiveAlignment);
             var allocation = ManagedGcRuntime.headers.initializeHeader(
                 backing, payloadOffset, payloadSize, totalSize, typeId
             );
             var identity = allocation + payloadOffset;
-            ManagedHeapAllocator.operations.publish(allocation, identity);
+            ManagedHeapAllocator.allocation.publish(allocation, identity);
             return identity;
         }
 
-        function allocationCount() returns Int { return ManagedHeapAllocator.operations.allocationCount(); }
+        function allocationCount() returns Int { return ManagedHeapAllocator.statistics.allocationCount(); }
     }
     behavior reclamation uses headers {
         function sweep() {
-            var region = ManagedHeapAllocator.operations.firstRegion();
+            var region = ManagedHeapAllocator.regionsState.firstRegion();
             while (region != 0) {
                 var index = 0;
-                while (index < ManagedHeapAllocator.operations.used(region)) {
-                    var identity = ManagedHeapAllocator.operations.identityAt(region, index);
+                while (index < ManagedHeapAllocator.regionsState.used(region)) {
+                    var identity = ManagedHeapAllocator.regionsState.identityAt(region, index);
                     if (identity != 0) {
                         if (ManagedGcRuntime.headers.marked(identity)) { ManagedGcRuntime.headers.setMarked(identity, false); }
                         else {
                             var totalSize = ManagedGcRuntime.headers.readInt(identity, ManagedGcRuntime.headers.totalSizeOffset());
-                            ManagedHeapAllocator.operations.release(ManagedGcRuntime.headers.headerAddress(identity), totalSize);
+                            ManagedHeapAllocator.reclamation.release(ManagedGcRuntime.headers.headerAddress(identity), totalSize);
                         }
                     }
                     set index = index + 1;
                 }
-                set region = ManagedHeapAllocator.operations.nextRegion(region);
+                set region = ManagedHeapAllocator.regionsState.nextRegion(region);
             }
         }
     }
     behavior collection uses contexts, reclamation, tracing {
         function rebuildIndex() {
-            ManagedIdentityIndex.operations.reset();
-            var region = ManagedHeapAllocator.operations.firstRegion();
+            ManagedIdentityIndex.table.reset();
+            var region = ManagedHeapAllocator.regionsState.firstRegion();
             while (region != 0) {
                 var index = 0;
-                while (index < ManagedHeapAllocator.operations.used(region)) {
-                    var identity = ManagedHeapAllocator.operations.identityAt(region, index);
-                    if (identity != 0) { ManagedIdentityIndex.operations.add(identity); }
+                while (index < ManagedHeapAllocator.regionsState.used(region)) {
+                    var identity = ManagedHeapAllocator.regionsState.identityAt(region, index);
+                    if (identity != 0) { ManagedIdentityIndex.table.add(identity); }
                     set index = index + 1;
                 }
-                set region = ManagedHeapAllocator.operations.nextRegion(region);
+                set region = ManagedHeapAllocator.regionsState.nextRegion(region);
             }
         }
 
@@ -271,22 +270,22 @@ class ManagedGcRuntime {
             ManagedGcRuntime.reclamation.sweep();
             var workers = ManagedGcRuntime.contexts.registeredContexts + 0;
             if (workers < 1) { set workers = 1; }
-            var budget = ManagedHeapAllocator.operations.allocationCount() / workers + 256;
-            ManagedHeapAllocator.operations.finishCollection(budget);
+            var budget = ManagedHeapAllocator.statistics.allocationCount() / workers + 256;
+            ManagedHeapAllocator.reclamation.finishCollection(budget);
         }
 
         function executionBoundary() {
-            if (ManagedGcRuntime.contexts.concurrentContexts == 0 and NativeMemoryLocal.operations.slot(2) == 0 and NativeMemoryLocal.operations.requested()) {
+            if (ManagedGcRuntime.contexts.concurrentContexts == 0 and NativeMemoryLocal.workerSlots.slot(2) == 0 and NativeMemoryLocal.coordination.requested()) {
                 ManagedGcRuntime.collection.collect();
             }
         }
 
         function shutdown() {
-            MemoryValueRegistry.operations.clear();
+            MemoryValueRegistry.chunksState.clear();
             ManagedGcRuntime.collection.collect();
-            MemoryValueRegistry.operations.shutdown();
-            ManagedIdentityIndex.operations.shutdown();
-            MemoryTypeRegistry.operations.shutdown();
+            MemoryValueRegistry.chunksState.shutdown();
+            ManagedIdentityIndex.table.shutdown();
+            MemoryTypeRegistry.descriptors.shutdown();
             Storage<Int>.memory.release(ManagedGcRuntime.tracing.work);
         }
     }

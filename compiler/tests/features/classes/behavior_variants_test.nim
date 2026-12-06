@@ -2,6 +2,7 @@ import std/[unittest, strutils]
 import support/[compiler_test_support, feature_test_support]
 import diagnostics/errors
 
+## Checks that an invalid behavior fixture produces the expected diagnostic.
 proc rejects(source, diagnostic: string) =
   try:
     discard analyzeSource(source & "\nfunction main() {}")

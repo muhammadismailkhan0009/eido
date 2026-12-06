@@ -1,21 +1,21 @@
 // Compiler-private detached graph-copy memo. Each traversal owns an explicit
 // stable context and its pair buffer; no process-global mutable memo state.
 class CopyRuntime {
-    behavior operations {
+    behavior memo {
         function header(Int memo) returns Storage<Int> {
-            require { memo != 0; }
+            require {
+                memo != 0;
+            }
             var raw = Storage<Byte>.memory.borrowAddress(memo, 3, Storage<Int>.memory.size());
             return Storage<Int>.memory.view(raw, 0);
         }
-
         function pairs(Int memo) returns Storage<Int> {
-            var state = CopyRuntime.operations.header(memo);
+            var state = CopyRuntime.memo.header(memo);
             var address = Storage<Int>.memory.read(state, 0);
             var capacity = Storage<Int>.memory.read(state, 1);
             var raw = Storage<Byte>.memory.borrowAddress(address, capacity * 2, Storage<Int>.memory.size());
             return Storage<Int>.memory.view(raw, 0);
         }
-
         function copyMemoBegin() returns Int {
             var state = Storage<Byte>.memory.allocateRaw(3, Storage<Int>.memory.size());
             var slots = Storage<Int>.memory.view(state, 0);
@@ -25,14 +25,13 @@ class CopyRuntime {
             Storage<Int>.memory.write(slots, 2, 0);
             return Storage<Byte>.memory.address(state);
         }
-
         function grow(Int memo) {
-            var state = CopyRuntime.operations.header(memo);
+            var state = CopyRuntime.memo.header(memo);
             var oldAddress = Storage<Int>.memory.read(state, 0);
             var oldCapacity = Storage<Int>.memory.read(state, 1);
             var used = Storage<Int>.memory.read(state, 2);
             var newCapacity = oldCapacity * 2;
-            var oldPairs = CopyRuntime.operations.pairs(memo);
+            var oldPairs = CopyRuntime.memo.pairs(memo);
             var newBacking = Storage<Byte>.memory.allocateRaw(newCapacity * 2, Storage<Int>.memory.size());
             var newPairs = Storage<Int>.memory.view(newBacking, 0);
             var index = 0;
@@ -44,12 +43,14 @@ class CopyRuntime {
             Storage<Int>.memory.write(state, 0, Storage<Byte>.memory.address(newBacking));
             Storage<Int>.memory.write(state, 1, newCapacity);
         }
-
         function copyMemoLookup(Int memo, Int source) returns Int {
-            require { source != 0; memo != 0; }
-            var state = CopyRuntime.operations.header(memo);
+            require {
+                source != 0;
+                memo != 0;
+            }
+            var state = CopyRuntime.memo.header(memo);
             var used = Storage<Int>.memory.read(state, 2);
-            var values = CopyRuntime.operations.pairs(memo);
+            var values = CopyRuntime.memo.pairs(memo);
             var index = 0;
             while (index < used) {
                 var offset = index * 2;
@@ -60,24 +61,28 @@ class CopyRuntime {
             }
             return 0;
         }
-
         function copyMemoRemember(Int memo, Int source, Int target) {
-            require { source != 0; target != 0; memo != 0; }
-            var state = CopyRuntime.operations.header(memo);
+            require {
+                source != 0;
+                target != 0;
+                memo != 0;
+            }
+            var state = CopyRuntime.memo.header(memo);
             var used = Storage<Int>.memory.read(state, 2);
             if (used >= Storage<Int>.memory.read(state, 1)) {
-                CopyRuntime.operations.grow(memo);
+                CopyRuntime.memo.grow(memo);
             }
-            var values = CopyRuntime.operations.pairs(memo);
+            var values = CopyRuntime.memo.pairs(memo);
             var offset = used * 2;
             Storage<Int>.memory.write(values, offset, source);
             Storage<Int>.memory.write(values, offset + 1, target);
             Storage<Int>.memory.write(state, 2, used + 1);
         }
-
         function copyMemoEnd(Int memo) {
-            require { memo != 0; }
-            var state = CopyRuntime.operations.header(memo);
+            require {
+                memo != 0;
+            }
+            var state = CopyRuntime.memo.header(memo);
             Storage<Byte>.memory.compilerReleaseNativeAddress(Storage<Int>.memory.read(state, 0));
             Storage<Byte>.memory.compilerReleaseNativeAddress(memo);
         }

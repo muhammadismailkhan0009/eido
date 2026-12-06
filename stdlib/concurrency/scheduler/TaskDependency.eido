@@ -1,8 +1,18 @@
 // Scope-local completion marker. No task payload is retained by this list.
 class TaskDependency {
- behavior operations {
-  Int identity; Bool done; TaskDependency? next;
-  function detach() { set self.operations.next = none; }
-  function complete() { set self.operations.done = true; }
- }
+    behavior identityState {
+        Int identity;
+    }
+    behavior completion {
+        Bool done;
+        function complete() {
+            set self.completion.done = true;
+        }
+    }
+    behavior linkage {
+        TaskDependency?next;
+        function detach() {
+            set self.linkage.next = none;
+        }
+    }
 }

@@ -2,7 +2,7 @@
 class TaskDependencySets {
  behavior operations {
   function create() returns TaskDependencies {
-   return TaskDependencySetState { operations.head = none; operations.count = 0; };
+   return TaskDependencySetState { dependencies.head = none; dependencies.count = 0; };
   }
  }
 }

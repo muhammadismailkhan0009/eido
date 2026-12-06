@@ -1,7 +1,7 @@
 class Mutexes {
     behavior operations {
         function create() returns Mutex {
-            return LogicalMutex { operations.owner = 0; operations.closed = false; };
+            return LogicalMutex { ownership.owner = 0; ownership.closed = false; };
         }
     }
 }

@@ -56,22 +56,28 @@ const
   etChar* = EidoType(kind: etkPrimitive, primitive: ptChar)
   etString* = EidoType(kind: etkString)
 
+## Creates a nominal value type with its explicit representation.
 proc definedValueType*(name: string, representation: ValueRepresentation): EidoType =
   EidoType(kind: etkPrimitive, primitive: ptDefined, valueName: name,
     representation: representation)
 
+## Recognizes a user-defined primitive representation.
 proc isDefinedValue*(typ: EidoType): bool =
   typ.kind == etkPrimitive and typ.primitive == ptDefined
 
+## Recognizes signed and unsigned defined integer representations.
 proc isDefinedInteger*(typ: EidoType): bool =
   typ.isDefinedValue and typ.representation.kind in {vrUnsigned, vrSigned}
 
+## Recognizes a defined floating-point representation.
 proc isDefinedFloat*(typ: EidoType): bool =
   typ.isDefinedValue and typ.representation.kind == vrFloat
 
+## Recognizes a defined Boolean representation.
 proc isDefinedBoolean*(typ: EidoType): bool =
   typ.isDefinedValue and typ.representation.kind == vrBoolean
 
+## Computes the byte width of the storage carrier for a representation.
 proc valueCarrierBytes*(representation: ValueRepresentation): int =
   if representation.kind == vrComposite: (representation.width + 7) div 8
   elif representation.width <= 8: 1

@@ -116,3 +116,57 @@ suite "Managed GC execution":
       }
     """, "managed_gc_deep_graph")
     check output == "10000"
+
+  test "reference-only descriptors preserve sparse class and interface edges after metadata growth":
+    var source = """
+      interface Readable { function value() returns Int; }
+      class Leaf implements Readable {
+        behavior data {
+          Int number;
+          function value() returns Int { return self.data.number; }
+        }
+      }
+      class Mixed {
+        behavior data {
+          Int a;
+          Leaf? first;
+          Int b;
+          Readable second;
+          Int c;
+          Leaf last;
+          Int d;
+        }
+      }
+      function build() returns Mixed {
+        var item = Leaf { data.number = 20; };
+        return Mixed {
+          data.a = 1;
+          data.first = Leaf { data.number = 10; };
+          data.b = 2;
+          data.second = item;
+          data.c = 3;
+          data.last = Leaf { data.number = 12; };
+          data.d = 4;
+        };
+      }
+      """
+    # Ensure registration grows both type and field tables.
+    for i in 0..<20:
+      source.add "class Extra" & $i &
+        " { behavior data { Int a; Int b; Int c; } }\n"
+    source.add """
+      function main() returns Int {
+        var retained = build();
+        var i = 0;
+        while (i < 3000) {
+          var garbage = Leaf { data.number = i; };
+          set i = i + 1;
+        }
+        if retained.data.first exists {
+          return retained.data.first.data.number +
+            retained.data.second.value() + retained.data.last.data.number;
+        }
+        return -1;
+      }
+    """
+    check runFeatureSource(source, "gc_reference_descriptors") == "42"

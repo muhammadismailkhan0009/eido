@@ -2,7 +2,7 @@ class Semaphores {
     behavior operations {
         function create(Int initialPermits, Int maximumPermits) returns Semaphore {
             require { maximumPermits > 0; initialPermits >= 0; initialPermits <= maximumPermits; }
-            return PermitSemaphore { operations.availablePermits = initialPermits; operations.maximum = maximumPermits; operations.closed = false; };
+            return PermitSemaphore { permits.availablePermits = initialPermits; permits.maximum = maximumPermits; permits.closed = false; };
         }
     }
 }

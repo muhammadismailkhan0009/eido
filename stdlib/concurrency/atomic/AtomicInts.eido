@@ -1,7 +1,7 @@
 class AtomicInts {
     behavior operations {
         function create(Int initial) returns AtomicInt {
-            return StorageAtomicInt.operations.create(initial);
+            return StorageAtomicInt.backingState.create(initial);
         }
     }
 }

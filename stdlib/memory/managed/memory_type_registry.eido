@@ -1,85 +1,95 @@
 // Generic compiler-provided object-layout metadata backed entirely by Storage.
-// Memory policies inspect these facts; the registry itself contains no collector policy.
+// The managed policy projects generic field metadata into dense per-type
+// reference-only descriptors once at startup. Reserved ranges retain the
+// original field-count upper bound; only initialized reference offsets are read.
 class MemoryTypeRegistry {
-    behavior operations {
-        Storage<Int> MemoryTypeRegistry.fieldStarts = Storage<Int>.memory.allocate(16);
-        Storage<Int> MemoryTypeRegistry.fieldCounts = Storage<Int>.memory.allocate(16);
-        Storage<Int> MemoryTypeRegistry.fieldOffsets = Storage<Int>.memory.allocate(32);
-        Storage<Bool> MemoryTypeRegistry.fieldIdentity = Storage<Bool>.memory.allocate(32);
+    behavior descriptors {
+        Storage<Int> MemoryTypeRegistry.referenceStarts = Storage<Int>.memory.allocate(16);
+        Storage<Int> MemoryTypeRegistry.referenceCounts = Storage<Int>.memory.allocate(16);
+        Storage<Int> MemoryTypeRegistry.referenceOffsets = Storage<Int>.memory.allocate(32);
         Int MemoryTypeRegistry.typeCapacity = 16;
         Int MemoryTypeRegistry.fieldCapacity = 32;
         Int MemoryTypeRegistry.fieldUsed = 0;
-
         function ensureTypeCapacity(Int required) {
-            if (required <= MemoryTypeRegistry.operations.typeCapacity) { return; }
-            var newCapacity = MemoryTypeRegistry.operations.typeCapacity * 2;
-            while (newCapacity < required) { set newCapacity = newCapacity * 2; }
+            if (required <= MemoryTypeRegistry.descriptors.typeCapacity) {
+                return;
+            }
+            var newCapacity = MemoryTypeRegistry.descriptors.typeCapacity * 2;
+            while (newCapacity < required) {
+                set newCapacity = newCapacity * 2;
+            }
             var newStarts = Storage<Int>.memory.allocate(newCapacity);
             var newCounts = Storage<Int>.memory.allocate(newCapacity);
             var index = 0;
-            while (index < MemoryTypeRegistry.operations.typeCapacity) {
-                Storage<Int>.memory.write(newStarts, index, Storage<Int>.memory.read(MemoryTypeRegistry.operations.fieldStarts, index));
-                Storage<Int>.memory.write(newCounts, index, Storage<Int>.memory.read(MemoryTypeRegistry.operations.fieldCounts, index));
+            while (index < MemoryTypeRegistry.descriptors.typeCapacity) {
+                Storage<Int>.memory.write(newStarts, index, Storage<Int>.memory.read(MemoryTypeRegistry.descriptors.referenceStarts, index));
+                Storage<Int>.memory.write(newCounts, index, Storage<Int>.memory.read(MemoryTypeRegistry.descriptors.referenceCounts, index));
                 set index = index + 1;
             }
-            Storage<Int>.memory.release(MemoryTypeRegistry.operations.fieldStarts);
-            Storage<Int>.memory.release(MemoryTypeRegistry.operations.fieldCounts);
-            set MemoryTypeRegistry.operations.fieldStarts = newStarts;
-            set MemoryTypeRegistry.operations.fieldCounts = newCounts;
-            set MemoryTypeRegistry.operations.typeCapacity = newCapacity;
+            Storage<Int>.memory.release(MemoryTypeRegistry.descriptors.referenceStarts);
+            Storage<Int>.memory.release(MemoryTypeRegistry.descriptors.referenceCounts);
+            set MemoryTypeRegistry.descriptors.referenceStarts = newStarts;
+            set MemoryTypeRegistry.descriptors.referenceCounts = newCounts;
+            set MemoryTypeRegistry.descriptors.typeCapacity = newCapacity;
         }
-
         function ensureFieldCapacity(Int required) {
-            if (required <= MemoryTypeRegistry.operations.fieldCapacity) { return; }
-            var newCapacity = MemoryTypeRegistry.operations.fieldCapacity * 2;
-            while (newCapacity < required) { set newCapacity = newCapacity * 2; }
+            if (required <= MemoryTypeRegistry.descriptors.fieldCapacity) {
+                return;
+            }
+            var newCapacity = MemoryTypeRegistry.descriptors.fieldCapacity * 2;
+            while (newCapacity < required) {
+                set newCapacity = newCapacity * 2;
+            }
             var newOffsets = Storage<Int>.memory.allocate(newCapacity);
-            var newIdentity = Storage<Bool>.memory.allocate(newCapacity);
             var index = 0;
-            while (index < MemoryTypeRegistry.operations.fieldUsed) {
-                Storage<Int>.memory.write(newOffsets, index, Storage<Int>.memory.read(MemoryTypeRegistry.operations.fieldOffsets, index));
-                Storage<Bool>.memory.write(newIdentity, index, Storage<Bool>.memory.read(MemoryTypeRegistry.operations.fieldIdentity, index));
+            while (index < MemoryTypeRegistry.descriptors.fieldUsed) {
+                Storage<Int>.memory.write(newOffsets, index, Storage<Int>.memory.read(MemoryTypeRegistry.descriptors.referenceOffsets, index));
                 set index = index + 1;
             }
-            Storage<Int>.memory.release(MemoryTypeRegistry.operations.fieldOffsets);
-            Storage<Bool>.memory.release(MemoryTypeRegistry.operations.fieldIdentity);
-            set MemoryTypeRegistry.operations.fieldOffsets = newOffsets;
-            set MemoryTypeRegistry.operations.fieldIdentity = newIdentity;
-            set MemoryTypeRegistry.operations.fieldCapacity = newCapacity;
+            Storage<Int>.memory.release(MemoryTypeRegistry.descriptors.referenceOffsets);
+            set MemoryTypeRegistry.descriptors.referenceOffsets = newOffsets;
+            set MemoryTypeRegistry.descriptors.fieldCapacity = newCapacity;
         }
-
         function registerType(Int typeId, Int fieldCount) {
-            require { typeId >= 0; fieldCount >= 0; }
-            MemoryTypeRegistry.operations.ensureTypeCapacity(typeId + 1);
-            MemoryTypeRegistry.operations.ensureFieldCapacity(MemoryTypeRegistry.operations.fieldUsed + fieldCount);
-            Storage<Int>.memory.write(MemoryTypeRegistry.operations.fieldStarts, typeId, MemoryTypeRegistry.operations.fieldUsed);
-            Storage<Int>.memory.write(MemoryTypeRegistry.operations.fieldCounts, typeId, fieldCount);
-            set MemoryTypeRegistry.operations.fieldUsed = MemoryTypeRegistry.operations.fieldUsed + fieldCount;
+            require {
+                typeId >= 0;
+                fieldCount >= 0;
+            }
+            MemoryTypeRegistry.descriptors.ensureTypeCapacity(typeId + 1);
+            MemoryTypeRegistry.descriptors.ensureFieldCapacity(MemoryTypeRegistry.descriptors.fieldUsed + fieldCount);
+            Storage<Int>.memory.write(MemoryTypeRegistry.descriptors.referenceStarts, typeId, MemoryTypeRegistry.descriptors.fieldUsed);
+            Storage<Int>.memory.write(MemoryTypeRegistry.descriptors.referenceCounts, typeId, 0);
+            set MemoryTypeRegistry.descriptors.fieldUsed = MemoryTypeRegistry.descriptors.fieldUsed + fieldCount;
         }
-
         function setField(Int typeId, Int index, Int offset, Bool containsIdentity) {
-            require { typeId >= 0; index >= 0; offset >= 0; }
-            var start = Storage<Int>.memory.read(MemoryTypeRegistry.operations.fieldStarts, typeId);
-            Storage<Int>.memory.write(MemoryTypeRegistry.operations.fieldOffsets, start + index, offset);
-            Storage<Bool>.memory.write(MemoryTypeRegistry.operations.fieldIdentity, start + index, containsIdentity);
-        }
-
-        function fieldCount(Int typeId) returns Int {
-            return Storage<Int>.memory.read(MemoryTypeRegistry.operations.fieldCounts, typeId);
-        }
-        function fieldOffset(Int typeId, Int index) returns Int {
-            var start = Storage<Int>.memory.read(MemoryTypeRegistry.operations.fieldStarts, typeId);
-            return Storage<Int>.memory.read(MemoryTypeRegistry.operations.fieldOffsets, start + index);
-        }
-        function fieldContainsIdentity(Int typeId, Int index) returns Bool {
-            var start = Storage<Int>.memory.read(MemoryTypeRegistry.operations.fieldStarts, typeId);
-            return Storage<Bool>.memory.read(MemoryTypeRegistry.operations.fieldIdentity, start + index);
+            require {
+                typeId >= 0;
+                index >= 0;
+                offset >= 0;
+            }
+            if (not containsIdentity) {
+                return;
+            }
+            var start = Storage<Int>.memory.read(MemoryTypeRegistry.descriptors.referenceStarts, typeId);
+            var count = Storage<Int>.memory.read(MemoryTypeRegistry.descriptors.referenceCounts, typeId);
+            Storage<Int>.memory.write(MemoryTypeRegistry.descriptors.referenceOffsets, start + count, offset);
+            Storage<Int>.memory.write(MemoryTypeRegistry.descriptors.referenceCounts, typeId, count + 1);
         }
         function shutdown() {
-            Storage<Int>.memory.release(MemoryTypeRegistry.operations.fieldStarts);
-            Storage<Int>.memory.release(MemoryTypeRegistry.operations.fieldCounts);
-            Storage<Int>.memory.release(MemoryTypeRegistry.operations.fieldOffsets);
-            Storage<Bool>.memory.release(MemoryTypeRegistry.operations.fieldIdentity);
+            Storage<Int>.memory.release(MemoryTypeRegistry.descriptors.referenceStarts);
+            Storage<Int>.memory.release(MemoryTypeRegistry.descriptors.referenceCounts);
+            Storage<Int>.memory.release(MemoryTypeRegistry.descriptors.referenceOffsets);
+        }
+    }
+    behavior tracing uses descriptors {
+        function referenceCount(Int typeId) returns Int {
+            return Storage<Int>.memory.read(MemoryTypeRegistry.descriptors.referenceCounts, typeId);
+        }
+        function referenceStart(Int typeId) returns Int {
+            return Storage<Int>.memory.read(MemoryTypeRegistry.descriptors.referenceStarts, typeId);
+        }
+        function referenceOffsetAt(Int index) returns Int {
+            return Storage<Int>.memory.read(MemoryTypeRegistry.descriptors.referenceOffsets, index);
         }
     }
 }

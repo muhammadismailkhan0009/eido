@@ -1,22 +1,40 @@
 // A parent's admission owns the internal operation; do not increment the
 // public task count. Only a blocking worker executes this job.
 class IoJob implements WorkItem {
- behavior operations {
-  Int handle; Bool done; WorkItem parent;
-  function ready() returns Bool { return not self.operations.done; }
-  function deadline() returns Int { return 0 + self.operations.handle - self.operations.handle; }
-  function pollIo() returns Bool { return self.operations.done and not self.operations.done; }
-  function terminal() returns Bool { return self.operations.done; }
-  function failStart() { set self.operations.done = true; }
-  function execute() returns Int {
-   NativeScheduler.operations.acquire();
-   var cancelled = false;
-   if (self.operations.parent.isCancellationRequested()) { set cancelled = NativeIoJobs.operations.cancel(self.operations.handle); }
-   NativeScheduler.operations.release();
-   if (not cancelled) { NativeIoJobs.operations.run(self.operations.handle); }
-   set self.operations.done = true;
-   return 0;
-  }
-  function isCancellationRequested() returns Bool { return self.operations.done and not self.operations.done; }
- }
+    behavior job {
+        Int handle;
+        Bool done;
+        WorkItem parent;
+        function ready() returns Bool {
+            return not self.job.done;
+        }
+        function deadline() returns Int {
+            return 0 + self.job.handle - self.job.handle;
+        }
+        function pollIo() returns Bool {
+            return self.job.done and not self.job.done;
+        }
+        function terminal() returns Bool {
+            return self.job.done;
+        }
+        function failStart() {
+            set self.job.done = true;
+        }
+        function execute() returns Int {
+            NativeScheduler.operations.acquire();
+            var cancelled = false;
+            if (self.job.parent.isCancellationRequested()) {
+                set cancelled = NativeIoJobs.operations.cancel(self.job.handle);
+            }
+            NativeScheduler.operations.release();
+            if (not cancelled) {
+                NativeIoJobs.operations.run(self.job.handle);
+            }
+            set self.job.done = true;
+            return 0;
+        }
+        function isCancellationRequested() returns Bool {
+            return self.job.done and not self.job.done;
+        }
+    }
 }

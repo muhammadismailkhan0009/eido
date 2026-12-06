@@ -2,7 +2,7 @@ class Latches {
     behavior operations {
         function create(Int count) returns Latch {
             require { count >= 0; }
-            return CountdownLatch { operations.count = count; operations.closed = false; };
+            return CountdownLatch { state.count = count; state.closed = false; };
         }
     }
 }

@@ -1,163 +1,256 @@
 import eido.stdlib.storage.Storage;
 import eido.stdlib.resources.Resources;
+
 class OwnedByteBuffer implements ByteBuffer {
-    behavior operations {
+    behavior contents uses lease {
         Storage<Byte> backing;
         Int extent;
         Int used;
-        Bool busy;
-        Bool closing;
-        Bool closed;
-
-        function capacity() returns Int { return self.operations.extent; }
+        function capacity() returns Int {
+            return self.contents.extent;
+        }
         function length() returns Int {
             NativeBuffers.operations.lock();
-            var count = self.operations.used + 0;
+            var count = self.contents.used + 0;
             NativeBuffers.operations.unlock();
             return count;
         }
-        function usable() returns Int {
-            if (self.operations.closing or self.operations.closed) { return IoStatus.operations.closed(); }
-            if (self.operations.busy) { return IoStatus.operations.busy(); }
-            return 0;
-        }
         function get(Int index) returns Byte {
             NativeBuffers.operations.lock();
-            if (self.operations.usable() != 0 or index < 0 or index >= self.operations.used) {
+            if (self.lease.usable() != 0 or index < 0 or index >= self.contents.used) {
                 NativeBuffers.operations.unlock();
                 NativeBuffers.operations.invalidAccess();
                 return 0;
             }
-            var value = Storage<Byte>.memory.read(self.operations.backing, index);
+            var value = Storage<Byte>.memory.read(self.contents.backing, index);
             NativeBuffers.operations.unlock();
             return value;
         }
         function setAt(Int index, Byte value) returns Int {
             NativeBuffers.operations.lock();
-            var status = self.operations.usable();
-            if (status != 0) { NativeBuffers.operations.unlock(); return status; }
-            if (index < 0 or index > self.operations.used or index >= self.operations.extent) { NativeBuffers.operations.unlock(); return IoStatus.operations.invalidBuffer(); }
-            Storage<Byte>.memory.write(self.operations.backing, index, value);
-            if (index == self.operations.used) { set self.operations.used = self.operations.used + 1; }
+            var status = self.lease.usable();
+            if (status != 0) {
+                NativeBuffers.operations.unlock();
+                return status;
+            }
+            if (index < 0 or index > self.contents.used or index >= self.contents.extent) {
+                NativeBuffers.operations.unlock();
+                return IoStatus.operations.invalidBuffer();
+            }
+            Storage<Byte>.memory.write(self.contents.backing, index, value);
+            if (index == self.contents.used) {
+                set self.contents.used = self.contents.used + 1;
+            }
             NativeBuffers.operations.unlock();
             return 0;
         }
         function clear() returns Int {
             NativeBuffers.operations.lock();
-            var status = self.operations.usable();
-            if (status == 0) { set self.operations.used = 0; }
+            var status = self.lease.usable();
+            if (status == 0) {
+                set self.contents.used = 0;
+            }
             NativeBuffers.operations.unlock();
             return status;
         }
         /// Discard a delivered prefix, preserving the undelivered suffix.
         function consume(Int count) returns Int {
             NativeBuffers.operations.lock();
-            var status = self.operations.usable();
-            if (status != 0) { NativeBuffers.operations.unlock(); return status; }
-            if (count < 0 or count > self.operations.used) { NativeBuffers.operations.unlock(); return IoStatus.operations.invalidBuffer(); }
+            var status = self.lease.usable();
+            if (status != 0) {
+                NativeBuffers.operations.unlock();
+                return status;
+            }
+            if (count < 0 or count > self.contents.used) {
+                NativeBuffers.operations.unlock();
+                return IoStatus.operations.invalidBuffer();
+            }
             var index = 0;
-            while (index < self.operations.used - count) {
-                Storage<Byte>.memory.write(self.operations.backing, index, Storage<Byte>.memory.read(self.operations.backing, index + count));
+            while (index < self.contents.used - count) {
+                Storage<Byte>.memory.write(self.contents.backing, index, Storage<Byte>.memory.read(self.contents.backing, index + count));
                 set index = index + 1;
             }
-            set self.operations.used = self.operations.used - count;
+            set self.contents.used = self.contents.used - count;
             NativeBuffers.operations.unlock();
             return 0;
         }
         function readAt(Int offset, Storage<Byte> destination) returns IoResult {
             NativeBuffers.operations.lock();
-            var status = self.operations.usable();
-            if (status != 0) { NativeBuffers.operations.unlock(); return IoResult { operations.status = status; operations.bytesTransferred = 0; }; }
-            if (offset < 0 or offset > self.operations.used or Storage<Byte>.memory.strideBytes(destination) != 1) {
-                NativeBuffers.operations.unlock(); return IoResult { operations.status = IoStatus.operations.invalidBuffer(); operations.bytesTransferred = 0; };
+            var status = self.lease.usable();
+            if (status != 0) {
+                NativeBuffers.operations.unlock();
+                return IoResult {
+                    operations.status = status;
+                    operations.bytesTransferred = 0;
+                };
+            }
+            if (offset < 0 or offset > self.contents.used or Storage<Byte>.memory.strideBytes(destination) != 1) {
+                NativeBuffers.operations.unlock();
+                return IoResult {
+                    operations.status = IoStatus.operations.invalidBuffer();
+                    operations.bytesTransferred = 0;
+                };
             }
             var requested = Storage<Byte>.memory.capacity(destination);
             var count = requested + 0;
-            if (count > self.operations.used - offset) { set count = self.operations.used - offset; }
+            if (count > self.contents.used - offset) {
+                set count = self.contents.used - offset;
+            }
             var index = 0;
             while (index < count) {
-                Storage<Byte>.memory.write(destination, index, Storage<Byte>.memory.read(self.operations.backing, offset + index));
+                Storage<Byte>.memory.write(destination, index, Storage<Byte>.memory.read(self.contents.backing, offset + index));
                 set index = index + 1;
             }
-            if (count < requested) { set status = IoStatus.operations.endOfStream(); }
+            if (count < requested) {
+                set status = IoStatus.operations.endOfStream();
+            }
             NativeBuffers.operations.unlock();
-            return IoResult { operations.status = status; operations.bytesTransferred = count; };
+            return IoResult {
+                operations.status = status;
+                operations.bytesTransferred = count;
+            };
         }
         function writeAt(Int offset, Storage<Byte> source) returns IoResult {
             NativeBuffers.operations.lock();
-            var status = self.operations.usable();
-            if (status != 0) { NativeBuffers.operations.unlock(); return IoResult { operations.status = status; operations.bytesTransferred = 0; }; }
-            if (offset < 0 or offset > self.operations.used or Storage<Byte>.memory.strideBytes(source) != 1) {
-                NativeBuffers.operations.unlock(); return IoResult { operations.status = IoStatus.operations.invalidBuffer(); operations.bytesTransferred = 0; };
+            var status = self.lease.usable();
+            if (status != 0) {
+                NativeBuffers.operations.unlock();
+                return IoResult {
+                    operations.status = status;
+                    operations.bytesTransferred = 0;
+                };
+            }
+            if (offset < 0 or offset > self.contents.used or Storage<Byte>.memory.strideBytes(source) != 1) {
+                NativeBuffers.operations.unlock();
+                return IoResult {
+                    operations.status = IoStatus.operations.invalidBuffer();
+                    operations.bytesTransferred = 0;
+                };
             }
             var requested = Storage<Byte>.memory.capacity(source);
             var count = requested + 0;
-            if (count > self.operations.extent - offset) { set count = self.operations.extent - offset; }
+            if (count > self.contents.extent - offset) {
+                set count = self.contents.extent - offset;
+            }
             var index = 0;
             while (index < count) {
-                Storage<Byte>.memory.write(self.operations.backing, offset + index, Storage<Byte>.memory.read(source, index));
+                Storage<Byte>.memory.write(self.contents.backing, offset + index, Storage<Byte>.memory.read(source, index));
                 set index = index + 1;
             }
-            if (offset + count > self.operations.used) { set self.operations.used = offset + count; }
-            if (count < requested) { set status = IoStatus.operations.limitExceeded(); }
+            if (offset + count > self.contents.used) {
+                set self.contents.used = offset + count;
+            }
+            if (count < requested) {
+                set status = IoStatus.operations.limitExceeded();
+            }
             NativeBuffers.operations.unlock();
-            return IoResult { operations.status = status; operations.bytesTransferred = count; };
+            return IoResult {
+                operations.status = status;
+                operations.bytesTransferred = count;
+            };
+        }
+    }
+    behavior lease uses contents {
+        Bool busy;
+        Bool closing;
+        Bool closed;
+        function usable() returns Int {
+            if (self.lease.closing or self.lease.closed) {
+                return IoStatus.operations.closed();
+            }
+            if (self.lease.busy) {
+                return IoStatus.operations.busy();
+            }
+            return 0;
         }
         function beginLease(Bool reading) returns Int {
             NativeBuffers.operations.lock();
-            var status = self.operations.usable();
+            var status = self.lease.usable();
             if (status == 0) {
-                set self.operations.busy = true;
-                if (reading) { set self.operations.used = 0; }
+                set self.lease.busy = true;
+                if (reading) {
+                    set self.contents.used = 0;
+                }
             }
             NativeBuffers.operations.unlock();
             return status;
         }
         function endLease() {
             NativeBuffers.operations.lock();
-            set self.operations.busy = false;
+            set self.lease.busy = false;
             NativeBuffers.operations.unlock();
         }
-        function receiveLeased(Reader reader, Bool complete) returns IoResult {
-            var result = IoResult { operations.status = 0; operations.bytesTransferred = 0; };
-            if (complete) {
-                set result = Streams.operations.readToEnd(reader, Storage<Byte>.memory.slice(self.operations.backing, 0, self.operations.extent), self.operations.extent);
-            } else {
-                set result = reader.read(Storage<Byte>.memory.slice(self.operations.backing, 0, self.operations.extent));
-            }
-            if (result.operations.bytesTransferred > self.operations.extent) { return IoResult { operations.status = IoStatus.operations.ioError(); operations.bytesTransferred = 0; }; }
+        function close() returns Int {
             NativeBuffers.operations.lock();
-            set self.operations.used = result.operations.bytesTransferred;
+            set self.lease.closing = true;
+            if (self.lease.busy) {
+                NativeBuffers.operations.unlock();
+                return IoStatus.operations.busy();
+            }
+            if (not self.lease.closed) {
+                Storage<Byte>.memory.release(self.contents.backing);
+                set self.lease.closed = true;
+                set self.contents.used = 0;
+            }
+            NativeBuffers.operations.unlock();
+            return 0;
+        }
+    }
+    behavior transfer uses contents {
+        function receiveLeased(Reader reader, Bool complete) returns IoResult {
+            var result = IoResult {
+                operations.status = 0;
+                operations.bytesTransferred = 0;
+            };
+            if (complete) {
+                set result = Streams.operations.readToEnd(reader, Storage<Byte>.memory.slice(self.contents.backing, 0, self.contents.extent), self.contents.extent);
+            } else {
+                set result = reader.read(Storage<Byte>.memory.slice(self.contents.backing, 0, self.contents.extent));
+            }
+            if (result.operations.bytesTransferred > self.contents.extent) {
+                return IoResult {
+                    operations.status = IoStatus.operations.ioError();
+                    operations.bytesTransferred = 0;
+                };
+            }
+            NativeBuffers.operations.lock();
+            set self.contents.used = result.operations.bytesTransferred;
             NativeBuffers.operations.unlock();
             return result;
         }
         function sendLeased(Writer writer) returns IoResult {
-            var result = Streams.operations.writeAll(writer, Storage<Byte>.memory.slice(self.operations.backing, 0, self.operations.used));
+            var result = Streams.operations.writeAll(writer, Storage<Byte>.memory.slice(self.contents.backing, 0, self.contents.used));
             return result;
         }
         function readFrom(Reader reader) returns IoResult {
-            var result = Resources<IoResult>.operations.run(BufferReadBody { operations.buffer = ref self; operations.reader = reader; operations.complete = false; });
-            return IoResult { operations.status = result.operations.value.operations.status; operations.bytesTransferred = result.operations.value.operations.bytesTransferred; };
+            var result = Resources<IoResult>.operations.run(BufferReadBody {
+                operations.buffer = ref self; operations.reader = reader; operations.complete = false;
+            }
+);
+            return IoResult {
+                operations.status = result.operations.value.operations.status;
+                operations.bytesTransferred = result.operations.value.operations.bytesTransferred;
+            };
         }
         function readToEndFrom(Reader reader) returns IoResult {
-            var result = Resources<IoResult>.operations.run(BufferReadBody { operations.buffer = ref self; operations.reader = reader; operations.complete = true; });
-            return IoResult { operations.status = result.operations.value.operations.status; operations.bytesTransferred = result.operations.value.operations.bytesTransferred; };
+            var result = Resources<IoResult>.operations.run(BufferReadBody {
+                operations.buffer = ref self; operations.reader = reader; operations.complete = true;
+            }
+);
+            return IoResult {
+                operations.status = result.operations.value.operations.status;
+                operations.bytesTransferred = result.operations.value.operations.bytesTransferred;
+            };
         }
         function writeTo(Writer writer) returns IoResult {
-            var result = Resources<IoResult>.operations.run(BufferWriteBody { operations.buffer = ref self; operations.writer = writer; });
-            return IoResult { operations.status = result.operations.value.operations.status; operations.bytesTransferred = result.operations.value.operations.bytesTransferred; };
-        }
-        function close() returns Int {
-            NativeBuffers.operations.lock();
-            set self.operations.closing = true;
-            if (self.operations.busy) { NativeBuffers.operations.unlock(); return IoStatus.operations.busy(); }
-            if (not self.operations.closed) {
-                Storage<Byte>.memory.release(self.operations.backing);
-                set self.operations.closed = true;
-                set self.operations.used = 0;
+            var result = Resources<IoResult>.operations.run(BufferWriteBody {
+                operations.buffer = ref self; operations.writer = writer;
             }
-            NativeBuffers.operations.unlock();
-            return 0;
+);
+            return IoResult {
+                operations.status = result.operations.value.operations.status;
+                operations.bytesTransferred = result.operations.value.operations.bytesTransferred;
+            };
         }
     }
 }

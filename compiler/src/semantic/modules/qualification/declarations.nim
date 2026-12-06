@@ -68,8 +68,13 @@ proc qualifyCallable(
 proc checkLayoutConfigDirectory(call: Expr, currentModule: string,
     modules: ModuleRegistry, classes: ClassRegistry, interfaces: InterfaceRegistry) =
   if call.isNil or call.kind != ekMethodCall: return
-  let path = nominalPath(call.receiver)
-  if path.len == 0: return
+  let receiverPath = nominalPath(call.receiver)
+  if receiverPath.len == 0 or receiverPath == "LayoutPolicy": return
+  # The final receiver component is the behavior, not part of the class name.
+  # Resolve the same owner path as layout selection analysis before checking access.
+  let behaviorSeparator = receiverPath.rfind('.')
+  if behaviorSeparator < 0: return
+  let path = receiverPath[0 ..< behaviorSeparator]
   let localKey = declarationKey(currentModule, path)
   # Configuration calls also accept unique suffix-qualified class names.
   if path in classes:

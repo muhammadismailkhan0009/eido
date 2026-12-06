@@ -1,56 +1,92 @@
 // Managed links retain runtime state independently of opaque interface adapters.
 class RuntimeRegistry {
- behavior operations {
-  RuntimeLink? RuntimeRegistry.head = none;
-  Int RuntimeRegistry.nextIdentity = 1;
-  function shutdownAll() {
-   var running = true;
-   while (running) {
-    NativeScheduler.operations.acquire();
-    var node = ref RuntimeRegistry.operations.head;
-    NativeScheduler.operations.release();
-    set running = false;
-    if node exists {
-     if (node.operations.state.lifecycle.shutdown() != 0) { NativeScheduler.operations.pause(1); }
-     set running = true;
+    behavior registry {
+        RuntimeLink?RuntimeRegistry.head = none;
+        function register(ExecutionRuntime runtime, RuntimeState state) {
+            NativeScheduler.operations.acquire();
+            var node = RuntimeLink {
+                operations.identity = NativeRuntimeIdentity.operations.identity(runtime);
+                operations.state = ref state;
+                operations.next = ref RuntimeRegistry.registry.head;
+            };
+            set RuntimeRegistry.registry.head = ref node;
+            NativeScheduler.operations.release();
+        }
+        function find(ExecutionRuntime runtime) returns RuntimeState? {
+            NativeScheduler.operations.acquire();
+            var identity = NativeRuntimeIdentity.operations.identity(runtime);
+            var node = ref RuntimeRegistry.registry.head;
+            while (true) {
+                var present3 = false;
+                if node exists {
+                    set present3 = true;
+                    if (node.operations.identity == identity) {
+                        var state = ref node.operations.state;
+                        NativeScheduler.operations.release();
+                        return TaskValues<RuntimeState>.operations.present(state);
+                    }
+                    set node = ref node.operations.next;
+                }
+                if (not present3) {
+                    break;
+                }
+            }
+            NativeScheduler.operations.release();
+            return none;
+        }
+        function remove(Int identity) {
+            NativeScheduler.operations.acquire();
+            var node = ref RuntimeRegistry.registry.head;
+            var previous = RuntimeLink.operations.absent();
+            while (true) {
+                var present2 = false;
+                if node exists {
+                    set present2 = true;
+                    if (node.operations.identity == identity) {
+                        var present1 = false;
+                        if previous exists {
+                            set present1 = true;
+                            previous.operations.putNext(node.operations.next);
+                        }
+                        if (not present1) {
+                            set RuntimeRegistry.registry.head = ref node.operations.next;
+                        }
+                        NativeScheduler.operations.release();
+                        return;
+                    }
+                    set previous = ref node;
+                    set node = ref node.operations.next;
+                }
+                if (not present2) {
+                    break;
+                }
+            }
+            NativeScheduler.operations.release();
+        }
     }
-   }
-  }
-  function nextId() returns Int {
-   var value = RuntimeRegistry.operations.nextIdentity;
-   set RuntimeRegistry.operations.nextIdentity = value + 1;
-   return value;
-  }
-  function register(ExecutionRuntime runtime, RuntimeState state) {
-   NativeScheduler.operations.acquire();
-   var node = RuntimeLink { operations.identity = NativeRuntimeIdentity.operations.identity(runtime); operations.state = ref state;
-    operations.next = ref RuntimeRegistry.operations.head; };
-   set RuntimeRegistry.operations.head = ref node;
-   NativeScheduler.operations.release();
-  }
-  function find(ExecutionRuntime runtime) returns RuntimeState? {
-   NativeScheduler.operations.acquire();
-   var identity = NativeRuntimeIdentity.operations.identity(runtime);
-   var node = ref RuntimeRegistry.operations.head;
-   while (true) { var present3 = false; if node exists { set present3 = true;
-    if (node.operations.identity == identity) { var state = ref node.operations.state; NativeScheduler.operations.release(); return TaskValues<RuntimeState>.operations.present(state); }
-    set node = ref node.operations.next;
-   } if (not present3) { break; } }
-   NativeScheduler.operations.release(); return none;
-  }
-  function remove(Int identity) {
-   NativeScheduler.operations.acquire();
-   var node = ref RuntimeRegistry.operations.head;
-   var previous = RuntimeLink.operations.absent();
-   while (true) { var present2 = false; if node exists { set present2 = true;
-    if (node.operations.identity == identity) {
-     var present1 = false; if previous exists { set present1 = true; previous.operations.putNext(node.operations.next); } if (not present1) { set RuntimeRegistry.operations.head = ref node.operations.next; }
-     NativeScheduler.operations.release(); return;
+    behavior identities {
+        Int RuntimeRegistry.nextIdentity = 1;
+        function nextId() returns Int {
+            var value = RuntimeRegistry.identities.nextIdentity;
+            set RuntimeRegistry.identities.nextIdentity = value + 1;
+            return value;
+        }
     }
-    set previous = ref node;
-    set node = ref node.operations.next;
-   } if (not present2) { break; } }
-   NativeScheduler.operations.release();
-  }
- }
+    behavior shutdown uses registry {
+        function shutdownAll() {
+            var running = true;
+            while (running) {
+                NativeScheduler.operations.acquire();
+                var node = ref RuntimeRegistry.registry.head;
+                NativeScheduler.operations.release();
+                set running = false;
+                if node exists {
+                    if (node.operations.state.lifecycle.shutdown() != 0) {
+                        NativeScheduler.operations.pause(1);
+                    }
+                    set running = true;
+                }
+            }
+        }
+    }
 }

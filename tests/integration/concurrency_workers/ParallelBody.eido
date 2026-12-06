@@ -16,7 +16,7 @@ class ParallelBody implements WorkerEntry {
             while (index < 1000) {
                 var payload = Payload { operations.value = index; operations.text = "worker" + " value"; };
                 var cloned = copy payload;
-                set total = total + cloned.value;
+                set total = total + cloned.operations.value;
                 self.operations.counter.fetchAdd(1);
                 set index = index + 1;
             }

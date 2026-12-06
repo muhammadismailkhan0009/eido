@@ -1,45 +1,75 @@
 import eido.stdlib.io.IoStatus;
+
 class OsDirectory implements DirectoryHandle {
-    behavior operations {
+    behavior descriptorState {
         Int handle;
         Bool busy;
         Bool closing;
         Int closeStatus;
-        function next() returns DirectoryEntry {
-            NativeFiles.operations.lock();
-            if (self.operations.closing or self.operations.handle <= 0) { NativeFiles.operations.unlock(); return DirectoryEntry { operations.status = IoStatus.operations.closed(); operations.name = ""; }; }
-            if (self.operations.busy) { NativeFiles.operations.unlock(); return DirectoryEntry { operations.status = IoStatus.operations.busy(); operations.name = ""; }; }
-            var descriptor = self.operations.handle + 0;
-            set self.operations.busy = true;
-            NativeFiles.operations.unlock();
-            var value = NativeFiles.operations.dirNext(descriptor);
-            NativeFiles.operations.lock();
-            set self.operations.busy = false;
-            NativeFiles.operations.unlock();
-            if (value < 0) { return DirectoryEntry { operations.status = value; operations.name = ""; }; }
-            return DirectoryEntry { operations.status = 0; operations.name = NativeFiles.operations.takeText(value); };
-        }
         function close() returns Int {
             NativeFiles.operations.lock();
-            set self.operations.closing = true;
-            if (self.operations.busy) { NativeFiles.operations.unlock(); return IoStatus.operations.busy(); }
-            if (self.operations.handle <= 0) {
-                var previous = self.operations.closeStatus + 0;
+            set self.descriptorState.closing = true;
+            if (self.descriptorState.busy) {
+                NativeFiles.operations.unlock();
+                return IoStatus.operations.busy();
+            }
+            if (self.descriptorState.handle <= 0) {
+                var previous = self.descriptorState.closeStatus + 0;
                 NativeFiles.operations.unlock();
                 return previous;
             }
-            var descriptor = self.operations.handle + 0;
-            set self.operations.handle = 0;
-            set self.operations.busy = true;
+            var descriptor = self.descriptorState.handle + 0;
+            set self.descriptorState.handle = 0;
+            set self.descriptorState.busy = true;
             NativeFiles.operations.unlock();
             var status = NativeFiles.operations.dirClose(descriptor);
-            if (status == IoStatus.operations.unsupported()) { set status = NativeFiles.operations.dirCloseDirect(descriptor); }
-            if (status == IoStatus.operations.busy()) { set status = IoStatus.operations.ioError(); }
+            if (status == IoStatus.operations.unsupported()) {
+                set status = NativeFiles.operations.dirCloseDirect(descriptor);
+            }
+            if (status == IoStatus.operations.busy()) {
+                set status = IoStatus.operations.ioError();
+            }
             NativeFiles.operations.lock();
-            set self.operations.closeStatus = status;
-            set self.operations.busy = false;
+            set self.descriptorState.closeStatus = status;
+            set self.descriptorState.busy = false;
             NativeFiles.operations.unlock();
             return status;
+        }
+    }
+    behavior iteration uses descriptorState {
+        function next() returns DirectoryEntry {
+            NativeFiles.operations.lock();
+            if (self.descriptorState.closing or self.descriptorState.handle <= 0) {
+                NativeFiles.operations.unlock();
+                return DirectoryEntry {
+                    operations.status = IoStatus.operations.closed();
+                    operations.name = "";
+                };
+            }
+            if (self.descriptorState.busy) {
+                NativeFiles.operations.unlock();
+                return DirectoryEntry {
+                    operations.status = IoStatus.operations.busy();
+                    operations.name = "";
+                };
+            }
+            var descriptor = self.descriptorState.handle + 0;
+            set self.descriptorState.busy = true;
+            NativeFiles.operations.unlock();
+            var value = NativeFiles.operations.dirNext(descriptor);
+            NativeFiles.operations.lock();
+            set self.descriptorState.busy = false;
+            NativeFiles.operations.unlock();
+            if (value < 0) {
+                return DirectoryEntry {
+                    operations.status = value;
+                    operations.name = "";
+                };
+            }
+            return DirectoryEntry {
+                operations.status = 0;
+                operations.name = NativeFiles.operations.takeText(value);
+            };
         }
     }
 }
