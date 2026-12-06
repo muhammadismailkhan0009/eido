@@ -4,14 +4,28 @@ sources:
   - array.eido
   - storage_array.eido
   - arrays.eido
+  - Map.eido
+  - MapCursor.eido
+  - Maps.eido
+  - HashMaps.eido
+  - HashMapState.eido
+  - HashMapBacking.eido
+  - HashMapCursorState.eido
 
 children: []
 dependencies:
   - storage
+  - numeric
 
 exports:
   - Array
   - Arrays
+  - Map
+  - MapCursor
+  - Maps
+  - HashMaps
 
 provides: {}
 adopts: []
+
+allowsExternalImplementation: [Map, MapCursor]

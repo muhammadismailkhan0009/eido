@@ -1,0 +1,7 @@
+/// Deterministic default value hashing; not cryptographic. Custom opaque/composite key policies are explicit.
+class Hash<T> {
+    behavior operations {
+        function hash(T value) returns Int { return ValueSemantics<T>.operations.hash(value); }
+        function requireDefault() { ValueSemantics<T>.operations.requireDefault(); }
+    }
+}

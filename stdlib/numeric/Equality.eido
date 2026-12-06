@@ -1,0 +1,6 @@
+/// Default key equivalence; floating signed zeros and NaNs are canonicalized.
+class Equality<T> {
+    behavior operations {
+        function equal(T a, T b) returns Bool { return ValueSemantics<T>.operations.equal(a, b); }
+    }
+}

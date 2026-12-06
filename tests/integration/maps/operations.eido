@@ -1,0 +1,20 @@
+function constantHash(Int key) returns Int { return -1; }
+function equalInt(Int a, Int b) returns Bool { return a == b; }
+function addInt(Int a, Int b) returns Int { return a+b; }
+function equalOpaque(KeyBits a, KeyBits b) returns Bool { return Bits<KeyBits>.operations.toBits(a) == Bits<KeyBits>.operations.toBits(b); }
+function hashOpaque(KeyBits key) returns Int { return Bits<KeyBits>.operations.toBits(key); }
+
+function releaseDuringMerge(Int a, Int b) returns Int {
+    var active = MapHolder.operations.active;
+    if active exists { active.release(); }
+    return a+b;
+}
+function useMap(Map<Int,Int> map) returns Int {
+    map.put(7,42);
+    var result = map.get(7);
+    if result exists { return result; }
+    return -1;
+}
+function identityHash(Int key) returns Int { return key; }
+function hashStats(Stats key) returns Int { return Hash<Int>.operations.hash(key.operations.total+key.operations.count); }
+function equalStats(Stats a, Stats b) returns Bool { return a.operations.total == b.operations.total and a.operations.count == b.operations.count; }

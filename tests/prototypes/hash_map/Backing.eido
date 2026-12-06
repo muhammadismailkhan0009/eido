@@ -1,0 +1,27 @@
+class Backing<K,V> {
+    behavior operations {
+        Storage<Byte> controls;
+        Storage<K> keys;
+        Storage<V> values;
+
+        function create(Int size) returns Backing<K,V> {
+            var result = Backing<K,V> {
+                operations.controls = Storage<Byte>.memory.allocate(size);
+                operations.keys = Storage<K>.memory.allocate(size);
+                operations.values = Storage<V>.memory.allocate(size);
+            };
+            var i = 0;
+            while (i < size) {
+                Storage<Byte>.memory.write(result.operations.controls, i, Convert<Int, Byte>.operations.exact(-128));
+                set i = i + 1;
+            }
+            return result;
+        }
+
+        function release() {
+            Storage<Byte>.memory.release(self.operations.controls);
+            Storage<K>.memory.release(self.operations.keys);
+            Storage<V>.memory.release(self.operations.values);
+        }
+    }
+}

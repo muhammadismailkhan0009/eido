@@ -1,0 +1,1 @@
+class Account { behavior operations { Int balance; } }

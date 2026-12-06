@@ -1,0 +1,12 @@
+/// Default map factory; currently chooses the flat HashMap.
+class Maps<K,V> {
+    behavior operations {
+        function create() returns Map<K,V> {
+            return HashMaps<K,V>.operations.create();
+        }
+        /// Reserve room for at least expectedEntries live entries.
+        function withCapacity(Int expectedEntries) returns Map<K,V> {
+            return HashMaps<K,V>.operations.withCapacity(expectedEntries);
+        }
+    }
+}

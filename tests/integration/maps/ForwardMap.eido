@@ -1,0 +1,18 @@
+// External implementations may satisfy Map independently of HashMap.
+class ForwardMap implements Map<Int,Int> {
+    behavior operations {
+        Map<Int,Int> delegate;
+        function size() returns Int { return self.operations.delegate.size(); }
+        function isEmpty() returns Bool { return self.operations.delegate.isEmpty(); }
+        function get(Int key) returns Int? { return self.operations.delegate.get(key); }
+        function contains(Int key) returns Bool { return self.operations.delegate.contains(key); }
+        function put(Int key, Int value) returns Bool { return self.operations.delegate.put(key,value); }
+        function remove(Int key) returns Bool { return self.operations.delegate.remove(key); }
+        function merge(Int key,Int value,function(Int,Int) returns Int combine) returns Int {
+            return self.operations.delegate.merge(key,value,combine);
+        }
+        function entries() returns MapCursor<Int,Int> { return self.operations.delegate.entries(); }
+        function clear() { self.operations.delegate.clear(); }
+        function release() { self.operations.delegate.release(); }
+    }
+}

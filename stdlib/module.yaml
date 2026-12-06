@@ -60,8 +60,15 @@ exports:
   - numeric.UInt32
   - numeric.UInt64
   - numeric.Float32
+  - numeric.Hash
+  - numeric.Equality
+  - numeric.FlatValues
   - collections.Array
   - collections.Arrays
+  - collections.Map
+  - collections.MapCursor
+  - collections.Maps
+  - collections.HashMaps
   - network.NetworkStatus
   - network.Tcp
   - network.TcpConnection

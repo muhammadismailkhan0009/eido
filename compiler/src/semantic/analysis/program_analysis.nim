@@ -261,7 +261,7 @@ proc analyzeProgramPass(
       let methodResult = resolveFunctionResult(sourceMethod.result, symbols)
       if sourceMethod.isNative and
           not isConcreteStorageTypeName(sourceClass.name) and
-          not (sourceClass.span.embeddedSdk and numericSdkFamily(sourceClass.name).len > 0):
+          not (sourceClass.span.embeddedSdk and (numericSdkFamily(sourceClass.name).len > 0 or isValueSemanticsSdk(sourceClass.name))):
         validateNativeSignature(
           sourceMethod,
           parameterTypes,

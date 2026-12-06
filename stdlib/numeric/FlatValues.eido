@@ -1,0 +1,7 @@
+// Compile-time validation of the flat non-optional value storage subset.
+/// Validate the non-optional identity-free storage subset, including current immutable String handles.
+class FlatValues<T> {
+    behavior operations {
+        function validate() { ValueSemantics<T>.operations.requireFlat(); }
+    }
+}

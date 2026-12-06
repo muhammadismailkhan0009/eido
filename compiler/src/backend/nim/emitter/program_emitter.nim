@@ -26,6 +26,7 @@ import copy_runtime_bindings
 import copy_runtime_emitter
 import string_runtime_bindings
 import string_runtime_emitter
+import value_semantics_emitter
 import worker_bridge_emitter
 import cps_bridge_emitter
 import expression_emitter
@@ -135,6 +136,7 @@ template eidoMemoryRootedCall(capacity: static[int], body: untyped): untyped =
   result.add renderStorageSupport(ordinaryClasses, plan.memory)
   if stringRuntimeEnabled:
     result.add renderStringRuntimeSupport(program)
+  result.add renderValueSemanticsSupport(program)
   if copyRuntimeEnabled:
     result.add renderCopyRuntimeSupport(program)
   if runtimeBackedObjects:

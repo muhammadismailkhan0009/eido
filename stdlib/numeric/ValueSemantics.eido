@@ -1,0 +1,9 @@
+// General value operations, restricted to non-optional flat values.
+class ValueSemantics<T> {
+    behavior operations {
+        native function requireFlat();
+        native function requireDefault();
+        native function hash(T value) returns Int;
+        native function equal(T a, T b) returns Bool;
+    }
+}

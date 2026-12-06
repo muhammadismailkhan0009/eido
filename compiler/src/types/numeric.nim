@@ -4,11 +4,13 @@ import std/strutils
 import model
 
 const NumericSdkPrefix* = "eido.stdlib.numeric."
+## Identifies canonical generic numeric SDK families.
 proc numericSdkFamily*(name: string): string =
   for family in ["Convert", "Bits", "BitCast"]:
     if name == NumericSdkPrefix & family or name.startsWith(NumericSdkPrefix & family & "<"):
       return family
 
+## Returns the logical bit width of a supported primitive type.
 proc numericWidth*(typ: EidoType): int =
   if not typ.isPrimitive: return 0
   case typ.primitive
@@ -18,9 +20,11 @@ proc numericWidth*(typ: EidoType): int =
   of ptInt, ptFloat: 64
   of ptDefined: typ.representation.width
 
+## Recognizes integer-like numeric carriers, including defined integers.
 proc numericInteger*(typ: EidoType): bool =
   typ.isPrimitive and (typ.primitive in {ptByte, ptShort, ptInt, ptChar} or typ.isDefinedInteger)
 
+## Checks the supported source/target representation combinations for a numeric API.
 proc numericMethodSupported*(family, name: string, source, target: EidoType): bool =
   if source.numericWidth == 0 or target.numericWidth == 0: return false
   if (source.isDefinedValue and source.representation.kind == vrComposite) or
@@ -48,3 +52,19 @@ proc numericMethodSupported*(family, name: string, source, target: EidoType): bo
     name in ["toBits", "fromBits"] or source.numericInteger or source == etBool or source.isDefinedBoolean or
       (source.isDefinedValue and source.representation.kind == vrOpaque)
   else: false
+
+## General flat-value semantics bridge, independent of collection algorithms.
+proc isValueSemanticsSdk*(name: string): bool =
+  let base = NumericSdkPrefix & "ValueSemantics"
+  name == base or name.startsWith(base & "<")
+
+## Checks whether the bundled flat key semantics support this type.
+proc hasDefaultValueKey*(typ: EidoType): bool =
+  if typ.isOptional: return false
+  if typ.kind == etkString: return true
+  if typ.kind != etkPrimitive: return false
+  if not typ.isDefinedValue: return true
+  if typ.representation.kind notin {vrSigned, vrUnsigned, vrFloat, vrBoolean}: return false
+  for op in typ.representation.operations:
+    if op.symbol in ["==", "!="]: return false
+  true

@@ -1,0 +1,11 @@
+class Stats {
+    representation {
+        var shape = Representation.create();
+        shape.value();
+        return shape;
+    }
+    behavior operations {
+        Int total;
+        Int count;
+    }
+}

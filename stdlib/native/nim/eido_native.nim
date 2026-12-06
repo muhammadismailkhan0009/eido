@@ -432,3 +432,22 @@ proc eidoWideBits_trailingZeros*[T](value:T,width:int64): int64 =
 proc eidoWideBitCast_convert*[S,T](value:S,sw,tw:int64): T =
   for i in 0..<value.len: result[i] = value[i]
   eidoWideNormalize(result,tw)
+
+# General deterministic hash/equality primitives. Unsigned operations wrap
+# modulo 2^64; equivalent floating keys share a hash (including signed zero
+# and canonicalized NaNs). Not a cryptographic or adversarially keyed hash.
+proc eidoHashMix*(input: uint64): int64 {.inline.} =
+  var h = input
+  h = (h xor (h shr 30)) * 0xbf58476d1ce4e5b9'u64
+  h = (h xor (h shr 27)) * 0x94d049bb133111eb'u64
+  cast[int64](h xor (h shr 31))
+
+proc eidoHashScalar*[T](value: T, width: int64): int64 {.inline.} =
+  when T is SomeFloat:
+    if value == T(0): return eidoHashMix(0)
+    if value != value: return eidoHashMix(0x7ff8000000000000'u64)
+  eidoHashMix(eidoNumericRaw(value, width))
+
+proc eidoEqualScalar*[T](a,b: T): bool {.inline.} =
+  when T is SomeFloat: a == b or (a != a and b != b)
+  else: a == b

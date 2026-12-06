@@ -1,0 +1,5 @@
+function hashInt(Int key) returns Int { return 7; }
+function equalInt(Int a, Int b) returns Bool { return a == b; }
+function hashNegative(Int key) returns Int { return -1; }
+function hashString(String key) returns Int { return 0; }
+function equalString(String a, String b) returns Bool { return a == b; }

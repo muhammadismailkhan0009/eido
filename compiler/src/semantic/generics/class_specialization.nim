@@ -481,6 +481,11 @@ proc specializeClass(
       if argument.isOptional or (argument.name notin ["Bool", "Byte", "Short", "Int", "Float", "Char"] and
           (argument.name notin context.templates or context.templates[argument.name].representationBody.len == 0)):
         failAt(argument.span, "numeric representation API requires a non-optional supported value type")
+  if source.span.embeddedSdk and isValueSemanticsSdk(source.name):
+    for argument in arguments:
+      if argument.isOptional or (argument.name notin ["Bool", "Byte", "Short", "Int", "Float", "Char", "String"] and
+          (argument.name notin context.templates or context.templates[argument.name].representationBody.len == 0)):
+        failAt(argument.span, "flat value storage requires a non-optional primitive, String or identity-free representation")
   var bindings = initTable[string, TypeRef]()
   for index, parameter in source.typeParameters:
     bindings[parameter.name] = arguments[index]
@@ -511,7 +516,7 @@ proc specializeClass(
         not (
           isSdkStorageDeclaration(source.moduleName, source.name) and
           methodDecl.name in ["size", "alignment"] or
-          source.span.embeddedSdk and numericSdkFamily(source.name).len > 0 or
+          source.span.embeddedSdk and (numericSdkFamily(source.name).len > 0 or isValueSemanticsSdk(source.name)) or
           (source.span.embeddedSdk and source.name == "eido.stdlib.concurrency.TaskValues" and
           methodDecl.name in ["present", "optional", "unreachable"] or
           source.span.embeddedSdk and source.name == "eido.stdlib.resources.ResourceValues" and
@@ -788,7 +793,7 @@ proc validateTemplateShape(
         not (
           isSdkStorageDeclaration(source.moduleName, source.name) and
           methodDecl.name in ["size", "alignment"] or
-          source.span.embeddedSdk and numericSdkFamily(source.name).len > 0 or
+          source.span.embeddedSdk and (numericSdkFamily(source.name).len > 0 or isValueSemanticsSdk(source.name)) or
           (source.span.embeddedSdk and source.name == "eido.stdlib.concurrency.TaskValues" and
           methodDecl.name in ["present", "optional", "unreachable"] or
           source.span.embeddedSdk and source.name == "eido.stdlib.resources.ResourceValues" and

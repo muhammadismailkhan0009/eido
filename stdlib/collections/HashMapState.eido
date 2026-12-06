@@ -1,0 +1,214 @@
+import eido.stdlib.numeric.Hash;
+import eido.stdlib.numeric.Equality;
+import eido.stdlib.numeric.Bits;
+import eido.stdlib.numeric.Convert;
+class HashMapState<K,V> implements Map<K,V> {
+    behavior validity {
+        Int version;
+        Bool live;
+        function available() {
+            require { self.validity.live; }
+        }
+        // Check after user code returns, before using any slot observed before
+        // that call. No persistent busy flag can poison a map after a fault.
+        function unchanged(Int observedVersion) {
+            require { self.validity.live; self.validity.version == observedVersion; }
+        }
+        function changed() {
+            require { self.validity.version < 9223372036854775807; }
+            set self.validity.version = self.validity.version + 1;
+        }
+    }
+    behavior hashing uses validity {
+        (function(K) returns Int)? hashKey;
+        (function(K,K) returns Bool)? equalKeys;
+        function hashOf(K key) returns Int {
+            var callback = self.hashing.hashKey;
+            if callback exists {
+                var observed = self.validity.version + 0;
+                var result = callback(key);
+                self.validity.unchanged(observed);
+                return result;
+            }
+            return Hash<K>.operations.hash(key);
+        }
+        function matches(K a, K b) returns Bool {
+            var callback = self.hashing.equalKeys;
+            if callback exists {
+                var observed = self.validity.version + 0;
+                var result = callback(a,b);
+                self.validity.unchanged(observed);
+                return result;
+            }
+            return Equality<K>.operations.equal(a,b);
+        }
+        function fingerprint(Int hash) returns Byte {
+            return Convert<Int,Byte>.operations.truncateBits(Bits<Int>.operations.andBits(Bits<Int>.operations.shiftRightLogical(hash,57),127)+2);
+        }
+    }
+    behavior table uses hashing, validity {
+        HashMapBacking<K,V> backing;
+        Int count;
+        Int used;
+        function create(Int expectedEntries, (function(K) returns Int)? hashFunction,
+                        (function(K,K) returns Bool)? equalityFunction) returns HashMapState<K,V> {
+            require { expectedEntries >= 0; expectedEntries <= 504403158265495552; }
+            var slots = 8;
+            while (expectedEntries > slots - slots / 8) { set slots = slots * 2; }
+            return HashMapState<K,V> {
+                table.backing = HashMapBacking<K,V>.storage.create(slots);
+                hashing.hashKey = hashFunction;
+                hashing.equalKeys = equalityFunction;
+                table.count = 0;
+                table.used = 0;
+                validity.version = 0;
+                validity.live = true;
+            };
+        }
+        function locate(K key, Int hash) returns Int {
+            var slots = Storage<Byte>.memory.capacity(self.table.backing.storage.controls);
+            var index = Bits<Int>.operations.andBits(hash, slots - 1);
+            var tag = HashMapState<K,V>.hashing.fingerprint(hash);
+            var deleted = -1;
+            var scanned = 0;
+            while (scanned < slots) {
+                var control = Storage<Byte>.memory.read(self.table.backing.storage.controls,index);
+                if (control == 0) {
+                    if (deleted >= 0) { return -deleted - 1; }
+                    return -index - 1;
+                }
+                if (control == 1 and deleted < 0) { set deleted = index; }
+                if (control == tag and Storage<Int>.memory.read(self.table.backing.storage.hashes,index) == hash and
+                    self.hashing.matches(key,Storage<K>.memory.read(self.table.backing.storage.keys,index))) { return index; }
+                set index = Bits<Int>.operations.andBits(index+1,slots-1);
+                set scanned = scanned+1;
+            }
+            // Invariant: at least one never-used slot remains.
+            return -deleted-1;
+        }
+        function emptySlot(HashMapBacking<K,V> data, Int hash) returns Int {
+            var slots = Storage<Byte>.memory.capacity(data.storage.controls);
+            var index = Bits<Int>.operations.andBits(hash,slots-1);
+            while (Storage<Byte>.memory.read(data.storage.controls,index) != 0) {
+                set index = Bits<Int>.operations.andBits(index+1,slots-1);
+            }
+            return index;
+        }
+        function writeEntry(HashMapBacking<K,V> data, Int index, K key, V value, Int hash) {
+            Storage<K>.memory.write(data.storage.keys,index,key);
+            Storage<V>.memory.write(data.storage.values,index,value);
+            Storage<Int>.memory.write(data.storage.hashes,index,hash);
+            Storage<Byte>.memory.write(data.storage.controls,index,HashMapState<K,V>.hashing.fingerprint(hash));
+        }
+        function rebuild() {
+            var slots = Storage<Byte>.memory.capacity(self.table.backing.storage.controls);
+            var target = slots + 0;
+            if (self.table.count >= slots/2) {
+                set target = HashMapState<K,V>.table.doubleCapacity(slots);
+            }
+            var next = HashMapBacking<K,V>.storage.create(target);
+            var i = 0;
+            while (i < slots) {
+                var control = Storage<Byte>.memory.read(self.table.backing.storage.controls,i);
+                if (control != 0 and control != 1) {
+                    var hash = Storage<Int>.memory.read(self.table.backing.storage.hashes,i);
+                    var index = HashMapState<K,V>.table.emptySlot(next,hash);
+                    HashMapState<K,V>.table.writeEntry(next,index,
+                        Storage<K>.memory.read(self.table.backing.storage.keys,i),
+                        Storage<V>.memory.read(self.table.backing.storage.values,i),hash);
+                }
+                set i = i+1;
+            }
+            self.table.backing.storage.release();
+            set self.table.backing = ref next;
+            set self.table.used = self.table.count;
+        }
+        function doubleCapacity(Int slots) returns Int {
+            require { slots <= 288230376151711744; }
+            return slots*2;
+        }
+        function addMissing(Int negativeSlot, K key, V value, Int hash) {
+            var slots = Storage<Byte>.memory.capacity(self.table.backing.storage.controls);
+            var index = -negativeSlot-1;
+            if (self.table.used >= slots-slots/8 and Storage<Byte>.memory.read(self.table.backing.storage.controls,index) == 0) {
+                self.table.rebuild();
+                set index = HashMapState<K,V>.table.emptySlot(self.table.backing,hash);
+            }
+            if (Storage<Byte>.memory.read(self.table.backing.storage.controls,index) == 0) { set self.table.used = self.table.used+1; }
+            HashMapState<K,V>.table.writeEntry(self.table.backing,index,key,value,hash);
+            set self.table.count = self.table.count+1;
+        }
+        function size() returns Int { self.validity.available(); return self.table.count; }
+        function isEmpty() returns Bool { self.validity.available(); return self.table.count == 0; }
+        function contains(K key) returns Bool {
+            self.validity.available();
+            var index = self.table.locate(key,self.hashing.hashOf(key));
+            return index >= 0;
+        }
+        function get(K key) returns V? {
+            self.validity.available();
+            var index = self.table.locate(key,self.hashing.hashOf(key));
+            if (index >= 0) { return Storage<V>.memory.read(self.table.backing.storage.values,index); }
+            return none;
+        }
+        function put(K key, V value) returns Bool {
+            self.validity.available();
+            var hash = self.hashing.hashOf(key);
+            var index = self.table.locate(key,hash);
+            self.validity.changed();
+            if (index >= 0) {
+                Storage<V>.memory.write(self.table.backing.storage.values,index,value);
+                return false;
+            }
+            self.table.addMissing(index,key,value,hash);
+            return true;
+        }
+        function remove(K key) returns Bool {
+            self.validity.available();
+            var index = self.table.locate(key,self.hashing.hashOf(key));
+            if (index < 0) { return false; }
+            self.validity.changed();
+            Storage<Byte>.memory.write(self.table.backing.storage.controls,index,1);
+            set self.table.count = self.table.count-1;
+            return true;
+        }
+        function merge(K key, V value, function(V,V) returns V combine) returns V {
+            self.validity.available();
+            var hash = self.hashing.hashOf(key);
+            var index = self.table.locate(key,hash);
+            if (index >= 0) {
+                var observed = self.validity.version + 0;
+                var combined = combine(Storage<V>.memory.read(self.table.backing.storage.values,index),value);
+                self.validity.unchanged(observed);
+                self.validity.changed();
+                Storage<V>.memory.write(self.table.backing.storage.values,index,combined);
+                return combined;
+            }
+            self.validity.changed();
+            self.table.addMissing(index,key,value,hash);
+            return value;
+        }
+        function entries() returns MapCursor<K,V> {
+            self.validity.available();
+            return HashMapCursorState<K,V> { positioning.owner = ref self; positioning.expected = self.validity.version; positioning.position = -1; positioning.current = false; };
+        }
+        function clear() {
+            self.validity.available();
+            self.validity.changed();
+            var i = 0;
+            var slots = Storage<Byte>.memory.capacity(self.table.backing.storage.controls);
+            while (i < slots) {
+                Storage<Byte>.memory.write(self.table.backing.storage.controls,i,0);
+                set i = i+1;
+            }
+            set self.table.count = 0;
+            set self.table.used = 0;
+        }
+        function release() {
+            self.validity.available();
+            self.validity.changed();
+            set self.validity.live = false;
+            self.table.backing.storage.release();
+        }
+    }
+}

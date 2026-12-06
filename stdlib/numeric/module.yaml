@@ -1,7 +1,7 @@
 module: numeric
-sources: [Convert.eido, Bits.eido, BitCast.eido, Rounding.eido, Int32.eido, UInt8.eido, UInt16.eido, UInt32.eido, UInt64.eido, Float32.eido]
+sources: [Convert.eido, Bits.eido, BitCast.eido, Rounding.eido, Int32.eido, UInt8.eido, UInt16.eido, UInt32.eido, UInt64.eido, Float32.eido, ValueSemantics.eido, Hash.eido, Equality.eido, FlatValues.eido]
 children: []
 dependencies: []
-exports: [Convert, Bits, BitCast, Rounding, Int32, UInt8, UInt16, UInt32, UInt64, Float32]
+exports: [Convert, Bits, BitCast, Rounding, Int32, UInt8, UInt16, UInt32, UInt64, Float32, Hash, Equality, FlatValues]
 provides: {}
 adopts: []

@@ -1,0 +1,5 @@
+class MapHolder {
+    behavior operations {
+        Map<Int,Int>? MapHolder.active = none;
+    }
+}

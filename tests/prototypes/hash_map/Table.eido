@@ -1,0 +1,110 @@
+class Table<K,V> {
+    behavior operations {
+        Backing<K,V> backing;
+        function(K) returns Int hashKey;
+        function(K,K) returns Bool equalKeys;
+        Int count;
+        Int used;
+
+        function create(function(K) returns Int hash, function(K,K) returns Bool equal) returns Table<K,V> {
+            return Table<K,V> {
+                operations.backing = Backing<K,V>.operations.create(8);
+                operations.hashKey = hash;
+                operations.equalKeys = equal;
+                operations.count = 0;
+                operations.used = 0;
+            };
+        }
+
+        function fingerprint(Int hash) returns Byte {
+            return Convert<Int, Byte>.operations.exact(Bits<Int>.operations.andBits(Bits<Int>.operations.shiftRightLogical(hash, 57), 127));
+        }
+
+        function locate(Backing<K,V> data, K key, Int hash) returns Int {
+            var capacity = Storage<Byte>.memory.capacity(data.operations.controls);
+            var index = Bits<Int>.operations.andBits(hash, capacity - 1);
+            var tag = Table<K,V>.operations.fingerprint(hash);
+            var deleted = -1;
+            var scanned = 0;
+            while (scanned < capacity) {
+                var control = Convert<Byte, Int>.operations.exact(Storage<Byte>.memory.read(data.operations.controls, index));
+                if (control == -128) {
+                    if (deleted >= 0) { return -deleted - 1; }
+                    return -index - 1;
+                }
+                if (control == -2 and deleted < 0) { set deleted = index; }
+                if (control == Convert<Byte, Int>.operations.exact(tag) and self.operations.equalKeys(key, Storage<K>.memory.read(data.operations.keys, index))) { return index; }
+                set index = Bits<Int>.operations.andBits(index + 1, capacity - 1);
+                set scanned = scanned + 1;
+            }
+            return -deleted - 1;
+        }
+
+        function insertAt(Backing<K,V> data, Int index, K key, V value, Int hash) {
+            Storage<K>.memory.write(data.operations.keys, index, key);
+            Storage<V>.memory.write(data.operations.values, index, value);
+            Storage<Byte>.memory.write(data.operations.controls, index, Table<K,V>.operations.fingerprint(hash));
+        }
+
+        function put(K key, V value) returns Bool {
+            var hash = self.operations.hashKey(key);
+            var index = self.operations.locate(self.operations.backing, key, hash);
+            if (index >= 0) {
+                Storage<V>.memory.write(self.operations.backing.operations.values, index, value);
+                return false;
+            }
+            var capacity = Storage<Byte>.memory.capacity(self.operations.backing.operations.controls);
+            if (self.operations.used >= capacity - capacity / 8) {
+                self.operations.grow();
+                set index = self.operations.locate(self.operations.backing, key, hash);
+            }
+            set index = -index - 1;
+            if (Convert<Byte, Int>.operations.exact(Storage<Byte>.memory.read(self.operations.backing.operations.controls, index)) == -128) {
+                set self.operations.used = self.operations.used + 1;
+            }
+            Table<K,V>.operations.insertAt(self.operations.backing, index, key, value, hash);
+            set self.operations.count = self.operations.count + 1;
+            return true;
+        }
+
+        function grow() {
+            var capacity = Storage<Byte>.memory.capacity(self.operations.backing.operations.controls);
+            var target = capacity + 0;
+            if (self.operations.count >= capacity / 2) { set target = capacity * 2; }
+            var next = Backing<K,V>.operations.create(target);
+            var i = 0;
+            while (i < capacity) {
+                if (Storage<Byte>.memory.read(self.operations.backing.operations.controls, i) >= 0) {
+                    var key = Storage<K>.memory.read(self.operations.backing.operations.keys, i);
+                    var hash = self.operations.hashKey(key);
+                    var slot = -self.operations.locate(next, key, hash) - 1;
+                    Table<K,V>.operations.insertAt(next, slot, key, Storage<V>.memory.read(self.operations.backing.operations.values, i), hash);
+                }
+                set i = i + 1;
+            }
+            self.operations.backing.operations.release();
+            set self.operations.backing = ref next;
+            set self.operations.used = self.operations.count;
+        }
+
+        function get(K key) returns V? {
+            var index = self.operations.locate(self.operations.backing, key, self.operations.hashKey(key));
+            if (index >= 0) { return Storage<V>.memory.read(self.operations.backing.operations.values, index); }
+            return none;
+        }
+
+        function remove(K key) returns Bool {
+            var index = self.operations.locate(self.operations.backing, key, self.operations.hashKey(key));
+            if (index < 0) { return false; }
+            Storage<Byte>.memory.write(self.operations.backing.operations.controls, index, Convert<Int, Byte>.operations.exact(-2));
+            set self.operations.count = self.operations.count - 1;
+            return true;
+        }
+
+        function size() returns Int { return self.operations.count; }
+
+        function release() {
+            self.operations.backing.operations.release();
+        }
+    }
+}

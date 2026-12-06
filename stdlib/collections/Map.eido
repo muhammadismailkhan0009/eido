@@ -1,0 +1,22 @@
+/// Mutable key-value association. No iteration order is implied.
+interface Map<K,V> {
+    /// Number of live entries.
+    function size() returns Int;
+    function isEmpty() returns Bool;
+    /// Return none only when the key is absent.
+    function get(K key) returns V?;
+    function contains(K key) returns Bool;
+    /// Insert or replace. True only for a newly inserted key.
+    function put(K key, V value) returns Bool;
+    /// True only if a key was removed.
+    function remove(K key) returns Bool;
+    /// Insert the supplied value on absence; otherwise combine old and new.
+    /// The callback must not mutate this map.
+    function merge(K key, V value, function(V,V) returns V combine) returns V;
+    /// Traverse entries without allocating an entry object per iteration.
+    function entries() returns MapCursor<K,V>;
+    /// Remove all entries; may retain the backing allocation for reuse.
+    function clear();
+    /// Release owned resources; the collection becomes unusable.
+    function release();
+}

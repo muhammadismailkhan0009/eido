@@ -1,0 +1,46 @@
+class HashMapCursorState<K, V> implements MapCursor<K, V> {
+    behavior positioning {
+        HashMapState<K, V> owner;
+        Int expected;
+        Int position;
+        Bool current;
+        function valid() {
+            require {
+                self.positioning.owner.validity.live;
+                self.positioning.owner.validity.version == self.positioning.expected;
+            }
+        }
+        function positioned() {
+            require {
+                self.positioning.current;
+            }
+        }
+        function next() returns Bool {
+            self.positioning.valid();
+            set self.positioning.current = false;
+            var slots = Storage<Byte>.memory.capacity(self.positioning.owner.table.backing.storage.controls);
+            while (self.positioning.position < slots - 1) {
+                set self.positioning.position = self.positioning.position + 1;
+                var control = Storage<Byte>.memory.read(self.positioning.owner.table.backing.storage.controls, self.positioning.position);
+                if (control != 0 and control != 1) {
+                    set self.positioning.current = true;
+                    return true;
+                }
+            }
+            set self.positioning.position = slots;
+            return false;
+        }
+    }
+    behavior entry uses positioning {
+        function key() returns K {
+            self.positioning.valid();
+            self.positioning.positioned();
+            return Storage<K>.memory.read(self.positioning.owner.table.backing.storage.keys, self.positioning.position);
+        }
+        function value() returns V {
+            self.positioning.valid();
+            self.positioning.positioned();
+            return Storage<V>.memory.read(self.positioning.owner.table.backing.storage.values, self.positioning.position);
+        }
+    }
+}

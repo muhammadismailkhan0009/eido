@@ -1,0 +1,77 @@
+function main() returns Int {
+    var table = Table<Int,Int>.operations.create(hashInt, equalInt);
+    var i = 0;
+    while (i < 300) {
+        if (not table.operations.put(i, i * 2)) { return 1; }
+        set i = i + 1;
+    }
+    if (table.operations.size() != 300) { return 2; }
+    set i = 0;
+    while (i < 300) {
+        var result = table.operations.get(i);
+        var found = false;
+        if result exists { if (result != i * 2) { return 3; } set found = true; }
+        if (not found) { return 4; }
+        set i = i + 1;
+    }
+    set i = 0;
+    while (i < 300) {
+        if (not table.operations.remove(i)) { return 5; }
+        var result = table.operations.get(i);
+        if result exists { return 6; }
+        set i = i + 2;
+    }
+    if (table.operations.size() != 150) { return 7; }
+    if (table.operations.put(1, 42)) { return 8; }
+    var updated = table.operations.get(1);
+    var foundUpdate = false;
+    if updated exists { if (updated != 42) { return 9; } set foundUpdate = true; }
+    if (not foundUpdate) { return 10; }
+    set i = 300;
+    while (i < 600) {
+        if (not table.operations.put(i, -i)) { return 11; }
+        set i = i + 1;
+    }
+    if (table.operations.size() != 450) { return 12; }
+    set i = 0;
+    while (i < 300) {
+        var old = table.operations.get(i);
+        var found = false;
+        if old exists { set found = true; }
+        if (i - i / 2 * 2 == 0 and found) { return 13; }
+        if (i - i / 2 * 2 == 1 and not found) { return 14; }
+        set i = i + 1;
+    }
+    set i = 300;
+    while (i < 600) {
+        var added = table.operations.get(i);
+        var found = false;
+        if added exists { if (added != -i) { return 15; } set found = true; }
+        if (not found) { return 16; }
+        set i = i + 1;
+    }
+    table.operations.release();
+
+    // Exercise same-capacity tombstone cleanup, and a negative hash.
+    var sparse = Table<Int,Int>.operations.create(hashNegative, equalInt);
+    set i = 0;
+    while (i < 7) { sparse.operations.put(i, i); set i = i + 1; }
+    set i = 0;
+    while (i < 6) { sparse.operations.remove(i); set i = i + 1; }
+    sparse.operations.put(8, 42);
+    if (sparse.operations.size() != 2) { return 17; }
+    var kept = sparse.operations.get(6);
+    var keptFound = false;
+    if kept exists { if (kept != 6) { return 18; } set keptFound = true; }
+    if (not keptFound) { return 19; }
+    sparse.operations.release();
+
+    var strings = Table<String,Int>.operations.create(hashString, equalString);
+    strings.operations.put("hello", 42);
+    var greeting = strings.operations.get("hel" + "lo");
+    var greetingFound = false;
+    if greeting exists { if (greeting != 42) { return 20; } set greetingFound = true; }
+    if (not greetingFound) { return 21; }
+    strings.operations.release();
+    return 0;
+}

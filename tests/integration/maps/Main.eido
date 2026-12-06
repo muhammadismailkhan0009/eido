@@ -1,0 +1,149 @@
+import eido.stdlib.collections.Maps;
+function main() returns Int {
+    var map = HashMaps<Int,Int>.operations.withPolicy(0,constantHash,equalInt);
+    if (not map.isEmpty() or map.size() != 0) { return 1; }
+    var i = 0;
+    while (i < 300) {
+        if (not map.put(i,i*2)) { return 2; }
+        set i = i+1;
+    }
+    if (map.size() != 300) { return 3; }
+    set i = 0;
+    while (i < 300) {
+        var result = map.get(i);
+        var found = false;
+        if result exists {
+            if (result != i*2) { return 4; }
+            set found = true;
+        }
+        if (not found) { return 5; }
+        set i = i+1;
+    }
+    set i = 0;
+    while (i < 300) {
+        if (not map.remove(i) or map.contains(i) or map.remove(i)) { return 6; }
+        set i = i+2;
+    }
+    if (map.size() != 150) { return 7; }
+    if (map.put(1,42)) { return 8; }
+    if (map.merge(1,8,addInt) != 50) { return 9; }
+    if (map.merge(-1,1,addInt) != 1) { return 10; }
+    set i = 300;
+    while (i < 600) {
+        if (not map.put(i,-i)) { return 11; }
+        set i = i+1;
+    }
+    if (map.size() != 451) { return 12; }
+    set i = 0;
+    while (i < 300) {
+        if (map.contains(i) != (i-i/2*2 == 1)) { return 13; }
+        set i = i+1;
+    }
+    var cursor = map.entries();
+    var seen = Storage<Bool>.memory.allocate(601);
+    var count = 0;
+    while (cursor.next()) {
+        var key = cursor.key();
+        if (key < -1 or key >= 600 or Storage<Bool>.memory.read(seen,key+1)) { return 14; }
+        Storage<Bool>.memory.write(seen,key+1,true);
+        var expected = -key;
+        if (key < 300) { set expected = key*2; }
+        if (key == 1) { set expected = 50; }
+        if (key == -1) { set expected = 1; }
+        if (cursor.value() != expected) { return 15; }
+        set count = count+1;
+    }
+    Storage<Bool>.memory.release(seen);
+    if (count != 451 or cursor.next()) { return 16; }
+    map.clear();
+    if (not map.isEmpty() or map.contains(1)) { return 17; }
+    if (not map.put(7,42)) { return 18; }
+    map.release();
+
+    // Default hashing includes all bits and normalizes signed zero and NaNs.
+    var normal = Maps<Int,Int>.operations.withCapacity(2000);
+    set i = -1000;
+    while (i < 1000) { normal.put(i,i*3); set i = i+1; }
+    set i = -1000;
+    while (i < 1000) {
+        var value = normal.get(i);
+        var found = false;
+        if value exists { if (value != i*3) { return 19; } set found = true; }
+        if (not found) { return 20; }
+        set i = i+1;
+    }
+    normal.release();
+
+    var strings = Maps<String,Stats>.operations.create();
+    strings.merge("Paderborn",Stats { operations.total = 17; operations.count = 1; },mergeStats);
+    var combined = strings.merge("Pader" + "born",Stats { operations.total = 25; operations.count = 1; },mergeStats);
+    if (combined.operations.total != 42 or combined.operations.count != 2 or strings.size() != 1) { return 21; }
+    strings.put("",Stats { operations.total = 0; operations.count = 1; });
+    if (not strings.contains("") or strings.contains("missing")) { return 22; }
+    var foundStats = strings.get("Paderborn");
+    var statsPresent = false;
+    if foundStats exists {
+        if (foundStats.operations.total != 42) { return 23; }
+        set statsPresent = true;
+    }
+    if (not statsPresent) { return 24; }
+    strings.release();
+
+    var floats = HashMaps<Float,Int>.operations.create();
+    var negativeZero = Bits<Float>.operations.fromBits(-9223372036854775807-1);
+    var nan1 = Bits<Float>.operations.fromBits(9221120237041090560);
+    var nan2 = Bits<Float>.operations.fromBits(9221120237041090561);
+    floats.put(0.0,1);
+    if (floats.put(negativeZero,2)) { return 25; }
+    floats.put(nan1,3);
+    if (floats.put(nan2,4) or floats.size() != 2) { return 26; }
+    if (not floats.contains(nan1) or not floats.contains(negativeZero)) { return 27; }
+    floats.release();
+
+    var custom = HashMaps<KeyBits,UInt6>.operations.withPolicy(0,hashOpaque,equalOpaque);
+    custom.put(Bits<KeyBits>.operations.fromBits(7),Convert<Int,UInt6>.operations.exact(42));
+    if (not custom.contains(Bits<KeyBits>.operations.fromBits(7))) { return 28; }
+    custom.release();
+    if (churn() != 0) { return 29; }
+    var typed = HashMaps<UInt6,Int>.operations.create();
+    typed.put(Convert<Int,UInt6>.operations.exact(63),42);
+    if (not typed.contains(Convert<Int,UInt6>.operations.exact(63))) { return 30; }
+    typed.release();
+    // A GC cycle may occur during cursor allocation or backing replacement;
+    // verify the live map and cursor survive ordinary allocation activity.
+    var alive = HashMaps<Int,Int>.operations.create();
+    alive.put(1,42);
+    var retained = alive.entries();
+    var garbage = 0;
+    while (garbage < 1000) {
+        var account = Account { operations.balance = garbage; };
+        set garbage = garbage+1;
+    }
+    if (not retained.next() or retained.value() != 42) { return 31; }
+    alive.release();
+    var external = ForwardMap { operations.delegate = HashMaps<Int,Int>.operations.create(); };
+    if (useMap(external) != 42) { return 32; }
+    external.operations.release();
+
+    // Force a same-size rebuild: seven ever-used slots, only one live;
+    // a new key starts at the last never-used slot.
+    var sparse = HashMaps<Int,Int>.operations.withPolicy(0,identityHash,equalInt);
+    set i = 0;
+    while (i < 7) { sparse.put(i,i); set i = i+1; }
+    set i = 0;
+    while (i < 6) { sparse.remove(i); set i = i+1; }
+    sparse.put(7,42);
+    if (sparse.size() != 2 or not sparse.contains(6) or not sparse.contains(7) or sparse.contains(0)) { return 33; }
+    sparse.release();
+
+    // Composite keys with a caller-provided equality/hash policy; String values.
+    var composite = HashMaps<Stats,String>.operations.withPolicy(0,hashStats,equalStats);
+    composite.put(Stats { operations.total = 17; operations.count = 25; },"first");
+    composite.put(Stats { operations.total = 25; operations.count = 17; },"second");
+    var text = composite.get(Stats { operations.total = 17; operations.count = 25; });
+    var foundText = false;
+    if text exists { if (text != "first") { return 34; } set foundText = true; }
+    if (not foundText or composite.size() != 2) { return 35; }
+    composite.release();
+    return 0;
+}

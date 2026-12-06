@@ -1,0 +1,65 @@
+function churn() returns Int {
+    var map = HashMaps<Int,Int>.operations.create();
+    var values = Storage<Int>.memory.allocate(257);
+    var present = Storage<Bool>.memory.allocate(257);
+    var expectedCount = 0;
+    var state = 17;
+    var i = 0;
+    while (i < 5000) {
+        set state = state*48271;
+        set state = state-state/2147483647*2147483647;
+        var key = state-state/257*257;
+        var op = state/257-state/257/5*5;
+        var existsBefore = Storage<Bool>.memory.read(present,key);
+        if (op == 0) {
+            if (map.remove(key) != existsBefore) { return 1; }
+            if (existsBefore) { set expectedCount = expectedCount-1; }
+            Storage<Bool>.memory.write(present,key,false);
+        } else {
+            if (op == 1) {
+                if (map.contains(key) != existsBefore) { return 2; }
+                var result = map.get(key);
+                var found = false;
+                if result exists {
+                    if (result != Storage<Int>.memory.read(values,key)) { return 3; }
+                    set found = true;
+                }
+                if (found != existsBefore) { return 4; }
+            } else {
+                if (op == 2) {
+                    var expected = i + 0;
+                    if (existsBefore) { set expected = Storage<Int>.memory.read(values,key)+i; }
+                    if (map.merge(key,i,addInt) != expected) { return 5; }
+                    Storage<Int>.memory.write(values,key,expected);
+                } else {
+                    if (map.put(key,i) == existsBefore) { return 6; }
+                    Storage<Int>.memory.write(values,key,i);
+                }
+                if (not existsBefore) { set expectedCount = expectedCount+1; }
+                Storage<Bool>.memory.write(present,key,true);
+            }
+        }
+        if (map.size() != expectedCount) { return 7; }
+        // Occasionally clear and reuse existing backing.
+        if (i == 2000) {
+            map.clear();
+            set expectedCount = 0;
+            var j = 0;
+            while (j < 257) { Storage<Bool>.memory.write(present,j,false); set j = j+1; }
+        }
+        set i = i+1;
+    }
+    var cursor = map.entries();
+    var count = 0;
+    while (cursor.next()) {
+        var key = cursor.key();
+        if (not Storage<Bool>.memory.read(present,key) or cursor.value() != Storage<Int>.memory.read(values,key)) { return 8; }
+        Storage<Bool>.memory.write(present,key,false);
+        set count = count+1;
+    }
+    if (count != expectedCount) { return 9; }
+    Storage<Bool>.memory.release(present);
+    Storage<Int>.memory.release(values);
+    map.release();
+    return 0;
+}

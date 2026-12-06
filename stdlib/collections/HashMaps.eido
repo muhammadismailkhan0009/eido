@@ -1,0 +1,19 @@
+import eido.stdlib.numeric.Hash;
+/// Explicit hash-based map factory, optionally with custom key semantics.
+class HashMaps<K,V> {
+    behavior operations {
+        function create() returns Map<K,V> {
+            return HashMaps<K,V>.operations.withCapacity(0);
+        }
+        /// Reserve room for at least expectedEntries live entries.
+        function withCapacity(Int expectedEntries) returns Map<K,V> {
+            Hash<K>.operations.requireDefault();
+            return HashMapState<K,V>.table.create(expectedEntries, none, none);
+        }
+        /// Equal keys must hash identically. Callbacks must be stable and non-mutating.
+        function withPolicy(Int expectedEntries, function(K) returns Int hashFunction,
+                            function(K,K) returns Bool equalityFunction) returns Map<K,V> {
+            return HashMapState<K,V>.table.create(expectedEntries, hashFunction, equalityFunction);
+        }
+    }
+}

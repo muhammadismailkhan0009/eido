@@ -1,0 +1,3 @@
+function mergeStats(Stats a, Stats b) returns Stats {
+    return Stats { operations.total = a.operations.total+b.operations.total; operations.count = a.operations.count+b.operations.count; };
+}

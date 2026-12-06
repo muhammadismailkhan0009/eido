@@ -51,7 +51,7 @@ proc renderMethodCall*(call: hirExpressions.HirMethodCall): string =
         renderExpr(value.relatedValue) & ")"
       return protectIdentityTemporaries(copying, true)
 
-  let typedPayloadBridge = call.ownerType.className.startsWith("eido.stdlib.resources.ResourceValues<") or
+  let typedPayloadBridge = isValueSemanticsSdk(call.ownerType.className) or call.ownerType.className.startsWith("eido.stdlib.resources.ResourceValues<") or
     call.ownerType.className.startsWith("eido.stdlib.concurrency.TaskValues<") or
     call.ownerType.className.startsWith("eido.stdlib.concurrency.NativeTaskRunner<")
   let numericFamily = numericSdkFamily(call.ownerType.className)

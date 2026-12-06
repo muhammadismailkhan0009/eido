@@ -1,0 +1,7 @@
+class KeyBits {
+    representation {
+        var shape = Representation.create();
+        shape.opaque(12);
+        return shape;
+    }
+}

@@ -1,0 +1,8 @@
+/// Borrowed logical traversal over a map. Mutation/release invalidates it.
+interface MapCursor<K,V> {
+    /// Advance to a live entry, or return false at the end.
+    function next() returns Bool;
+    /// Require a successful preceding next() and a valid map version.
+    function key() returns K;
+    function value() returns V;
+}

@@ -1,0 +1,35 @@
+import eido.stdlib.numeric.FlatValues;
+
+class HashMapBacking<K, V> {
+    behavior storage {
+        Storage<Byte> controls;
+        Storage<Int> hashes;
+        Storage<K> keys;
+        Storage<V> values;
+        function create(Int slots) returns HashMapBacking<K, V> {
+            require {
+                slots >= 8;
+                slots <= (9223372036854775807 - Storage<K>.memory.alignment() + 1) / Storage<K>.memory.size();
+                slots <= (9223372036854775807 - Storage<V>.memory.alignment() + 1) / Storage<V>.memory.size();
+                slots <= (9223372036854775807 - Storage<Int>.memory.alignment() + 1) / Storage<Int>.memory.size();
+            }
+            FlatValues<K>.operations.validate();
+            FlatValues<V>.operations.validate();
+            // Storage allocation zeroes control bytes. Zero means empty, 1 means
+            // tombstone, and 2..129 encoded
+            // as a signed Byte represent a 7-bit fingerprint plus two.
+            return HashMapBacking<K, V> {
+                storage.controls = Storage<Byte>.memory.allocate(slots);
+                storage.hashes = Storage<Int>.memory.allocate(slots);
+                storage.keys = Storage<K>.memory.allocate(slots);
+                storage.values = Storage<V>.memory.allocate(slots);
+            };
+        }
+        function release() {
+            Storage<Byte>.memory.release(self.storage.controls);
+            Storage<Int>.memory.release(self.storage.hashes);
+            Storage<K>.memory.release(self.storage.keys);
+            Storage<V>.memory.release(self.storage.values);
+        }
+    }
+}
