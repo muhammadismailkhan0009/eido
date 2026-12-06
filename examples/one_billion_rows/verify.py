@@ -93,6 +93,8 @@ def main():
             "name_limit": (("é" * 50) + ";-99.9\n" + ("x" * 100) + ";99.9").encode(),
             "chunk_boundary": b"A;1.0\n" * 10922 + b"Different;9.9\n" + b"A;-2.0\n" * 10923,
             "partition_boundaries": b"Station;1.0\n" * 4000,
+            "max_rows": (("é" * 50 + ";-99.9\n" + "x" * 100 + ";99.9\n") * 650).encode(),
+            "fast_and_partial": b"A;01.0\nB;-0.0\nC;9.9\nD;99.9\n" * 5000 + b"Last;-1.2",
         }
         for name, data in fixtures.items():
             verify(binary, root, name, data=data)
@@ -100,6 +102,13 @@ def main():
         malformed.write_bytes(b"Station;123.4\n")
         for mode in ("sequential", "parallel"):
             run(binary, malformed, root / f"bad.{mode}.out", mode, -101)
+        # Malformed rows are also rejected inside a fully available fast-path block.
+        for index, row in enumerate((b"A;123.4\n", b";1.0\n", b"A;--1.0\n",
+                                    b"A;1.00\n", b"A;1.\n", b"x" * 101 + b";1.0\n")):
+            bad = root / f"malformed-fast-{index}.txt"
+            bad.write_bytes(row + b"Valid;1.0\n" * 200)
+            for mode in ("sequential", "parallel"):
+                run(binary, bad, root / f"malformed-fast-{index}.{mode}.out", mode, -101)
         # A pre-existing destination must never be truncated.
         existing = root / "existing.out"
         existing.write_bytes(b"preserve me")

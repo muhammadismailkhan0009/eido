@@ -1,7 +1,7 @@
 // Fixed-capacity, worker-local hash table for the challenge's <=10,000 names.
 // Names are stored once; all arithmetic uses integer tenths.
 class Stations {
-    behavior operations {
+    behavior operations uses kernel {
         Storage<Byte> names;
         Storage<Int> stats;
         Int capacity;
@@ -44,63 +44,15 @@ class Stations {
             return Storage<Byte>.memory.slice(self.operations.names, slot * 100, self.operations.length(slot));
         }
 
-        function matches(Int slot, Storage<Byte> name, Int length) returns Bool {
-            if (self.operations.length(slot) != length) { return false; }
-            var i = 0;
-            while (i < length) {
-                if (Storage<Byte>.memory.read(self.operations.names, slot * 100 + i) != Storage<Byte>.memory.read(name, i)) {
-                    return false;
-                }
-                set i = i + 1;
-            }
-            return true;
-        }
-
-        function findSlot(Storage<Byte> name, Int length) returns Int {
+        function aggregate(Storage<Byte> name, Int length, Int count, Int total, Int low, Int high) returns Bool {
             var hash = 0;
             var i = 0;
             while (i < length) {
-                set hash = hash * 31 + hashByte(Storage<Byte>.memory.read(name, i));
-                set hash = hash - hash / self.operations.capacity * self.operations.capacity;
+                set hash = Stations.kernel.hashStep(hash, Storage<Byte>.memory.read(name, i), self.operations.capacity - 1);
                 set i = i + 1;
             }
-            var slot = hash + 0;
-            var probes = 0;
-            while (probes < self.operations.capacity) {
-                if (self.operations.length(slot) == 0 or self.operations.matches(slot, name, length)) { return slot; }
-                set slot = slot + 1;
-                if (slot == self.operations.capacity) { set slot = 0; }
-                set probes = probes + 1;
-            }
-            return -1;
-        }
-
-        function add(Storage<Byte> name, Int length, Int value) returns Bool {
-            return self.operations.aggregate(name, length, 1, value, value, value);
-        }
-
-        function aggregate(Storage<Byte> name, Int length, Int count, Int total, Int low, Int high) returns Bool {
-            var slot = self.operations.findSlot(name, length);
-            if (slot < 0) { return false; }
-            var base = slot * 5;
-            if (self.operations.length(slot) == 0) {
-                var i = 0;
-                while (i < length) {
-                    Storage<Byte>.memory.write(self.operations.names, slot * 100 + i, Storage<Byte>.memory.read(name, i));
-                    set i = i + 1;
-                }
-                Storage<Int>.memory.write(self.operations.stats, base, length);
-                Storage<Int>.memory.write(self.operations.stats, base + 1, count);
-                Storage<Int>.memory.write(self.operations.stats, base + 2, total);
-                Storage<Int>.memory.write(self.operations.stats, base + 3, low);
-                Storage<Int>.memory.write(self.operations.stats, base + 4, high);
-            } else {
-                Storage<Int>.memory.write(self.operations.stats, base + 1, self.operations.count(slot) + count);
-                Storage<Int>.memory.write(self.operations.stats, base + 2, self.operations.total(slot) + total);
-                if (low < self.operations.minimum(slot)) { Storage<Int>.memory.write(self.operations.stats, base + 3, low); }
-                if (high > self.operations.maximum(slot)) { Storage<Int>.memory.write(self.operations.stats, base + 4, high); }
-            }
-            return true;
+            return Stations.kernel.aggregateHashed(self.operations.names, self.operations.stats,
+                self.operations.capacity, name, 0, length, hash, count, total, low, high);
         }
 
         function merge(Stations other) returns Bool {
@@ -131,6 +83,46 @@ class Stations {
                 set i = i + 1;
             }
             return aLength < bLength;
+        }
+    }
+    // The hot path takes borrowed descriptors, never an identity. The caller
+    // owns and roots the Stations instance for the entire scan.
+    behavior kernel {
+        function hashStep(Int hash, Byte value, Int mask) returns Int {
+            return Bits<Int>.operations.andBits(hash * 31 + hashByte(value), mask);
+        }
+
+        function aggregateHashed(Storage<Byte> nameStorage, Storage<Int> statStorage, Int slotCapacity,
+            Storage<Byte> name, Int nameOffset, Int length, Int hash, Int count, Int total, Int low, Int high) returns Bool {
+            var slot = hash + 0;
+            var probes = 0;
+            while (probes < slotCapacity) {
+                var base = slot * 5;
+                var storedLength = Storage<Int>.memory.read(statStorage, base);
+                if (storedLength == 0) {
+                    var i = 0;
+                    while (i < length) {
+                        Storage<Byte>.memory.write(nameStorage, slot * 100 + i, Storage<Byte>.memory.read(name, nameOffset + i));
+                        set i = i + 1;
+                    }
+                    Storage<Int>.memory.write(statStorage, base, length);
+                    Storage<Int>.memory.write(statStorage, base + 1, count);
+                    Storage<Int>.memory.write(statStorage, base + 2, total);
+                    Storage<Int>.memory.write(statStorage, base + 3, low);
+                    Storage<Int>.memory.write(statStorage, base + 4, high);
+                    return true;
+                }
+                if (storedLength == length and Storage<Byte>.memory.equalRange(nameStorage, slot * 100, name, nameOffset, length)) {
+                    Storage<Int>.memory.write(statStorage, base + 1, Storage<Int>.memory.read(statStorage, base + 1) + count);
+                    Storage<Int>.memory.write(statStorage, base + 2, Storage<Int>.memory.read(statStorage, base + 2) + total);
+                    if (low < Storage<Int>.memory.read(statStorage, base + 3)) { Storage<Int>.memory.write(statStorage, base + 3, low); }
+                    if (high > Storage<Int>.memory.read(statStorage, base + 4)) { Storage<Int>.memory.write(statStorage, base + 4, high); }
+                    return true;
+                }
+                set slot = Bits<Int>.operations.andBits(slot + 1, slotCapacity - 1);
+                set probes = probes + 1;
+            }
+            return false;
         }
     }
 }

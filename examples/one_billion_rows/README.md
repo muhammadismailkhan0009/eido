@@ -125,3 +125,11 @@ All outputs and the edge/100k-row verification passed. Dispatch-only ablation
 had negligible application impact. Original pre-representation full workload
 comparison remains uncontrolled. See benchmarks/results/2026-12-03-1brc-compact-storage.json
 and 2026-12-03-storage-representation-audit.json. Full billion run outstanding.
+
+## P6 performance checkpoint
+
+The scan now hashes during parsing and uses static borrowed-Storage aggregation kernels while the owning Stations object remains rooted. Complete rows are parsed directly in the read buffer; the bounded scratch/state-machine fallback handles chunk and partition boundaries and missing final LF. Station comparisons use the general checked Byte Storage range comparison. No workload-specific native processing or unsafe bounds bypass was added.
+
+Compare Eido binaries against the equivalent buffered Java implementation using `benchmarks/one_billion_rows/compare.py`. Results in `benchmarks/results/2026-12-05-1brc-p6-final-million.json` record three process-inclusive, warm-cache, unpinned runs per mode, with independently verified output. Java JVM startup is included; this is not a leaderboard comparison or a full billion-row result.
+
+The native range-comparison algorithm was subsequently removed. The same call sites now use the Eido SDK implementation; previously recorded native-equality performance numbers describe the earlier build, not the current one.

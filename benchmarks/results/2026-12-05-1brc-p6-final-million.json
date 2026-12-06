@@ -1,0 +1,98 @@
+{
+  "rows": 1000000,
+  "stations": 413,
+  "bytes": 19399734,
+  "seed": 42,
+  "host": "Linux-6.17.0-23-generic-x86_64-with-glibc2.40",
+  "java": "java version \"25\" 2025-09-16 LTS\nJava(TM) SE Runtime Environment Oracle GraalVM 25+37.1 (build 25+37-LTS-jvmci-b01)\nJava HotSpot(TM) 64-Bit Server VM Oracle GraalVM 25+37.1 (build 25+37-LTS-jvmci-b01, mixed mode, sharing)",
+  "repeats": 3,
+  "warmups_per_case": 1,
+  "java_comparator": "buffered complete-row fast path + fallback; no per-row allocation",
+  "measurement": "process-inclusive warm filesystem cache; alternating order; no CPU pinning; output byte-verified after each run; Java default JVM options",
+  "cases": {
+    "eido_baseline_sequential": {
+      "seconds": [
+        1.9206613360001938,
+        1.8143874620000133,
+        1.8171376120008063
+      ],
+      "median_seconds": 1.8171376120008063,
+      "rss_kib": [
+        6352,
+        6480,
+        6532
+      ],
+      "median_rss_kib": 6480
+    },
+    "eido_candidate_sequential": {
+      "seconds": [
+        0.24185352099993906,
+        0.24601247600003262,
+        0.25570473700099683
+      ],
+      "median_seconds": 0.24601247600003262,
+      "rss_kib": [
+        6612,
+        6500,
+        6356
+      ],
+      "median_rss_kib": 6500
+    },
+    "java_sequential": {
+      "seconds": [
+        0.2172578780009644,
+        0.23887140499937232,
+        0.204093947999354
+      ],
+      "median_seconds": 0.2172578780009644,
+      "rss_kib": [
+        139628,
+        134508,
+        127088
+      ],
+      "median_rss_kib": 134508
+    },
+    "eido_baseline_parallel": {
+      "seconds": [
+        1.226903348999258,
+        1.354027490999215,
+        1.234501648999867
+      ],
+      "median_seconds": 1.234501648999867,
+      "rss_kib": [
+        21156,
+        21176,
+        20936
+      ],
+      "median_rss_kib": 21156
+    },
+    "eido_candidate_parallel": {
+      "seconds": [
+        0.2567122290001862,
+        0.3106266790000518,
+        0.38077288500062423
+      ],
+      "median_seconds": 0.3106266790000518,
+      "rss_kib": [
+        21040,
+        21096,
+        21216
+      ],
+      "median_rss_kib": 21096
+    },
+    "java_parallel": {
+      "seconds": [
+        0.45767764799893484,
+        0.4100098179987981,
+        0.47281548699902487
+      ],
+      "median_seconds": 0.45767764799893484,
+      "rss_kib": [
+        147872,
+        146460,
+        140696
+      ],
+      "median_rss_kib": 146460
+    }
+  }
+}

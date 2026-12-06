@@ -1,0 +1,99 @@
+{
+  "rows": 1000000,
+  "stations": 413,
+  "bytes": 19399734,
+  "seed": 42,
+  "host": "Linux-6.17.0-23-generic-x86_64-with-glibc2.40",
+  "java": "java version \"25\" 2025-09-16 LTS\nJava(TM) SE Runtime Environment Oracle GraalVM 25+37.1 (build 25+37-LTS-jvmci-b01)\nJava HotSpot(TM) 64-Bit Server VM Oracle GraalVM 25+37.1 (build 25+37-LTS-jvmci-b01, mixed mode, sharing)",
+  "repeats": 3,
+  "warmups_per_case": 1,
+  "measurement": "process-inclusive warm filesystem cache; alternating order; no CPU pinning; output byte-verified after each run; Java default JVM options",
+  "cases": {
+    "eido_baseline_sequential": {
+      "seconds": [
+        1.8074710839991894,
+        1.8124771929997223,
+        1.8769499320005707
+      ],
+      "median_seconds": 1.8124771929997223,
+      "rss_kib": [
+        6472,
+        6480,
+        6292
+      ],
+      "median_rss_kib": 6472
+    },
+    "eido_candidate_sequential": {
+      "seconds": [
+        0.3923888730005274,
+        0.38716425799975696,
+        0.482182344998364
+      ],
+      "median_seconds": 0.3923888730005274,
+      "rss_kib": [
+        6344,
+        6484,
+        6424
+      ],
+      "median_rss_kib": 6424
+    },
+    "java_sequential": {
+      "seconds": [
+        0.30472969400034344,
+        0.27812752699901466,
+        0.25930693599912047
+      ],
+      "median_seconds": 0.27812752699901466,
+      "rss_kib": [
+        142168,
+        142768,
+        142964
+      ],
+      "median_rss_kib": 142768
+    },
+    "eido_baseline_parallel": {
+      "seconds": [
+        1.466393656000946,
+        1.17820441099866,
+        1.2691778600001271
+      ],
+      "median_seconds": 1.2691778600001271,
+      "rss_kib": [
+        21204,
+        21176,
+        20956
+      ],
+      "median_rss_kib": 21176
+    },
+    "eido_candidate_parallel": {
+      "seconds": [
+        0.8090463190001174,
+        0.8829640940002719,
+        0.8346082949992706
+      ],
+      "median_seconds": 0.8346082949992706,
+      "rss_kib": [
+        21024,
+        20956,
+        21088
+      ],
+      "median_rss_kib": 21024
+    },
+    "java_parallel": {
+      "seconds": [
+        0.2806161729986343,
+        0.34306421000110277,
+        0.521126424000613
+      ],
+      "median_seconds": 0.34306421000110277,
+      "rss_kib": [
+        158676,
+        153456,
+        155268
+      ],
+      "median_rss_kib": 155268
+    }
+  },
+  "java_comparator": "initial buffered byte-state-machine comparator; before complete-row fast path",
+  "candidate": "borrowed Storage kernel + fused hash, before bulk comparison/complete-row fast path"
+}

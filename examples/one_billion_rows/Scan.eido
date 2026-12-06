@@ -26,6 +26,11 @@ function scan(String path, Int start, Int endOffset, Stations table) returns Int
 
 function scanRows(Reader reader, Int offset, Int start, Int endOffset,
     Stations table, Storage<Byte> buffer, Storage<Byte> name) returns Int {
+    var capacity = table.operations.capacity;
+    var names = Storage<Byte>.memory.slice(table.operations.names, 0, capacity * 100);
+    var stats = Storage<Int>.memory.slice(table.operations.stats, 0, capacity * 5);
+    var mask = capacity - 1;
+    var hash = 0;
     var position = offset + 0;
     var skipping = start > 0;
     var length = 0;
@@ -39,7 +44,52 @@ function scanRows(Reader reader, Int offset, Int start, Int endOffset,
         var read = reader.read(buffer);
         if (read.operations.status != 0 and read.operations.status != IoStatus.operations.endOfStream()) { return read.operations.status; }
         var i = 0;
-        while (i < read.operations.bytesTransferred) {
+        var available = read.operations.bytesTransferred;
+        while (i < available) {
+            // Complete rows have at most 107 bytes (100 + ';' + '-99.9' + LF).
+            // When enough bytes remain, compare names directly in the read
+            // buffer and parse the bounded temperature without per-byte state.
+            if (not skipping and length == 0 and not inNumber and available - i >= 107) {
+                if (position >= endOffset) { return 0; }
+                var rowStart = i + 0;
+                var rowHash = 0;
+                var ch = Storage<Byte>.memory.read(buffer, i);
+                while (ch != 59) {
+                    if (ch == 10 or i - rowStart >= 100) { return -101; }
+                    set rowHash = Stations.kernel.hashStep(rowHash, ch, mask);
+                    set i = i + 1;
+                    set ch = Storage<Byte>.memory.read(buffer, i);
+                }
+                var rowLength = i - rowStart;
+                if (rowLength == 0) { return -101; }
+                set i = i + 1;
+                set ch = Storage<Byte>.memory.read(buffer, i);
+                var sign = 1;
+                if (ch == 45) {
+                    set sign = -1;
+                    set i = i + 1;
+                    set ch = Storage<Byte>.memory.read(buffer, i);
+                }
+                if (ch < 48 or ch > 57) { return -101; }
+                var measure = digitValue(ch);
+                set i = i + 1;
+                set ch = Storage<Byte>.memory.read(buffer, i);
+                if (ch >= 48 and ch <= 57) {
+                    set measure = measure * 10 + digitValue(ch);
+                    set i = i + 1;
+                    set ch = Storage<Byte>.memory.read(buffer, i);
+                }
+                if (ch != 46) { return -101; }
+                set i = i + 1;
+                set ch = Storage<Byte>.memory.read(buffer, i);
+                if (ch < 48 or ch > 57 or Storage<Byte>.memory.read(buffer, i + 1) != 10) { return -101; }
+                set measure = (measure * 10 + digitValue(ch)) * sign;
+                set i = i + 2;
+                if (not Stations.kernel.aggregateHashed(names, stats, capacity, buffer, rowStart, rowLength,
+                    rowHash, 1, measure, measure, measure)) { return -102; }
+                set position = position + i - rowStart;
+                continue;
+            }
             var value = Storage<Byte>.memory.read(buffer, i);
             if (skipping) {
                 if (value == 10) { set skipping = false; }
@@ -48,8 +98,9 @@ function scanRows(Reader reader, Int offset, Int start, Int endOffset,
                 if (value == 10) {
                     if (not inNumber or not dot or fractionDigits != 1 or wholeDigits == 0) { return -101; }
                     if (negative) { set temperature = -temperature; }
-                    if (not table.operations.add(name, length, temperature)) { return -102; }
+                    if (not Stations.kernel.aggregateHashed(names, stats, capacity, name, 0, length, hash, 1, temperature, temperature, temperature)) { return -102; }
                     set length = 0;
+                    set hash = 0;
                     set temperature = 0;
                     set negative = false;
                     set inNumber = false;
@@ -65,6 +116,7 @@ function scanRows(Reader reader, Int offset, Int start, Int endOffset,
                             if (length == 100) { return -101; }
                             Storage<Byte>.memory.write(name, length, value);
                             set length = length + 1;
+                            set hash = Stations.kernel.hashStep(hash, value, mask);
                         }
                     } else {
                         if (value == 45 and wholeDigits == 0 and not negative and not dot) {
@@ -96,7 +148,7 @@ function scanRows(Reader reader, Int offset, Int start, Int endOffset,
             if (skipping or (length == 0 and not inNumber)) { return 0; }
             if (not inNumber or not dot or fractionDigits != 1 or wholeDigits == 0) { return -101; }
             if (negative) { set temperature = -temperature; }
-            if (not table.operations.add(name, length, temperature)) { return -102; }
+            if (not Stations.kernel.aggregateHashed(names, stats, capacity, name, 0, length, hash, 1, temperature, temperature, temperature)) { return -102; }
             return 0;
         }
         if (not skipping and length == 0 and not inNumber and position >= endOffset) { return 0; }
